@@ -280,6 +280,15 @@ body::before{content:'';position:fixed;inset:0;background:rgba(11,17,32,0.85);z-
 .mt-det summary{cursor:pointer;font-weight:800;font-size:12.5px;color:#cbd5e1;}
 .mt-pie{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;}
 .mt-prog{font-size:12.5px;color:#fcd34d;font-weight:700;margin-top:8px;min-height:18px;text-align:right;}
+.mt-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-bottom:16px;}
+.mt-cat{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#e2e8f0;cursor:pointer;font-family:inherit;position:relative;}
+.mt-cat b{font-size:22px;}
+.mt-cat span{font-size:12px;font-weight:800;}
+.mt-cat i{font-style:normal;font-size:18px;font-weight:900;color:#fff;}
+.mt-cat.sel{border-color:var(--orange);background:rgba(249,115,22,.14);}
+.mt-cat.cero i{color:#f87171;}
+.mt-cat.cero::after{content:'falta material';position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fecaca;font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;white-space:nowrap;}
+.mt-vermas{display:block;margin:10px auto 0;background:#334155;border:none;color:#fff;border-radius:999px;padding:8px 20px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;}
 @media(max-width:640px){.mt-kpis{grid-template-columns:repeat(2,1fr);}.mt-2col{grid-template-columns:1fr;}.mt-tipos{grid-template-columns:1fr;}}
 </style>
 </head>
@@ -2101,18 +2110,46 @@ function mtPintar() {
   box.innerHTML = mtTipo === 'Sticker' ? mtPintarPaquetes(lista) : mtPintarGrupos(lista);
 }
 
+var MT_CATS = [
+  ['Temporada', '🎉', 'Temporada'], ['Adultos', '👩', 'Adultos'], ['Kids', '🧒', 'Kids'], ['Teens', '🎧', 'Teens'],
+  ['Sabatino', '📅', 'Sabatinos'], ['Todos', '🌎', 'Para todos'], ['Contenido de valor', '💡', 'Contenido de valor']
+];
+var mtCatSel = 'todas', mtAbiertos = {}, MT_VISTA = 8;
+function mtCat(x) {
+  if (x.uso === 'Temporada') return 'Temporada';
+  if (x.uso === 'Contenido de valor') return 'Contenido de valor';
+  return x.publico || 'Todos';
+}
+function mtElegirCat(c) { mtCatSel = (mtCatSel === c ? 'todas' : c); mtPintar(); }
+function mtVerTodos(k) { mtAbiertos[k] = !mtAbiertos[k]; mtPintar(); }
+
 function mtPintarGrupos(lista) {
-  var grupos = [];
-  // Temporada primero, una sección por cada temporada
-  var temps = {};
-  lista.filter(function (x) { return x.uso === 'Temporada'; }).forEach(function (x) { var k = x.temporada || 'Temporada'; (temps[k] = temps[k] || []).push(x); });
-  Object.keys(temps).forEach(function (k) { grupos.push(['🎉 Temporada: ' + k, temps[k]]); });
-  [['Publicidad', '📢 Publicidad'], ['Contenido de valor', '💡 Contenido de valor']].forEach(function (u) {
-    var g = lista.filter(function (x) { return x.uso === u[0]; });
-    if (g.length) grupos.push([u[1], g]);
+  // Tarjetas de categorías con su conteo (en rojo las que no tienen material)
+  var tiles = '<div class="mt-cats"><button class="mt-cat' + (mtCatSel === 'todas' ? ' sel' : '') + '" onclick="mtCatSel=\'todas\';mtPintar()"><b>📚</b><span>Todas</span><i>' + lista.length + '</i></button>' +
+    MT_CATS.map(function (c) {
+      var n = lista.filter(function (x) { return mtCat(x) === c[0]; }).length;
+      return '<button class="mt-cat' + (mtCatSel === c[0] ? ' sel' : '') + (n || mtEstado !== 'vigente' || c[0] === 'Todos' ? '' : ' cero') + '" onclick="mtElegirCat(\'' + c[0] + '\')"><b>' + c[1] + '</b><span>' + c[2] + '</span><i>' + n + '</i></button>';
+    }).join('') + '</div>';
+  var secciones = [];
+  MT_CATS.forEach(function (c) {
+    if (mtCatSel !== 'todas' && mtCatSel !== c[0]) return;
+    var g = lista.filter(function (x) { return mtCat(x) === c[0]; });
+    if (!g.length) return;
+    if (c[0] === 'Temporada') {
+      var temps = {};
+      g.forEach(function (x) { var k = x.temporada || 'Temporada'; (temps[k] = temps[k] || []).push(x); });
+      Object.keys(temps).forEach(function (k) { secciones.push(['tem-' + k, '🎉 Temporada: ' + k, temps[k]]); });
+    } else {
+      secciones.push([c[0], c[1] + ' ' + c[2], g]);
+    }
   });
-  return grupos.map(function (g) {
-    return '<div class="mt-grupo"><div class="mt-grupo-t">' + mtEsc(g[0]) + '<span class="mt-n">' + g[1].length + '</span></div><div class="mt-grid">' + g[1].map(mtCard).join('') + '</div></div>';
+  if (!secciones.length) return tiles + '<div class="mt-vacio">No hay material en esta categoría. Toca ➕ Subir material.</div>';
+  return tiles + secciones.map(function (s) {
+    var todos = !!mtAbiertos[s[0]] || mtCatSel !== 'todas', items = s[2];
+    var vis = todos ? items : items.slice(0, MT_VISTA);
+    var mas = items.length > MT_VISTA && mtCatSel === 'todas'
+      ? '<button class="mt-vermas" onclick="mtVerTodos(\'' + s[0].replace(/'/g, "\\'") + '\')">' + (todos ? '▲ Ver menos' : '▼ Ver las ' + items.length) + '</button>' : '';
+    return '<div class="mt-grupo"><div class="mt-grupo-t">' + mtEsc(s[1]) + '<span class="mt-n">' + items.length + '</span></div><div class="mt-grid">' + vis.map(mtCard).join('') + '</div>' + mas + '</div>';
   }).join('');
 }
 
@@ -2209,6 +2246,10 @@ function mtAbrirSubir(tipo, paquete) {
     return;
   }
   mtF = { modo: 'nuevo', tipo: tipo, uso: 'Publicidad', publico: 'Todos', archivos: [], paquete: paquete || '' };
+  if (paquete) {
+    var ref = (mtData.items || []).filter(function (x) { return x.tipo === 'Sticker' && x.paquete === paquete && x.temporada; })[0];
+    if (ref) { mtF.esTem = true; mtF.temporada = ref.temporada; mtF.vigente = ref.vigente; }
+  }
   mtPintarForm();
 }
 
