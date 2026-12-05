@@ -334,6 +334,8 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
 .ap-resumen { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin-bottom:12px; }
 .ap-caja { border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.55; }
 .ap-caja h4 { margin:0 0 4px; font-size:12.5px; }
+.nota-recorrido{margin-top:6px;background:#fff7ed;border:1px dashed #fb923c;color:#c2410c;border-radius:8px;padding:4px 8px;font-size:.7rem;font-weight:700;line-height:1.35;max-width:170px;}
+.nota-recorrido span{display:block;font-weight:500;color:#9a3412;}
 </style>
 </head>
 <body>
@@ -1222,6 +1224,22 @@ function compararGrupos(a, b, campo) {
   return va.localeCompare(vb, 'es', { numeric: true, sensitivity: 'base' });
 }
 
+// ── GRUPO RECORRIDO (dic-2026) ──
+// recorridoDe viene de la columna X de GRUPOS: "AB08 (30/11/2026) | AD06 (14/12/2026)"
+// (los IDs y fechas que tuvo el grupo antes de cada "Mover fecha").
+function notaRecorridoHTML(hist) {
+  hist = String(hist || '').trim();
+  if (!hist) return '';
+  var meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var pasos = hist.split('|').map(function (p) {
+    p = p.trim();
+    var m = p.match(/^(\S+)\s*\((\d{2})\/(\d{2})\/(\d{4})\)/);
+    return m ? '<strong>' + esc(m[1]) + '</strong> (' + parseInt(m[2], 10) + ' ' + meses[parseInt(m[3], 10) - 1] + ')' : '<strong>' + esc(p) + '</strong>';
+  }).reverse();
+  return '<div class="nota-recorrido" title="Este grupo cambió de fecha de inicio">📅 Grupo recorrido' +
+    '<span>Antes: ' + pasos.join(' ← ') + '</span></div>';
+}
+
 function renderGrupos(filtro) {
   ultimoFiltroGrupos = filtro || '';
   // Los grupos Cancelado ya no se muestran aquí -- tienen su propia sección
@@ -1269,7 +1287,7 @@ function renderGrupos(filtro) {
       '<td>'+esc(g.horario)+'</td>'+
       '<td style="font-size:.8rem">'+formatFecha(g.fechaInicio)+'</td>'+
       '<td><strong>'+esc(g.inscritos)+'</strong> / '+esc(g.cupoMax)+'</td>'+
-      '<td>'+chipEstado+'</td>'+
+      '<td>'+chipEstado+notaRecorridoHTML(g.recorridoDe)+'</td>'+
       '<td>'+chipAsi+'</td>'+
       '<td style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();abrirModalAsignar(\''+escJs(g.id)+'\')">Asignar CE</button>'+btnZoom+btnMover+btnCancelar+'</td>'+
     '</tr>';
