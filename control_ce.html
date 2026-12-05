@@ -2256,6 +2256,18 @@ function abrirModalMoverGrupo() {
   var idGrupo = estado.grupoCancelarEnModal;
   if (!idGrupo) return;
   document.getElementById('modal-mover-grupo-sub').textContent = 'Grupo: ' + idGrupo;
+  // Aviso (no candado): el grupo ya se había recorrido antes
+  var gRec = (estado.grupos || []).filter(function (x) { return x.id === idGrupo; })[0];
+  var avisoRec = document.getElementById('mover-grupo-aviso-recorrido');
+  var veces = gRec && gRec.recorridoDe ? String(gRec.recorridoDe).split('|').length : 0;
+  if (veces) {
+    avisoRec.innerHTML = '⚠️ <strong>Este grupo ya se recorrió ' + (veces === 1 ? 'una vez' : veces + ' veces') + '.</strong><br>' +
+      'Camino: ' + String(gRec.recorridoDe).split('|').map(function (p) { return '<strong>' + esc(p.trim()) + '</strong>'; }).join(' → ') + ' → <strong>' + esc(idGrupo) + '</strong> (actual)<br>' +
+      '<span style="font-size:.78rem;">Antes de moverlo otra vez, analiza si conviene más <strong>fusionarlo</strong> con otro grupo o <strong>cancelarlo</strong>. Moverlo de nuevo vuelve a cambiar la fecha de inicio que ya se les dio a los alumnos.</span>';
+    avisoRec.style.display = 'block';
+  } else {
+    avisoRec.style.display = 'none';
+  }
   document.getElementById('mover-grupo-nueva-fecha').value = '';
   document.getElementById('mover-grupo-preview').style.display = 'none';
   var msgEl = document.getElementById('modal-mover-grupo-msg');
@@ -2301,6 +2313,11 @@ function ejecutarMoverGrupo() {
   var msgEl = document.getElementById('modal-mover-grupo-msg');
   var btnConfirmar = document.getElementById('btn-confirmar-mover-grupo');
   if (!idGrupo || !nuevaFecha) return;
+  var gRecC = (estado.grupos || []).filter(function (x) { return x.id === idGrupo; })[0];
+  if (gRecC && gRecC.recorridoDe) {
+    var nVeces = String(gRecC.recorridoDe).split('|').length;
+    if (!confirm('Este grupo ya se recorrió ' + (nVeces === 1 ? 'una vez' : nVeces + ' veces') + '.\n\n¿Ya lo analizaste y aun así quieres moverlo otra vez?')) return;
+  }
 
   btnConfirmar.disabled = true; btnConfirmar.textContent = 'Moviendo…';
   api({ action: 'moverGrupoCE', idGrupoOrigen: idGrupo, nuevaFechaInicio: nuevaFecha, idCE: estado.idCE }).then(function(res) {
@@ -3354,6 +3371,7 @@ function renderAperturas(d) {
   <div class="modal">
     <div class="modal-titulo">📅 Mover grupo de fecha</div>
     <div class="modal-sub" id="modal-mover-grupo-sub">Grupo: —</div>
+    <div id="mover-grupo-aviso-recorrido" style="display:none;margin:4px 0 12px;padding:12px 14px;background:#fff7ed;border:1.5px solid #fb923c;border-radius:10px;color:#9a3412;font-size:.84rem;line-height:1.5;"></div>
 
     <div class="modal-campo">
       <label>Nueva fecha de inicio</label>
