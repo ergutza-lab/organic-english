@@ -565,8 +565,10 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
             </div>
           </div>
 
+          <div id="ge-duplicado" style="display:none;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:12px 14px;margin-bottom:14px;color:#991b1b;font-size:13px;line-height:1.5;"></div>
+
           <div class="form-acciones">
-            <button class="btn btn-primario" onclick="crearGrupoEspecial()">Crear grupo</button>
+            <button class="btn btn-primario" id="ge-btn-crear" onclick="crearGrupoEspecial()">Crear grupo</button>
             <button class="btn btn-outline" onclick="limpiarFormGrupoEspecial()">Limpiar</button>
             <div class="form-msg" id="ge-status"></div>
           </div>
@@ -1832,7 +1834,8 @@ function abrirTabNuevoGrupo() {
   document.getElementById('ge-id-preview').style.display = 'none';
   document.getElementById('ge-nombre').innerHTML = opcionesNombreGrupoHTML('ADULTS');
   document.getElementById('ge-nombre').style.color = colorPorNombreGrupo('ADULTS');
-  document.getElementById('ge-nombre').onchange = function () { this.style.color = colorPorNombreGrupo(this.value); };
+  document.getElementById('ge-nombre').onchange = function () { this.style.color = colorPorNombreGrupo(this.value); geRevisarDuplicado(); };
+  document.getElementById('ge-horario').onchange = geRevisarDuplicado;
   document.getElementById('ge-horario').innerHTML = horariosDelDia().map(function (h) { return '<option value="' + h + '">' + h + '</option>'; }).join('');
   document.getElementById('ge-horario-libre').value = '';
   document.getElementById('ge-costo-alumno').value = '';
@@ -1875,6 +1878,7 @@ function alCambiarNivelEspecial() {
   var tipo  = document.getElementById('ge-tipo').value;
   var nivel = document.getElementById('ge-nivel').value;
   var fecha = document.getElementById('ge-fecha').value;
+  geRevisarDuplicado();
 
   if (tipo === 'personalizado') {
     if (!fecha) { document.getElementById('ge-id-preview').style.display = 'none'; return; }
@@ -1910,6 +1914,43 @@ function alCambiarSabatinoEspecial() {
     selNombre.innerHTML = opcionesNombreGrupoHTML(nombreActual, false);
   }
   selNombre.style.color = colorPorNombreGrupo(selNombre.value);
+  geRevisarDuplicado();
+}
+
+// ── CANDADO DE GRUPOS DUPLICADOS (dic-2026) ──
+// No se puede crear un grupo si ya hay uno vigente (no cancelado, que inicia
+// esta semana o después) del mismo tipo, horario y nivel con lugares libres.
+// El servidor hace la misma revisión; aquí solo se avisa antes de intentar.
+function _geNorm(s) { return String(s || '').toUpperCase().replace(/^NIVEL\s+/, '').replace(/\s+/g, ''); }
+function geGrupoConVacantes(nombre, horario, nivel) {
+  var hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+  var lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7)); lunes.setHours(0, 0, 0, 0);
+  var n = _geNorm(nombre), h = _geNorm(horario), nv = _geNorm(nivel);
+  return (estado.grupos || []).filter(function (g) {
+    if (!g.id || String(g.estado || '').toUpperCase() === 'CANCELADO') return false;
+    if (_geNorm(g.nombre) !== n || _geNorm(g.horario) !== h || _geNorm(g.nivel) !== nv) return false;
+    var ini = g.fechaInicioStr ? new Date(g.fechaInicioStr) : null;
+    if (!ini || isNaN(ini.getTime()) || ini < lunes) return false;
+    return Number(g.libres) > 0;
+  })[0] || null;
+}
+function geRevisarDuplicado() {
+  var box = document.getElementById('ge-duplicado'), btn = document.getElementById('ge-btn-crear');
+  if (!box || !btn) return;
+  var tipo = document.getElementById('ge-tipo').value;
+  var nivel = document.getElementById('ge-nivel').value;
+  var nombre = document.getElementById('ge-nombre').value;
+  var horario = document.getElementById('ge-horario').value;
+  var g = (tipo !== 'personalizado' && nivel && nombre && horario) ? geGrupoConVacantes(nombre, horario, nivel) : null;
+  if (!g) { box.style.display = 'none'; btn.disabled = false; btn.style.opacity = ''; return; }
+  var ini = new Date(g.fechaInicioStr);
+  var dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var libres = Number(g.libres);
+  box.innerHTML = '🔒 <strong>No se puede crear este grupo.</strong> Ya existe el grupo <strong>' + esc(g.id) + '</strong> (' + esc(g.nombre) + ' · ' + esc(g.horario) + ' · ' + esc(String(g.nivel).replace(/^NIVEL\s+/i, '')) +
+    ', inicia el ' + dias[ini.getDay()] + ' ' + ini.getDate() + ' ' + meses[ini.getMonth()] + ') con <strong>' + libres + ' lugar' + (libres === 1 ? '' : 'es') + ' libre' + (libres === 1 ? '' : 's') + '</strong>.<br>' +
+    'Primero hay que llenar ese grupo. Si no se va a abrir en esa fecha, muévelo o cancélalo.';
+  box.style.display = '';
+  btn.disabled = true; btn.style.opacity = '.5';
 }
 
 function crearGrupoEspecial() {
