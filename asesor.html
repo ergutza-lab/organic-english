@@ -4457,6 +4457,14 @@ function cvContarReembolsos() {
   .kt-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #334155; color: #e2e8f0; }
   .kt-tag.pub { background: #7c2d12; color: #fed7aa; }
   .kt-tag.val { background: #1e3a8a; color: #bfdbfe; }
+  .kt-tag.tem { background: #831843; color: #fbcfe8; }
+  .kt-paqs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: thin; }
+  .kt-paq { flex: 0 0 auto; width: 104px; background: #1e2a4a; border: 2px solid #334155; border-radius: 16px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #e2e8f0; font-family: inherit; cursor: pointer; }
+  .kt-paq.sel { border-color: #f97316; background: #2a2440; }
+  .kt-paq img { width: 54px; height: 54px; object-fit: contain; }
+  .kt-paq span { font-size: 12px; font-weight: 900; line-height: 1.15; text-align: center; }
+  .kt-paq small { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+  .kt-paq-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 900; color: #fff; margin-bottom: 10px; }
   .kt-usado { font-size: 11px; font-weight: 700; color: #94a3b8; }
   .kt-vacio { grid-column: 1 / -1; text-align: center; color: #94a3b8; font-size: 13px; padding: 24px 10px; }
   .kt-modal { display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.75); z-index: 9000; align-items: flex-end; justify-content: center; }
@@ -4495,7 +4503,24 @@ function cvContarReembolsos() {
 //  PESTAÑA PUBLICAR (nov-2026): material oficial para publicar en
 //  Facebook, WhatsApp, Instagram y TikTok con el WhatsApp del asesor.
 // ════════════════════════════════════════════════════════════════════════
-var ktData = null, ktCargado = false, ktTipo = 'Reel', ktUso = 'todo', ktPub = 'Todos';
+var ktData = null, ktCargado = false, ktTipo = 'Reel', ktUso = 'todo', ktPub = 'Todos', ktPaq = '';
+var KT_MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function ktFecha(iso) { if (!iso) return ''; var p = iso.split('-'); return parseInt(p[2], 10) + ' ' + KT_MESES[parseInt(p[1], 10) - 1]; }
+// Stickers del paquete elegido
+function ktStLista() {
+  var st = (ktData.items || []).filter(function (x) { return x.tipo === 'Sticker'; });
+  var paqs = ktPaquetes();
+  if (!ktPaq || paqs.indexOf(ktPaq) === -1) ktPaq = paqs[0] || '';
+  return st.filter(function (x) { return (x.paquete || 'Organic English') === ktPaq; });
+}
+function ktPaquetes() {
+  var vistos = {}, out = [];
+  (ktData.items || []).forEach(function (x) { if (x.tipo !== 'Sticker') return; var p = x.paquete || 'Organic English'; if (!vistos[p]) { vistos[p] = 1; out.push(p); } });
+  // los de temporada primero
+  out.sort(function (a, b) { return ktPaqTem(b) - ktPaqTem(a); });
+  return out;
+}
+function ktPaqTem(p) { return (ktData.items || []).some(function (x) { return x.tipo === 'Sticker' && (x.paquete || 'Organic English') === p && x.temporada; }) ? 1 : 0; }
 var ktSel = null, ktRed = 'fb', ktCopiado = false, ktCopiadoCom = false, ktBlobs = {};
 var KT_REDES = { fb: 'Facebook', wa: 'WhatsApp', ig: 'Instagram', tt: 'TikTok' };
 var KT_CONSEJOS = {
@@ -4548,11 +4573,16 @@ function ktPintar() {
   document.getElementById('ktStickers').style.display = esSt ? '' : 'none';
   if (esSt) {
     ktPintarStickers();
-    (ktData.items || []).filter(function (x) { return x.tipo === 'Sticker'; }).forEach(function (x) { ktObtener(x).catch(function () {}); });
+    ktStLista().forEach(function (x) { ktObtener(x).catch(function () {}); });
     return;
   }
 
-  document.getElementById('ktChipsUso').innerHTML = [['todo', 'Todo'], ['Publicidad', 'Publicidad'], ['Contenido de valor', 'Contenido de valor']].map(function (u) {
+  var temps = []; items.forEach(function (x) { if (x.tipo === ktTipo && x.uso === 'Temporada' && x.temporada && temps.indexOf(x.temporada) === -1) temps.push(x.temporada); });
+  var usos = [['todo', 'Todo'], ['Publicidad', 'Publicidad']];
+  if (items.some(function (x) { return x.tipo === ktTipo && x.uso === 'Temporada'; })) usos.push(['Temporada', '🎉 ' + (temps.length === 1 ? temps[0] : 'Temporada')]);
+  usos.push(['Contenido de valor', 'Contenido de valor']);
+  if (ktUso === 'Temporada' && usos.length === 3) ktUso = 'todo';
+  document.getElementById('ktChipsUso').innerHTML = usos.map(function (u) {
     return '<button type="button" class="kt-chip' + (ktUso === u[0] ? ' sel' : '') + '" onclick="ktUso=\'' + u[0] + '\';ktPintar()">' + u[1] + '</button>';
   }).join('');
   document.getElementById('ktChipsPub').innerHTML = ['Todos', 'Adultos', 'Kids', 'Teens', 'Sabatino'].map(function (p) {
@@ -4565,6 +4595,7 @@ function ktPintar() {
     if (ktPub !== 'Todos' && x.publico !== ktPub && x.publico !== 'Todos') return false;
     return true;
   });
+  lista.sort(function (a, b) { return (b.uso === 'Temporada') - (a.uso === 'Temporada'); });
   var g = document.getElementById('ktGrid');
   if (!lista.length) { g.innerHTML = '<div class="kt-vacio">No hay material con estos filtros todavía.</div>'; return; }
   g.innerHTML = lista.map(function (x) {
@@ -4576,16 +4607,24 @@ function ktPintar() {
       (x.nuevo ? '<span class="kt-nuevo">NUEVO</span>' : '') +
       (esReel ? '<span class="kt-play">▶</span>' + (x.duracion ? '<span class="kt-dur">' + ktEsc(x.duracion) + '</span>' : '') : '') +
       '</div><div class="kt-info"><span class="kt-tit">' + ktEsc(x.titulo) + '</span>' +
-      '<div class="kt-tags"><span class="kt-tag ' + (x.uso === 'Publicidad' ? 'pub' : 'val') + '">' + ktEsc(x.uso) + '</span><span class="kt-tag">' + ktEsc(x.publico) + '</span></div>' +
+      '<div class="kt-tags"><span class="kt-tag ' + (x.uso === 'Temporada' ? 'tem' : x.uso === 'Publicidad' ? 'pub' : 'val') + '">' + ktEsc(x.uso === 'Temporada' ? '🎉 ' + (x.temporada || 'Temporada') : x.uso) + '</span><span class="kt-tag">' + ktEsc(x.publico) + '</span>' +
+      (x.vigente ? '<span class="kt-tag tem">Hasta el ' + ktFecha(x.vigente) + '</span>' : '') + '</div>' +
       '<span class="kt-usado">' + (x.usos ? 'Lo publicaste ' + x.usos + (x.usos === 1 ? ' vez' : ' veces') : 'Aún no lo publicas') + '</span></div></button>';
   }).join('');
 }
 
 function ktPintarStickers() {
-  var st = (ktData.items || []).filter(function (x) { return x.tipo === 'Sticker'; });
+  var st = ktStLista(), paqs = ktPaquetes();
   var box = document.getElementById('ktStickers');
   if (!st.length) { box.innerHTML = '<div class="kt-vacio">Los stickers estarán aquí muy pronto.</div>'; return; }
-  box.innerHTML = '<button type="button" class="kt-btn-main" style="width:100%;margin-bottom:10px;background:#15803d;box-shadow:none;" id="ktStTodos" onclick="ktStickersTodos()">📲 Mandar los ' + st.length + ' a mi WhatsApp' + (st.length > 8 ? ' (en tandas de 8)' : '') + '</button>' +
+  var t0 = st[0], vig = st.filter(function (x) { return x.vigente; })[0];
+  var selPaq = paqs.length > 1 ? '<div class="kt-paqs">' + paqs.map(function (p) {
+    var pr = (ktData.items || []).filter(function (x) { return x.tipo === 'Sticker' && (x.paquete || 'Organic English') === p; });
+    return '<button type="button" class="kt-paq' + (p === ktPaq ? ' sel' : '') + '" onclick="ktElegirPaq(this.dataset.p)" data-p="' + ktEsc(p) + '"><img src="' + ktEsc(pr[0].url) + '" alt=""><span>' + ktEsc(p) + '</span><small>' + pr.length + ' stickers</small></button>';
+  }).join('') + '</div>' : '';
+  box.innerHTML = selPaq +
+    '<div class="kt-paq-t">📦 ' + ktEsc(ktPaq) + (t0.temporada ? ' <span class="kt-tag tem">🎉 ' + ktEsc(t0.temporada) + (vig ? ' · hasta el ' + ktFecha(vig.vigente) : '') + '</span>' : '') + '</div>' +
+    '<button type="button" class="kt-btn-main" style="width:100%;margin-bottom:10px;background:#15803d;box-shadow:none;" id="ktStTodos" onclick="ktStickersTodos()">📲 Mandar ' + (paqs.length > 1 ? 'este paquete (' + st.length + ')' : 'los ' + st.length) + ' a mi WhatsApp' + (st.length > 8 ? ' (en tandas de 8)' : '') + '</button>' +
     '<div class="kt-st-pasos"><b style="color:#fff;">Cómo agregarlos a tu WhatsApp</b><br>1. Toca el botón verde, elige WhatsApp y mándatelos a ti mismo (a tu propio chat). Repite hasta terminar las tandas.<br>2. Ábrelos en tu chat.<br>3. Mantén presionado cada uno y elige “Agregar a favoritos”.</div>' +
     '<div class="kt-st-grid">' + st.map(function (x) {
       return '<div class="kt-st"><img src="' + ktEsc(x.url) + '" alt="' + ktEsc(x.titulo) + '" loading="lazy"><span class="kt-st-n">' + ktEsc(x.titulo) + '</span>' +
@@ -4713,8 +4752,12 @@ function ktCompartirRespaldo(f, t) {
 
 // Android solo deja compartir hasta 10 archivos por vez: se mandan en tandas de 8.
 var KT_TANDA = 8, ktTandaSt = 0;
+function ktElegirPaq(p) {
+  ktPaq = p; ktTandaSt = 0; ktPintarStickers();
+  ktStLista().forEach(function (x) { ktObtener(x).catch(function () {}); });
+}
 function ktStickersTodos() {
-  var st = (ktData.items || []).filter(function (x) { return x.tipo === 'Sticker'; });
+  var st = ktStLista();
   var btn = document.getElementById('ktStTodos');
   var listos = st.every(function (x) { return ktBlobs[x.id]; });
   if (!listos) {
