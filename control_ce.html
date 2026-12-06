@@ -1384,20 +1384,16 @@ function renderSeguimiento(filtroTexto, filtroSit) {
     // antes se dejaba accionPago vacío para ellos y el botón nunca se
     // dibujaba.
     var accionPago = '';
-    // (dic-2026) Subir comprobante: disponible para TODOS los alumnos, en cualquier
-    // estatus (incluye Baja), para reinscribir sin depender de la asistente.
+    // (dic-2026) Subir comprobante y Cambiar grupo: disponibles para TODOS los
+    // alumnos, en cualquier estatus o situación (incluye Baja), para poder
+    // reinscribir o mover sin depender de la asistente.
     var btnComp = '<button class="btn btn-sm btn-subir-comp" onclick="abrirModalPagoCoord(\''+escJs(a.idAlumno)+'\')">📤 Subir comprobante</button>';
-    if (sit.clave === 'baja') {
-      accionPago = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
-    } else if (esBecado) {
-      accionPago = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
-    } else if (sit.clave==='vencido'||sit.clave==='proximo'||sit.clave==='pendiente') {
+    var btnCambio = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
+    accionPago = btnCambio;
+    if (!esBecado && (sit.clave==='vencido'||sit.clave==='proximo'||sit.clave==='pendiente')) {
       var wa=(a.whatsappCE||'').replace(/\D/g,'');
       var msg=encodeURIComponent('Hola, te contacto sobre el alumno '+a.nombre+' ('+a.idAlumno+') del grupo '+a.idGrupo+'. Su situación de pago requiere atención.');
-      if (wa) accionPago='<a href="https://wa.me/'+cleanWA(wa)+'?text='+msg+'" target="_blank" class="btn btn-verde btn-sm">Contactar CE</a>';
-      else    accionPago='<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
-    } else if (sit.clave==='vigente') {
-      accionPago='<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
+      if (wa) accionPago += '<a href="https://wa.me/'+cleanWA(wa)+'?text='+msg+'" target="_blank" class="btn btn-verde btn-sm">Contactar CE</a>';
     }
 
     // Botón cambiar estatus — disponible para todos
@@ -3924,7 +3920,6 @@ setInterval(revisarActividadAgenda, 60000); // revisar cada minuto
   })();
 </script>
 
-...código que ya existía...
 
 <!-- MODAL: DETALLE DE EVALUACIÓN (CALENDARIO) -->
 <div id="modalDetalleEvalMaestro" class="modal-eval-overlay"
