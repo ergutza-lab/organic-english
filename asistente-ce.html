@@ -503,7 +503,8 @@
           <span id="cambio-alumno-grupo"></span>
           <button type="button" id="btn-abrir-sin-costo" onclick="abrirModalSinCosto()" style="margin-top:10px;width:100%;background:#fff7ed;color:#c2410c;border:1.5px solid #fdba74;border-radius:var(--r-md);padding:9px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;cursor:pointer;">🎁 Otorgar periodo sin costo (fusión de grupo)</button>
         </div>
-        <label>Grupos disponibles del mismo nivel y curso</label>
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span id="lbl-grupos-cambio">Grupos disponibles del mismo nivel y curso</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#c2410c;cursor:pointer;text-transform:none;letter-spacing:0;" onclick="toggleTodosGruposCambio()"><input type="checkbox" id="chk-todos-grupos-cambio" style="width:auto;margin:0;pointer-events:none;"> Ver todos los grupos</span></label>
         <div class="grupos-grid" id="grupos-disponibles-cambio">
           <p style="font-size:12px;color:var(--gris-400);">Selecciona un alumno primero.</p>
         </div>
@@ -2217,6 +2218,13 @@ function renderCambios(){
   select.innerHTML='<option value="">— Elige un alumno —</option>'+alumnos.map(a=>`<option value="${a.id}" data-grupo="${a.grupo_actual}" data-nivel="${a.nivel}" data-nombre="${a.grupo_nombre||''}" data-whatsapp="${a.whatsapp||''}" data-essabatino="${a.esSabatino?'1':'0'}">${a.id} — ${a.grupo_actual} — ${a.nombre}</option>`).join('');
 }
 
+// Muestra todos los grupos (sin filtro de nivel, categoría ni fecha) para cambios especiales
+function toggleTodosGruposCambio(){
+  const chk=document.getElementById('chk-todos-grupos-cambio');
+  if(!chk) return;
+  chk.checked=!chk.checked;
+  if(alumnoSeleccionadoCambio) seleccionarAlumnoCambio();
+}
 function seleccionarAlumnoCambio(){
   const select=document.getElementById('select-alumno-cambio');
   const opt=select.options[select.selectedIndex];
@@ -2275,8 +2283,12 @@ function seleccionarAlumnoCambio(){
   }
   const nombreBaseActual = nombreBase_(nombreGrupo);
 
+  const verTodos = !!(document.getElementById('chk-todos-grupos-cambio')||{}).checked;
+  const lblG = document.getElementById('lbl-grupos-cambio');
+  if (lblG) lblG.textContent = verTodos ? 'Todos los grupos (cualquier nivel, categoría y fecha)' : 'Grupos disponibles del mismo nivel y curso';
   const todosGruposFiltrados=(datosPanel?.todos_grupos||[]).filter(g=>{
     if (g.id===grupoActual) return false;
+    if (verTodos) return true;
     if (nivelBaseActual && nivelBase_(g.nivel)!==nivelBaseActual) return false;
     // Comparar nombre base (ignorando -SAT) en vez del nombre literal.
     if (nombreBaseActual && nombreBase_(g.nombre) !== nombreBaseActual) return false;
@@ -2319,7 +2331,7 @@ function seleccionarAlumnoCambio(){
     if(!sinLugares) gruposCompartirCambio.push(g);
     return `<div class="grupo-opcion ${bloqueado?'go-lleno':''}" data-grupo-id="${g.id}" style="${bloqueado?'opacity:.45;cursor:not-allowed;pointer-events:none;background:var(--gris-50)':'cursor:pointer'}">
       <div class="go-id">${g.id}</div><div class="go-nombre">${g.nombre}</div><div class="go-horario">${g.horario}</div>
-      <div style="font-size:10px;color:var(--gris-400);margin-top:2px;">Inicio: ${g.fecha_inicio}</div>
+      <div style="font-size:10px;color:var(--gris-400);margin-top:2px;">Inicio: ${g.fecha_inicio}</div>${verTodos?`<div style="font-size:10px;color:var(--gris-600);margin-top:2px;font-weight:700;">${String(g.nivel||'').replace(/^NIVEL\s+/i,'')}</div>`:''}
       <div class="go-plazas ${cls}">${libres>0?`${libres} lugares libres`:'Sin lugares'}</div>${etiquetaTipo}${etiquetaBloqueo}</div>`;
   }).join('');
   contenedor.querySelectorAll('.grupo-opcion:not(.go-lleno)').forEach(el=>{
