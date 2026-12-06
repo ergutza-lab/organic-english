@@ -336,6 +336,27 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
 .ap-caja h4 { margin:0 0 4px; font-size:12.5px; }
 .nota-recorrido{margin-top:6px;background:#fff7ed;border:1px dashed #fb923c;color:#c2410c;border-radius:8px;padding:4px 8px;font-size:.7rem;font-weight:700;line-height:1.35;max-width:170px;}
 .nota-recorrido span{display:block;font-weight:500;color:#9a3412;}
+
+/* ── SUBIR COMPROBANTE (Coordinación Escolar) — calendario de cobertura ── */
+.cal-cobertura{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:14px}
+.cal-cobertura-label{font-size:12px;font-weight:700;color:#94a3b8;display:block;margin-bottom:8px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-header button{background:none;border:none;font-size:18px;color:#f97316;cursor:pointer;padding:2px 10px;font-weight:700}
+.cal-header button:hover{background:rgba(249,115,22,0.15);border-radius:6px}
+.cal-header span{font-size:13px;font-weight:700;color:#e2e8f0;text-transform:capitalize}
+.cal-grid-head{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px}
+.cal-grid-head span{text-align:center;font-size:10px;font-weight:700;color:#64748b;padding:2px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day{text-align:center;font-size:12px;padding:6px 0;border-radius:6px;color:#94a3b8}
+.cal-day.cal-otro-mes{opacity:.3}
+.cal-day.cal-no-clase{color:#475569;background:transparent}
+.cal-day.cal-clase{cursor:pointer;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-weight:600}
+.cal-day.cal-clase:hover{border-color:#fb923c;background:rgba(249,115,22,0.15)}
+.cal-day.cal-selected{background:#f97316!important;color:#fff!important;border-color:#f97316!important}
+.cal-resumen{margin-top:8px;font-size:12px;color:#fb923c;font-weight:700;text-align:center;min-height:16px}
+#modal-validar-ce input,#modal-validar-ce textarea{box-sizing:border-box}
+.btn-subir-comp{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;font-weight:700;white-space:nowrap}
+.btn-subir-comp:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body>
@@ -1363,7 +1384,12 @@ function renderSeguimiento(filtroTexto, filtroSit) {
     // antes se dejaba accionPago vacío para ellos y el botón nunca se
     // dibujaba.
     var accionPago = '';
-    if (esBecado) {
+    // (dic-2026) Subir comprobante: disponible para TODOS los alumnos, en cualquier
+    // estatus (incluye Baja), para reinscribir sin depender de la asistente.
+    var btnComp = '<button class="btn btn-sm btn-subir-comp" onclick="abrirModalPagoCoord(\''+escJs(a.idAlumno)+'\')">📤 Subir comprobante</button>';
+    if (sit.clave === 'baja') {
+      accionPago = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
+    } else if (esBecado) {
       accionPago = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
     } else if (sit.clave==='vencido'||sit.clave==='proximo'||sit.clave==='pendiente') {
       var wa=(a.whatsappCE||'').replace(/\D/g,'');
@@ -1391,7 +1417,7 @@ function renderSeguimiento(filtroTexto, filtroSit) {
       '<td>'+chipEstatus+'</td>'+
       '<td style="font-size:.82rem;color:var(--gris)">'+pagoHasta+'</td>'+
       '<td>'+chipSit+'</td>'+
-      '<td>'+(accionPago ? '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">'+accionPago+'</div>' : '—')+'</td>'+
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">'+btnComp+(accionPago||'')+'</div></td>'+
     '</tr>';
   }).join('');
 }
@@ -4311,5 +4337,795 @@ function renderDetalleEvalDer(d) {
 }
 </script>
   
+<!-- MODAL SUBIR COMPROBANTE / VALIDAR PAGO (Coordinación Escolar, dic-2026) -->
+<div id="modal-validar-ce" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;">
+  <div style="background:#1e2a3a;color:#e2e8f0;border-radius:16px;width:92%;max-width:440px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="color:#f1f5f9;margin:0;font-size:16px;">📤 Subir comprobante de pago</h3>
+      <button onclick="cerrarModalValidarCE()" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#f87171;border-radius:8px;padding:4px 12px;cursor:pointer;">✕</button>
+    </div>
+    <div id="validar-ce-alumno-info" style="background:rgba(255,255,255,0.04);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px;color:#94a3b8;"></div>
+    <!-- Upload comprobante -->
+    <div style="margin-bottom:16px;">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:8px;">Comprobante de pago <span style="color:#f87171;">*</span></label>
+      <div id="validar-ce-dropzone" onclick="document.getElementById('validar-ce-file').click()" style="border:2px dashed rgba(249,115,22,0.4);border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:rgba(249,115,22,0.04);transition:all 0.2s;">
+        <div style="font-size:28px;margin-bottom:6px;">📎</div>
+        <div style="font-size:13px;color:#fb923c;font-weight:600;">Toca para seleccionar imagen o PDF</div>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">JPG, PNG o PDF</div>
+      </div>
+      <input type="file" id="validar-ce-file" accept="image/*,.pdf" style="display:none;" onchange="previewComprobantesCE(this)">
+      <div id="validar-ce-preview" style="display:none;margin-top:10px;text-align:center;">
+        <img id="validar-ce-img" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);" src="">
+        <div id="validar-ce-filename" style="font-size:11px;color:#64748b;margin-top:6px;"></div>
+      </div>
+    </div>
+    <div style="color:#e2e8f0;"><style>
+.as-op-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.as-op{background:rgba(148,163,184,0.08);border:1.5px solid rgba(148,163,184,0.35);border-radius:12px;padding:8px 10px;cursor:pointer;text-align:left;color:inherit;font-family:inherit}
+.as-op .t{display:block;font-size:12.5px;font-weight:800}
+.as-op .d{display:block;font-size:10.5px;opacity:.75;margin-top:2px;line-height:1.3}
+.as-op.sel{border-color:#f97316;background:rgba(249,115,22,0.14);box-shadow:0 0 0 3px rgba(249,115,22,0.15)}
+.as-op-lab{font-size:12px;font-weight:700;margin-bottom:4px;display:block}
+.as-obs{display:none;margin:-4px 0 12px}
+.as-obs textarea{width:100%;box-sizing:border-box;min-height:56px;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:12.5px;border:1.5px solid rgba(248,113,113,0.6);background:rgba(255,255,255,0.06);color:inherit;resize:vertical}
+</style>
+    <span class="as-op-lab">Opción de pago</span>
+    <div class="as-op-grid" id="op-cal-ce"></div>
+    <div class="as-obs" id="obs-wrap-cal-ce"><span class="as-op-lab" style="color:#f87171;">Observaciones del pago especial (obligatorio)</span>
+      <textarea id="obs-cal-ce" maxlength="300" placeholder="Explica el motivo (ej. paga parte de la semana, descuento autorizado por Dirección...)" oninput="asCambio('cal-ce')"></textarea></div>
+</div>
+    <!-- Monto -->
+    <div style="margin-bottom:16px;">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:8px;">Monto que corresponde a ESTE alumno (MXN) <span style="color:#f87171;">*</span></label>
+      <input type="number" id="validar-ce-monto" placeholder="Ej. 100 o 400" min="1" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px;color:#f1f5f9;font-size:14px;outline:none;font-family:'Plus Jakarta Sans',sans-serif;">
+      <p style="font-size:11px;color:#64748b;margin-top:6px;">Captura solo la parte de este alumno. Si el comprobante es compartido, anota en el comentario: "Comprobante compartido con [ID del otro alumno]". Abajo verás cuánto le toca según la tabla de su grupo.</p>
+    </div>
+    <!-- Cobertura -->
+    <div class="cal-cobertura cal-dark">
+      <span class="cal-cobertura-label" id="validar-ce-cobertura-label">¿Qué semana(s) cubre este pago?</span>
+      <div id="cal-ce"></div>
+    </div>
+    <!-- Comentario -->
+    <div style="margin-bottom:20px;">
+      <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:8px;">Comentario (opcional)</label>
+      <textarea id="validar-ce-comentario" rows="2" placeholder="Ej. Pago parcial, pendiente diferencia..." style="width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px;color:#f1f5f9;font-size:13px;outline:none;resize:none;font-family:'Plus Jakarta Sans',sans-serif;"></textarea>
+    </div>
+    <!-- Botones -->
+    <div style="display:flex;gap:10px;">
+      <button onclick="ejecutarValidarCE()" id="btn-ejecutar-validar-ce" style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">✓ Validar pago</button>
+      <button onclick="cerrarModalValidarCE()" id="btn-cancelar-validar-ce" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;border-radius:10px;padding:12px 16px;cursor:pointer;">Cancelar</button>
+    </div>
+    <a id="validar-ce-aviso-asistente" href="#" target="_blank" style="display:none;margin-top:10px;text-align:center;background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.4);color:#4ade80;border-radius:10px;padding:10px;font-size:13px;font-weight:700;text-decoration:none;">💬 Avisar a la asistente del grupo</a>
+    <div id="validar-ce-status" style="display:none;margin-top:12px;text-align:center;font-size:13px;border-radius:8px;padding:10px;"></div>
+  </div>
+</div>
+
+<script>
+
+// ══════════════════════════════════════════════════════════════════════════
+//  SUBIR COMPROBANTE DESDE COORDINACIÓN ESCOLAR (dic-2026)
+//  Misma ventana "Validar pago" del panel de Asistente CE: comprobante,
+//  opción de pago (semanal / promoción 4 semanas / pago especial), monto,
+//  semanas que cubre y comentario. Funciona con el alumno en CUALQUIER
+//  estatus (Validado, Pendiente, Baja...). Si estaba de Baja, el servidor
+//  lo reactiva (Baja -> Validado) y le manda su correo de reactivación.
+//  Usa la misma acción del servidor que la asistente (validarPagoDesdeAsistente),
+//  registrando como "validado por" el ID de Coordinación Escolar.
+//  Para la tabla de precios se cargan los datos del panel de la asistente
+//  del grupo (nivel, lección actual, saldo del alumno), igual que en su panel.
+// ══════════════════════════════════════════════════════════════════════════
+var datosPanel = null;              // datos del panel de la asistente del grupo (para la tabla de precios)
+var validarCEAlumnoId = null;
+var _validarCoordAlumno = null;
+var _datosPanelCache = {};          // idAsistente -> { ts, datos }
+
+function mostrarToast(msg, tipo) {
+  var t = document.getElementById('toast-pago-coord');
+  if (!t) { t = document.createElement('div'); t.id = 'toast-pago-coord'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10050;padding:12px 20px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);background:' + (tipo === 'error' ? '#dc2626' : '#16a34a') + ';';
+  clearTimeout(t._tm); t._tm = setTimeout(function(){ t.style.display = 'none'; }, 3500);
+}
+
+function _esSabatinoHorario_(h) { return /s[aá]b/i.test(String(h || '')); }
+
+function abrirModalPagoCoord(idAlumno) {
+  var a = (estado.todosAlumnos || []).find(function(x){ return x.idAlumno === idAlumno; });
+  if (!a) { mostrarToast('No se encontró al alumno. Actualiza el panel.', 'error'); return; }
+  _validarCoordAlumno = a;
+  validarCEAlumnoId = idAlumno;
+
+  var g = (estado.grupos || []).find(function(x){ return String(x.id).toUpperCase() === String(a.idGrupo).toUpperCase(); }) || null;
+  var esSab = g ? _esSabatinoHorario_(g.horario) : false;
+
+  var chipEst = a.estatus === 'Baja'
+    ? '<span style="background:rgba(148,163,184,0.2);color:#cbd5e1;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">Baja</span>'
+    : '<span style="background:rgba(59,130,246,0.18);color:#93c5fd;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;">' + esc(a.estatus || '—') + '</span>';
+  var avisoBaja = a.estatus === 'Baja'
+    ? '<div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.45);color:#fde68a;font-size:12px;line-height:1.5;">♻️ Este alumno está de <b>Baja</b>. Al validar el pago se <b>reactiva</b> en el grupo <b>' + esc(a.idGrupo) + '</b> y se le manda su correo de reactivación.<br>Si se va a reinscribir en <b>otro grupo</b>, primero usa <b>Cambiar grupo</b> y después sube el comprobante.</div>'
+    : '';
+  document.getElementById('validar-ce-alumno-info').innerHTML =
+    '<strong style="color:#f1f5f9;">' + esc(a.nombre) + '</strong> <span style="color:#64748b;">' + esc(idAlumno) + '</span> ' + chipEst +
+    '<div style="margin-top:4px;font-size:12px;color:#94a3b8;">Grupo: <b style="color:#e2e8f0;">' + esc(a.idGrupo || '—') + '</b>' + (g && g.horario ? ' · ' + esc(g.horario) : '') +
+    (a.periodoFin ? ' · Pagado hasta: <b style="color:#e2e8f0;">' + formatFecha(a.periodoFin) + '</b>' : '') + '</div>' + avisoBaja;
+
+  document.getElementById('validar-ce-monto').value = '';
+  document.getElementById('validar-ce-file').value = '';
+  document.getElementById('validar-ce-preview').style.display = 'none';
+  document.getElementById('validar-ce-dropzone').style.borderColor = 'rgba(249,115,22,0.4)';
+  document.getElementById('validar-ce-status').style.display = 'none';
+  document.getElementById('validar-ce-comentario').value = '';
+  var btnValidar = document.getElementById('btn-ejecutar-validar-ce');
+  btnValidar.textContent = '✓ Validar pago';
+  btnValidar.style.background = '#16a34a';
+  btnValidar.onclick = function(){ ejecutarValidarCE(); };
+  var btnCancelar = document.getElementById('btn-cancelar-validar-ce');
+  btnCancelar.style.display = '';
+  btnCancelar.textContent = 'Cancelar';
+  btnCancelar.style.background = 'rgba(255,255,255,0.06)';
+  btnCancelar.style.color = '#94a3b8';
+  btnCancelar.style.border = '1px solid rgba(255,255,255,0.1)';
+  btnCancelar.onclick = function(){ cerrarModalValidarCE(); };
+  document.getElementById('validar-ce-aviso-asistente').style.display = 'none';
+  var etiquetaCobertura = document.getElementById('validar-ce-cobertura-label');
+  if (etiquetaCobertura) etiquetaCobertura.textContent = esSab ? '¿Qué sábado(s) cubre este pago?' : '¿Qué semana(s) cubre este pago?';
+
+  var modal = document.getElementById('modal-validar-ce');
+  if (modal.parentNode !== document.body) document.body.appendChild(modal);
+  modal.style.display = 'flex';
+
+  // Mientras llegan los datos de la tabla de precios, el botón queda en espera
+  btnValidar.disabled = true;
+  btnValidar.textContent = 'Cargando tabla del grupo...';
+  datosPanel = null;
+  CAL_GRUPO['cal-ce'] = { grupo: '', tipo: '', saldo: null };
+  asReiniciar('cal-ce');
+  calInit('cal-ce', esSab);
+
+  // Datos del panel de la asistente del grupo (si el grupo no tiene asistente,
+  // se usa cualquiera: la lista "todos_grupos" trae todos los grupos).
+  var idAsis = (g && g.idAsistente) || a.idAsistente || ((estado.asistentes || [])[0] || {}).id || '';
+  _cargarDatosPanelAsistente_(idAsis).then(function(datos){
+    if (validarCEAlumnoId !== idAlumno) return;      // cerraron o abrieron otro alumno
+    datosPanel = datos;
+    var info = _infoAlumnoTabla_(idAlumno, a.idGrupo);
+    if (!info.tipo) info.tipo = a.tipoInscripcion || a.estatus || '';
+    CAL_GRUPO['cal-ce'] = info;
+    var gp = _grupoPorId_(a.idGrupo);
+    var sab = gp ? !!gp.esSabatino : esSab;
+    if (etiquetaCobertura) etiquetaCobertura.textContent = sab ? '¿Qué sábado(s) cubre este pago?' : '¿Qué semana(s) cubre este pago?';
+    asReiniciar('cal-ce');
+    calInit('cal-ce', sab);
+  }).catch(function(){
+    if (validarCEAlumnoId !== idAlumno) return;
+    mostrarToast('No se pudo cargar la tabla de precios. Captura el monto a mano.', 'error');
+  }).then(function(){
+    if (validarCEAlumnoId !== idAlumno) return;
+    btnValidar.disabled = false;
+    btnValidar.textContent = '✓ Validar pago';
+  });
+}
+
+function _cargarDatosPanelAsistente_(idAsis) {
+  if (!idAsis) return Promise.resolve(null);
+  var c = _datosPanelCache[idAsis];
+  if (c && (Date.now() - c.ts) < 120000) return Promise.resolve(c.datos);
+  return api({ action: 'getDatosAsistente', id: idAsis }).then(function(d){
+    if (d && d.status === 'ok') { _datosPanelCache[idAsis] = { ts: Date.now(), datos: d }; return d; }
+    return null;
+  });
+}
+
+function cerrarModalValidarCE() {
+  document.getElementById('modal-validar-ce').style.display = 'none';
+  validarCEAlumnoId = null;
+}
+
+function previewComprobantesCE(input) {
+  var file = input.files[0]; if (!file) return;
+  var img = document.getElementById('validar-ce-img');
+  document.getElementById('validar-ce-filename').textContent = file.name;
+  if (file.type.startsWith('image/')) {
+    var reader = new FileReader();
+    reader.onload = function(e) { img.src = e.target.result; img.style.display = 'block'; };
+    reader.readAsDataURL(file);
+  } else { img.style.display = 'none'; }
+  document.getElementById('validar-ce-preview').style.display = 'block';
+  document.getElementById('validar-ce-dropzone').style.borderColor = 'rgba(34,197,94,0.6)';
+}
+
+function _statusValidarCE_(tipo, texto) {
+  var status = document.getElementById('validar-ce-status');
+  var est = { error: ['rgba(239,68,68,0.15)', '#f87171'], ok: ['rgba(34,197,94,0.12)', '#4ade80'], aviso: ['rgba(251,191,36,0.15)', '#fbbf24'] }[tipo];
+  status.style.display = 'block'; status.style.background = est[0]; status.style.color = est[1]; status.textContent = texto;
+}
+
+async function ejecutarValidarCE() {
+  var idAlumno = validarCEAlumnoId, a = _validarCoordAlumno;
+  var monto = document.getElementById('validar-ce-monto').value.trim();
+  var file = document.getElementById('validar-ce-file').files[0];
+  var btn = document.getElementById('btn-ejecutar-validar-ce');
+  var btnCancelar = document.getElementById('btn-cancelar-validar-ce');
+  if (!idAlumno) return;
+  if (!file) { _statusValidarCE_('error', 'Selecciona el comprobante.'); return; }
+  var cal = calendarios['cal-ce'];
+  if (!cal || !cal.inicio || !cal.fin) { _statusValidarCE_('error', 'Selecciona la semana (o semanas) que cubre este pago.'); return; }
+  var errSab = calValidarSabatino('cal-ce');
+  if (errSab) { _statusValidarCE_('error', '⛔ ' + errSab); return; }
+  var errOp = asValidar('cal-ce');
+  if (errOp) { _statusValidarCE_('error', '⛔ ' + errOp); return; }
+  monto = document.getElementById('validar-ce-monto').value.trim();
+  if (!monto || Number(monto) < 1) { _statusValidarCE_('error', 'Ingresa el monto.'); return; }
+
+  btn.textContent = 'Subiendo...'; btn.disabled = true;
+  document.getElementById('validar-ce-status').style.display = 'none';
+  try {
+    var base64 = await new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(e){ res(e.target.result.split(',')[1]); }; r.onerror = rej; r.readAsDataURL(file); });
+    var comentario = [asComentario('cal-ce'), document.getElementById('validar-ce-comentario').value.trim(), 'Registrado por Coordinación Escolar (' + (estado.nombreCE || estado.idCE) + ')'].filter(Boolean).join(' · ');
+    var cuerpo = { action: 'validarPagoDesdeAsistente', idAlumno: idAlumno, idAsistente: estado.idCE, monto: Number(monto), comentario: comentario,
+                   coberturaInicio: cal.inicio.toISOString(), coberturaFin: cal.fin.toISOString(), base64: base64, mimeType: file.type, nombreArchivo: file.name };
+    var resp = await fetch(APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(cuerpo) });
+    var data = await resp.json();
+    if (!data.success && data.posibleDuplicado) {
+      if (!confirm('⚠️ ' + data.error + '\n\n¿Es un pago adicional? Por ejemplo, la semana pagada en dos partes ($60 + $40) o dos semanas pagadas por separado.\n\nAceptar = validarlo también · Cancelar = no validar')) {
+        btn.textContent = '✓ Validar pago'; btn.disabled = false;
+        _statusValidarCE_('aviso', 'No se validó. ' + data.error);
+        return;
+      }
+      cuerpo.confirmarDuplicado = true;
+      resp = await fetch(APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(cuerpo) });
+      data = await resp.json();
+    }
+    if (!data.success) throw new Error(data.error || 'Error');
+
+    _statusValidarCE_('ok', data.reactivado ? '✅ Pago validado. El alumno fue reactivado y se le envió su correo.' : '✅ Pago validado correctamente.');
+    _datosPanelCache = {};
+    cargarDatos(true);
+    btn.disabled = false;
+    btn.textContent = '✓ Cerrar';
+    btn.style.background = '#334155';
+    btn.onclick = function(){ cerrarModalValidarCE(); };
+    btnCancelar.style.display = '';
+    btnCancelar.textContent = '📱 Notificar al alumno';
+    btnCancelar.style.background = '#16a34a';
+    btnCancelar.style.color = '#fff';
+    btnCancelar.style.border = 'none';
+    var ini = cal.inicio, fin = cal.fin, reac = !!data.reactivado;
+    btnCancelar.onclick = function(){ notificarValidarCE(a, reac, ini, fin); };
+    // Aviso a la asistente del grupo, para que sepa que Coordinación ya lo registró
+    var wa = (a && a.whatsappCE) ? cleanWA(String(a.whatsappCE).replace(/\D/g, '')) : '';
+    var aviso = document.getElementById('validar-ce-aviso-asistente');
+    if (wa) {
+      var msgA = 'Hola, te aviso que Coordinación Escolar registró el pago de ' + a.nombre + ' (' + a.idAlumno + ') del grupo ' + a.idGrupo + '.' +
+        (reac ? '\nEl alumno estaba de baja y ya quedó reactivado.' : '') +
+        '\nCubre del ' + formatoFechaConDia(ini) + ' al ' + formatoFechaConDia(fin) + '.\nPor favor dale seguimiento normal.';
+      aviso.href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msgA);
+      aviso.style.display = 'block';
+    }
+  } catch (e) {
+    btn.textContent = '✓ Validar pago'; btn.disabled = false;
+    _statusValidarCE_('error', '❌ ' + e.message);
+  }
+}
+
+function sabadoSiguienteA(fecha) {
+  var f = new Date(fecha);
+  var diasHastaSabado = (6 - f.getDay() + 7) % 7;
+  if (diasHastaSabado === 0) diasHastaSabado = 7;
+  f.setDate(f.getDate() + diasHastaSabado);
+  return f;
+}
+function formatoFechaConDia(fecha) {
+  var f = new Date(fecha);
+  var dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return dias[f.getDay()] + ' ' + f.getDate() + ' de ' + meses[f.getMonth()];
+}
+
+function notificarValidarCE(a, reactivado, coberturaInicio, coberturaFin) {
+  var whatsapp = a ? String(a.whatsapp || '').replace(/\D/g, '') : '';
+  if (!whatsapp) { mostrarToast('No se encontró el WhatsApp de este alumno.', 'error'); return; }
+  var nombre = a.nombre || a.idAlumno;
+  var mensaje;
+  if (reactivado) {
+    mensaje = 'Hola ' + nombre + ', tu pago fue recibido y tu acceso a la plataforma fue reactivado.' +
+      '\n\nEn breve recibirás un correo con las instrucciones para volver a ingresar a tu plataforma.' +
+      '\n\nCualquier duda, quedo a tus órdenes.';
+  } else {
+    mensaje = 'Hola ' + nombre + ', te confirmo que tu pago fue validado correctamente.';
+    if (coberturaInicio && coberturaFin) {
+      var fechaLimite = sabadoSiguienteA(new Date(coberturaFin));
+      mensaje += '\n\nTu pago cubre del ' + formatoFechaConDia(coberturaInicio) + ' al ' + formatoFechaConDia(coberturaFin) + '.';
+      mensaje += '\nTu fecha límite para cubrir tu siguiente pago es el ' + formatoFechaConDia(fechaLimite) + '.';
+    }
+    mensaje += '\n\nCualquier duda respecto a tus pagos, quedo a tus órdenes.';
+  }
+  window.open('https://wa.me/' + cleanWA(whatsapp) + '?text=' + encodeURIComponent(mensaje), '_blank');
+}
+
+
+// ── Calendario de cobertura + opciones de pago (igual que en el panel de Asistente CE) ──
+var calendarios = {};
+
+function calLunesDe(d){var x=new Date(d);x.setHours(0,0,0,0);var dia=x.getDay();x.setDate(x.getDate()-(dia===0?6:dia-1));return x;}
+function calJuevesDe(lunes){var j=new Date(lunes);j.setDate(j.getDate()+3);return j;}
+
+
+// ═══ SABATINOS: solo se marca el/los sábado(s) que cubre el pago ═══
+var PRECIO_SABADO = 100;
+var CAL_MONTO_INPUT = {'cal-comp':'input-monto-validar','cal-ce':'validar-ce-monto'};
+function _calEsSab_(st){ return !!st && (st.sabatino === true || st.tipoHorario === 'sabado'); }
+function _calSabados_(st){ return Math.round((st.fin - st.inicio) / (7*24*60*60*1000)) + 1; }
+function _calMontoDe_(containerId){
+  var id = CAL_MONTO_INPUT[containerId]; var el = id ? document.getElementById(id) : null;
+  return el ? (Number(el.value) || 0) : 0;
+}
+function _calMaxSabados_(monto){ return monto > 0 ? Math.max(1, Math.ceil(monto / PRECIO_SABADO - 0.001)) : 0; }
+function calValidarSabatino(containerId){
+  var st = calendarios[containerId];
+  if (!_calEsSab_(st) || !st.inicio || !st.fin) return '';
+  if (typeof asTablaAplica === 'function' && asTablaAplica(containerId)) return '';
+  var monto = _calMontoDe_(containerId), max = _calMaxSabados_(monto), sab = _calSabados_(st);
+  if (max && sab > max) {
+    return 'Con $' + monto + ' se cubre' + (max > 1 ? 'n ' + max + ' sábados' : ' 1 sábado') + ' y marcaste ' + sab +
+           '. Marca SOLO el/los sábado(s) que cubre el pago: el sistema agrega los días de gracia.';
+  }
+  return '';
+}
+function _calResumenSab_(containerId, st){
+  if (!st.inicio || !st.fin) {
+    return '📅 Toca SOLO el sábado que cubre este pago (si cubre varios, toca el primero y luego el último).' +
+           '<br><span style="color:#a5b4fc;font-weight:600;">✨ No marques semanas extra: el sistema agrega los días de gracia.</span>';
+  }
+  var sab = _calSabados_(st);
+  var acceso = new Date(st.fin); acceso.setDate(acceso.getDate() + 7);
+  var txt = 'Cubre el ' + calFormatoCorto(st.inicio) + (st.fin.getTime() !== st.inicio.getTime() ? ' al ' + calFormatoCorto(st.fin) : '') +
+            ' (' + sab + ' sábado' + (sab !== 1 ? 's' : '') + ')' +
+            '<br><span style="color:#4ade80;font-weight:600;">✅ Acceso hasta el sáb ' + calFormatoCorto(acceso) + ', 3:00 PM (incluye la gracia)</span>';
+  var err = calValidarSabatino(containerId);
+  if (err) txt += '<br><span style="color:#f87171;">⛔ ' + err + '</span>';
+  return txt;
+}
+document.addEventListener('input', function(e){
+  if (!e.target || !e.target.id) return;
+  Object.keys(CAL_MONTO_INPUT).forEach(function(k){
+    if (CAL_MONTO_INPUT[k] === e.target.id && calendarios[k] && _calEsSab_(calendarios[k])) calRender(k);
+  });
+});
+
+// ═══ COLEGIATURA SEGÚN TABLA (nov-2026) ═════════════════════════════════
+// Nota informativa al validar un pago: cuánto le toca al alumno según la
+// tabla de su grupo. NO bloquea la validación (puede haber casos especiales).
+//  - Grupos de una letra (A-Z):        TABLA_AZ  (Kids paga lo mismo)
+//  - Grupos de dos letras (AA en adel.): TABLA_AA (ADULTS y TEENS)
+//                                        TABLA_AA + KIDS_AA_EXTRA (KIDS)
+//  - Sin nota: becados y personalizados (PER-). KIDS JR y PRE A-1: pendientes.
+// Si el pago cruza un cambio de bloque, cada semana se cobra con su bloque.
+var TABLA_AZ = { A1:[100,100], A2:[125,140], B1:[160,180], B2:[200,220], C1:[240,260] };
+var TABLA_AA = { A1:[100,120], A2:[140,160], B1:[180,200], B2:[220,240], C1:[260,280] };
+var KIDS_AA_EXTRA = 20;
+var NIVELES_ORDEN = ['A1','A2','B1','B2','C1'];
+var CAL_GRUPO = {};   // containerId -> { grupo, tipo } del alumno del modal
+
+function _normId_(x){ return String(x || '').trim().toUpperCase(); }
+
+function _grupoPorId_(id){
+  id = _normId_(id); if (!id || !datosPanel) return null;
+  var listas = [datosPanel.todos_grupos || [], datosPanel.grupos || []];
+  for (var l = 0; l < listas.length; l++)
+    for (var i = 0; i < listas[l].length; i++)
+      if (_normId_(listas[l][i].id) === id) return listas[l][i];
+  return null;
+}
+
+// Grupo y tipo de inscripción del alumno, buscando en todo lo que trae el panel
+function _infoAlumnoTabla_(idAlumno, grupoParam){
+  var info = { grupo: grupoParam ? _normId_(grupoParam) : '', tipo: '', saldo: null };
+  if (!datosPanel) return info;
+  var idA = _normId_(idAlumno);
+  (datosPanel.grupos || []).forEach(function(g){
+    (g.alumnos || []).forEach(function(a){
+      if (_normId_(a.id) === idA) { if (!info.grupo) info.grupo = _normId_(g.id); if (!info.tipo) info.tipo = a.tipoInscripcion || a.estatus || ''; if (info.saldo == null) info.saldo = Number(a.saldo) || 0; }
+    });
+  });
+  ['sin_pago','alumnos_nuevos','alumnos_baja','pagos_pendientes'].forEach(function(k){
+    (datosPanel[k] || []).forEach(function(a){
+      if (_normId_(a.id || a.id_alumno) === idA && !info.grupo) info.grupo = _normId_(a.grupo || a.grupo_actual);
+    });
+  });
+  return info;
+}
+
+// Precio de una semana para un grupo en "nivel"/"bloque" dados
+function _precioSemana_(esAA, esKids, nivel, bloque){
+  var t = (esAA ? TABLA_AA : TABLA_AZ)[nivel];
+  if (!t) return null;
+  return t[bloque - 1] + (esAA && esKids ? KIDS_AA_EXTRA : 0);
+}
+
+// Lista de semanas (o sábados) marcadas, cada una con su nivel, bloque y precio
+function _detalleTabla_(st, g){
+  var nom = String(g.nombre || '').toUpperCase();
+  var letras = (_normId_(g.id).match(/^([A-Z]+)\d/) || [,''])[1];
+  var esAA = letras.length >= 2, esKids = nom.indexOf('KIDS') !== -1;
+  var m = String(g.nivel || '').match(/(A1|A2|B1|B2|C1)\s*-\s*Bloque\s*(\d)/i);
+  var res = { tabla: esAA ? (esKids ? 'Tabla Kids (AA)' : 'Tabla AA') : 'Tabla A-Z', semanas: [], total: 0, sinTabla: '' };
+  if (nom.indexOf('JR') !== -1) { res.sinTabla = 'KIDS JR todavía no tiene tabla definida.'; return res; }
+  if (!m) { res.sinTabla = 'El nivel "' + (g.nivel || '—') + '" todavía no tiene tabla definida.'; return res; }
+  var nivelIdx = NIVELES_ORDEN.indexOf(m[1].toUpperCase()), bloque = parseInt(m[2], 10);
+
+  // Lección de referencia: la de hoy (o la 1 si el grupo aún no inicia)
+  var hoy = new Date(); hoy.setHours(0,0,0,0);
+  var ini = null, p = String(g.fecha_inicio || '').split('/');
+  if (p.length === 3) ini = new Date(+p[2], +p[1] - 1, +p[0]);
+  var lunesRef = calLunesDe(hoy), lecRef = parseInt(g.leccionActual, 10) || 1;
+  if (ini && ini > hoy) { lunesRef = calLunesDe(ini); lecRef = 1; }
+  var lecSemRef = Math.floor((lecRef - 1) / 4) * 4 + 1;   // 1a lección de esa semana
+
+  var paso = 7 * 24 * 60 * 60 * 1000;
+  for (var d = new Date(st.inicio); d <= st.fin; d = new Date(d.getTime() + paso)) {
+    var k = Math.round((calLunesDe(d) - lunesRef) / paso);
+    var lec = lecSemRef + 4 * k, ni = nivelIdx, bl = bloque;
+    while (lec > 32) { lec -= 32; if (bl === 1) bl = 2; else if (ni < NIVELES_ORDEN.length - 1) { ni++; bl = 1; } }
+    while (lec < 1)  { lec += 32; if (bl === 2) bl = 1; else if (ni > 0) { ni--; bl = 2; } }
+    var precio = _precioSemana_(esAA, esKids, NIVELES_ORDEN[ni], bl);
+    var promoT = (esAA ? (esKids ? PROMO4_KIDS : PROMO4_AA) : PROMO4_AZ)[NIVELES_ORDEN[ni]];
+    var promo = promoT ? promoT[bl - 1] / 4 : precio;
+    res.semanas.push({ etiqueta: NIVELES_ORDEN[ni] + '-Bloque ' + bl, precio: precio, promo: promo });
+    res.total += precio;
+    res.totalPromo = (res.totalPromo || 0) + promo;
+  }
+  res.nivelActual = m[1].toUpperCase() + '-Bloque ' + bloque;
+  res.precioActual = _precioSemana_(esAA, esKids, m[1].toUpperCase(), bloque);
+  return res;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+//  OPCIONES DE PAGO AL VALIDAR (nov-2026)
+//  · Pago semanal: el monto se calcula con la tabla del grupo (no se edita).
+//  · Promoción 4 semanas: 4 semanas (o sábados) seguidos, precio "PROM 4 SEM".
+//  · Pago especial: monto libre + observaciones obligatorias. Si el monto
+//    es mayor a la tabla queda anotado como saldo a favor; si es menor, como
+//    pago pendiente.
+//  Becados, personalizados y grupos sin tabla: monto manual, como antes.
+// ══════════════════════════════════════════════════════════════════════════
+var PROMO4_AZ   = { A1:[400,400], A2:[460,520], B1:[600,680], B2:[760,840], C1:[920,1000] };
+var PROMO4_AA   = { A1:[400,440], A2:[520,600], B1:[680,760], B2:[840,920], C1:[1000,1080] };
+var PROMO4_KIDS = { A1:[480,520], A2:[600,680], B1:[760,840], B2:[920,1000], C1:[1080,1160] };
+var AS_OP = {};                    // containerId -> 'Colegiatura' | 'Promo_4' | 'Pago_Especial'
+var AS_SALDO_USO = {};             // containerId -> true si el alumno decidió usar su saldo / cubrir su pendiente
+var AS_SOLO_PEND = {};             // containerId -> true si el pago especial es SOLO para liquidar el pendiente
+var asComentarioPendiente = '';
+
+function asReiniciar(cid) {
+  AS_OP[cid] = 'Colegiatura';
+  AS_SALDO_USO[cid] = false;
+  AS_SOLO_PEND[cid] = false;
+  asComentarioPendiente = '';
+  var o = document.getElementById('obs-' + cid); if (o) o.value = '';
+  var w = document.getElementById('obs-wrap-' + cid); if (w) w.style.display = 'none';
+  var m = document.getElementById(CAL_MONTO_INPUT[cid]); if (m) { m.readOnly = false; m.style.opacity = '1'; m.dataset.auto = ''; }
+  asRenderOpciones(cid);
+}
+
+function asGrupoTabla_(cid) {
+  var ref = CAL_GRUPO[cid];
+  if (!ref || !ref.grupo) return null;
+  if (/^PER/.test(ref.grupo)) return null;
+  if (/becad|personaliz/i.test(ref.tipo || '')) return null;
+  return _grupoPorId_(ref.grupo) || null;
+}
+function asTablaAplica(cid) {
+  var g = asGrupoTabla_(cid);
+  if (!g) return false;
+  var st = calendarios[cid];
+  var d = _detalleTabla_({ inicio: calLunesDe(new Date()), fin: calLunesDe(new Date()) }, g);
+  return !d.sinTabla && AS_OP[cid] !== 'Pago_Especial';
+}
+
+function asRenderOpciones(cid) {
+  var box = document.getElementById('op-' + cid);
+  if (!box) return;
+  var g = asGrupoTabla_(cid);
+  var lab = box.previousElementSibling;
+  box.style.display = g ? '' : 'none';
+  if (lab) lab.style.display = g ? '' : 'none';
+  if (!g) return;
+  var t = AS_OP[cid] || 'Colegiatura';
+  function op(v, ti, de) {
+    return '<button type="button" class="as-op' + (t === v ? ' sel' : '') + '" onclick="asSeleccionar(\'' + cid + '\',\'' + v + '\')"><span class="t">' + ti + '</span><span class="d">' + de + '</span></button>';
+  }
+  box.innerHTML = op('Colegiatura', '📅 Pago semanal', 'Las semanas que marques, precio de tabla') +
+                  op('Promo_4', '🎁 Promoción 4 semanas', '4 semanas seguidas, precio especial') +
+                  op('Pago_Especial', '📝 Pago especial', 'Otro monto, con observaciones');
+}
+
+function asSeleccionar(cid, tipo) {
+  AS_OP[cid] = tipo;
+  var w = document.getElementById('obs-wrap-' + cid); if (w) w.style.display = tipo === 'Pago_Especial' ? 'block' : 'none';
+  var m = document.getElementById(CAL_MONTO_INPUT[cid]);
+  if (m && tipo === 'Pago_Especial') { m.readOnly = false; m.style.opacity = '1'; m.value = ''; }
+  if (m && tipo === 'Promo_4') { m.value = ''; m.dataset.auto = ''; }
+  asRenderOpciones(cid);
+  if (calendarios[cid]) calRender(cid);
+}
+function asCambio(cid) { if (calendarios[cid]) calRender(cid); }
+
+// ── SALDO DEL ALUMNO (nov-2026) ──
+// Saldo acumulado (> 0 a favor, < 0 pendiente) que manda el servidor por alumno.
+function asSaldoDe_(cid) { var ref = CAL_GRUPO[cid]; return ref ? (Number(ref.saldo) || 0) : 0; }
+function asUsarSaldo(cid, si) { AS_SALDO_USO[cid] = !!si; if (!si) AS_SOLO_PEND[cid] = false; if (calendarios[cid]) calRender(cid); }
+function asSoloPendiente(cid, si) { AS_SOLO_PEND[cid] = !!si; if (calendarios[cid]) calRender(cid); }
+// Aplica el saldo (si el alumno decidió usarlo) sobre lo que toca pagar
+function asAjusteSaldo_(cid, base) {
+  var S = asSaldoDe_(cid);
+  if (!AS_SALDO_USO[cid] || !S || base == null) return { ap: 0, liq: 0, neto: base };
+  if (S > 0) { var ap = Math.min(S, base); return { ap: ap, liq: 0, neto: base - ap }; }
+  return { ap: 0, liq: -S, neto: base - S };
+}
+function asSaldoAvisoHtml_(cid) {
+  var S = asSaldoDe_(cid);
+  if (!S || !asGrupoTabla_(cid)) return '';
+  var on = AS_SALDO_USO[cid] ? ' checked' : '';
+  var chk = 'margin-top:8px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;';
+  if (S > 0) {
+    return '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.55;text-align:left;background:rgba(34,197,94,0.10);border:1.5px solid rgba(34,197,94,0.5);">' +
+      '💚 <b style="font-size:13px;">Este alumno tiene $' + S + ' de saldo a favor.</b><br>Coméntaselo y pregúntale si quiere usarlo en este pago o dejarlo para después.' +
+      '<label style="' + chk + '"><input type="checkbox"' + on + ' onchange="asUsarSaldo(\'' + cid + '\', this.checked)"> Usar el saldo a favor en este pago</label></div>';
+  }
+  return '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.55;text-align:left;background:rgba(217,119,6,0.10);border:1.5px solid rgba(217,119,6,0.55);">' +
+    '⏳ <b style="font-size:13px;">Este alumno tiene $' + (-S) + ' pendiente de pagos anteriores.</b><br>Coméntaselo y pregúntale si lo cubre en este pago.' +
+    '<label style="' + chk + '"><input type="checkbox"' + on + ' onchange="asUsarSaldo(\'' + cid + '\', this.checked)"> Cobrar el pendiente en este pago</label>' +
+    ((AS_SALDO_USO[cid] && (AS_OP[cid] || 'Colegiatura') === 'Pago_Especial')
+      ? '<label style="' + chk + 'font-weight:600;"><input type="checkbox"' + (AS_SOLO_PEND[cid] ? ' checked' : '') + ' onchange="asSoloPendiente(\'' + cid + '\', this.checked)"> Este pago es SOLO para el pendiente (no paga semanas nuevas; marca en el calendario la semana que ya tenía pagada)</label>'
+      : '') +
+    '</div>';
+}
+function asSaldoLinea_(a) {
+  if (a.ap) return '<br><span style="color:#16a34a;font-weight:700;">💚 Se usa saldo a favor: −$' + a.ap + ' → cobrar <b>$' + a.neto + '</b></span>';
+  if (a.liq) return '<br><span style="color:#d97706;font-weight:700;">⏳ Se cobra el pendiente: +$' + a.liq + ' → cobrar <b>$' + a.neto + '</b></span>';
+  return '';
+}
+
+// Cálculo de la opción elegida + aviso de saldo: { html, error, sugerido, total, aplicado, liquida }
+function asCalculo(cid, st) {
+  var r = _asCalculoBase_(cid, st);
+  r.html = asSaldoAvisoHtml_(cid) + r.html;
+  return r;
+}
+
+function _asCalculoBase_(cid, st) {
+  var r = { html: '', error: '', sugerido: null, total: null, aplicado: 0, liquida: 0 };
+  var g = asGrupoTabla_(cid);
+  if (!g) return r;
+  var tipo = AS_OP[cid] || 'Colegiatura';
+  var unidad = st.sabatino ? 'sábado' : 'semana', unidades = st.sabatino ? 'sábados' : 'semanas';
+  var caja = 'margin-top:10px;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:500;text-align:left;line-height:1.55;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.35);color:inherit;';
+  var rojo = 'margin-top:8px;background:rgba(239,68,68,0.12);border:1.5px solid rgba(248,113,113,0.6);border-radius:8px;padding:7px 10px;color:#dc2626;font-weight:700;';
+  if (!st.inicio || !st.fin) {
+    var d0 = _detalleTabla_({ inicio: calLunesDe(new Date()), fin: calLunesDe(new Date()) }, g);
+    if (d0.sinTabla) { r.html = '<div style="' + caja + '"><b>💲 Colegiatura</b><br>' + d0.sinTabla + ' Usa <b>Pago especial</b>.</div>'; if (tipo !== 'Pago_Especial') r.error = d0.sinTabla + ' Usa "Pago especial".'; return r; }
+    var extraP = '';
+    if (tipo === 'Promo_4') {
+      var l0 = calLunesDe(new Date()), f0 = new Date(l0); f0.setDate(f0.getDate() + 21);
+      var dp = _detalleTabla_({ inicio: l0, fin: f0 }, g);
+      if (!dp.sinTabla) extraP = '<br>🎁 Promoción 4 semanas: <b style="font-size:13px;">Paga: $' + Math.round(dp.totalPromo) + '</b> · cubre 4 ' + unidades + '. Marca las 4 ' + unidades + ' en el calendario.';
+    }
+    r.html = '<div style="' + caja + '"><b>💲 ' + g.id + ' ' + (g.nombre || '') + ' · ' + d0.nivelActual + ' · ' + d0.tabla + '</b><br>$' + d0.precioActual + ' por ' + unidad +
+             (extraP || '. Marca en el calendario la(s) ' + unidades + ' que cubre el pago y el monto se calcula solo.') + '</div>';
+    return r;
+  }
+  var det = _detalleTabla_(st, g);
+  if (det.sinTabla) {
+    r.html = '<div style="' + caja + '"><b>💲 Colegiatura</b><br>' + det.sinTabla + ' Usa <b>Pago especial</b>.</div>';
+    if (tipo !== 'Pago_Especial') r.error = det.sinTabla + ' Usa "Pago especial".';
+    return r;
+  }
+  var n = det.semanas.length;
+  var cab = '<b>💲 ' + g.id + ' ' + (g.nombre || '') + ' · ' + det.nivelActual + ' · ' + det.tabla + '</b><br>';
+  var html = '';
+  if (tipo === 'Colegiatura') {
+    var grupos = [], ult = null;
+    det.semanas.forEach(function (s) { if (ult && ult.etiqueta === s.etiqueta) ult.n++; else { ult = { etiqueta: s.etiqueta, precio: s.precio, n: 1 }; grupos.push(ult); } });
+    var ajC = asAjusteSaldo_(cid, det.total);
+    html = cab + '📅 Pago semanal: ' + grupos.map(function (x) { return x.n + ' ' + (x.n === 1 ? unidad : unidades) + ' × $' + x.precio + (grupos.length > 1 ? ' (' + x.etiqueta + ')' : ''); }).join(' + ') +
+           ' = <b>$' + det.total + '</b>' + asSaldoLinea_(ajC) + '<br><span style="color:#16a34a;font-weight:700;">✅ Monto calculado con la tabla</span>';
+    r.sugerido = ajC.neto; r.total = ajC.neto; r.aplicado = ajC.ap; r.liquida = ajC.liq;
+    if (ajC.neto <= 0) { r.error = 'El saldo a favor cubre todo lo marcado. Marca más ' + unidades + ' o no uses el saldo en este pago.'; html += '<div style="' + rojo + '">⛔ ' + r.error + '</div>'; }
+  } else if (tipo === 'Promo_4') {
+    var tp = Math.round(det.totalPromo);
+    html = cab + '🎁 Promoción 4 semanas: paga 4 ' + unidades + ' seguid' + (st.sabatino ? 'o' : 'a') + 's con precio especial.';
+    if (n === 4) { var ajP = asAjusteSaldo_(cid, tp); html += '<br><b>Paga: $' + tp + '</b> · cubre 4 ' + unidades + asSaldoLinea_(ajP) + '<br><span style="color:#16a34a;font-weight:700;">✅ 4 ' + unidades + ' marcad' + (st.sabatino ? 'o' : 'a') + 's</span>'; r.sugerido = ajP.neto; r.total = ajP.neto; r.aplicado = ajP.ap; r.liquida = ajP.liq;
+      // (nov-2026) El monto se puede cambiar: si depositaron otra cantidad queda anotada la diferencia
+      var montoP = _calMontoDe_(cid);
+      if (montoP > ajP.neto) html += '<br><span style="color:#16a34a;font-weight:700;">💚 Saldo a favor: $' + (montoP - ajP.neto) + ' (queda anotado en el pago)</span>';
+      else if (montoP && montoP < ajP.neto) html += '<br><span style="color:#d97706;font-weight:700;">⏳ Pago pendiente: $' + (ajP.neto - montoP) + ' (queda anotado en el pago)</span>';
+    }
+    else {
+      var lun0 = calLunesDe(new Date(st.inicio)), fin4 = new Date(lun0); fin4.setDate(fin4.getDate() + 21);
+      var d4 = _detalleTabla_({ inicio: st.sabatino ? new Date(st.inicio) : lun0, fin: st.sabatino ? new Date(new Date(st.inicio).getTime() + 21 * 86400000) : fin4, sabatino: st.sabatino }, g);
+      if (!d4.sinTabla) html += '<br><b style="font-size:13px;">Paga: $' + Math.round(d4.totalPromo) + '</b> · cubre 4 ' + unidades;
+      r.error = 'Marcaste ' + n + ' ' + (n === 1 ? unidad : unidades) + ' y la promoción cubre 4. Marca 4 ' + unidades + ' seguid' + (st.sabatino ? 'o' : 'a') + 's.'; html += '<div style="' + rojo + '">⛔ ' + r.error + '</div>'; }
+  } else {
+    var obs = (document.getElementById('obs-' + cid).value || '').trim();
+    var monto = _calMontoDe_(cid);
+    // (nov-2026) Si cubre 4 semanas o más, cada bloque de 4 seguidas va con precio de Promoción 4 semanas;
+    // las sueltas que sobren, a precio semanal. Ej. A2-B1 (A-Z): 4 semanas = $460, no 4 x $125 = $500.
+    var nPromo = Math.floor(n / 4) * 4, totalTabla = 0;
+    det.semanas.forEach(function (s, i) { totalTabla += (i < nPromo && s.promo) ? s.promo : s.precio; });
+    totalTabla = Math.round(totalTabla);
+    var conPromo = nPromo > 0 && totalTabla < det.total;
+    var ajE = asAjusteSaldo_(cid, totalTabla), esperado = ajE.neto;
+    var soloPend = !!(AS_SOLO_PEND[cid] && ajE.liq);
+    if (soloPend) {
+      esperado = ajE.liq;
+      html = cab + '📝 Pago especial · <b>solo para liquidar el pendiente de $' + ajE.liq + '</b> (no paga semanas nuevas).';
+    } else
+    html = cab + '📝 Pago especial · según tabla le tocarían <b>$' + totalTabla + '</b> por ' + n + ' ' + (n === 1 ? unidad : unidades) +
+           (conPromo ? ' (con precio de Promoción 4 ' + unidades + '; a precio semanal serían $' + det.total + ')' : '') + '.' + asSaldoLinea_(ajE);
+    if (monto > esperado) html += '<br><span style="color:#16a34a;font-weight:700;">💚 Saldo a favor: $' + (monto - esperado) + ' (queda anotado en el pago)</span>';
+    else if (monto && monto < esperado) html += '<br><span style="color:#d97706;font-weight:700;">⏳ Pago pendiente: $' + (esperado - monto) + ' (queda anotado en el pago)</span>';
+    r.total = esperado; r.aplicado = ajE.ap; r.liquida = ajE.liq;
+    if (!monto) r.error = 'Escribe el monto del pago especial.';
+    else if (!obs) { r.error = 'Escribe las observaciones del pago especial.'; html += '<div style="' + rojo + '">⛔ ' + r.error + '</div>'; }
+  }
+  r.html = '<div style="' + caja + '">' + html + '</div>';
+  return r;
+}
+
+function _notaTablaHtml_(containerId, st) {
+  var r = asCalculo(containerId, st);
+  var m = document.getElementById(CAL_MONTO_INPUT[containerId]);
+  if (m && asGrupoTabla_(containerId) && AS_OP[containerId] !== 'Pago_Especial') {
+    if (AS_OP[containerId] === 'Promo_4') {
+      // Promoción: el monto se propone con el precio de tabla, pero se puede cambiar (ej. depositaron $500 y la promo es $460)
+      m.readOnly = false; m.style.opacity = '1';
+      if (r.sugerido != null) {
+        if (!m.value || m.dataset.auto === m.value) { m.value = r.sugerido; m.dataset.auto = String(r.sugerido); }
+      } else { m.value = ''; m.dataset.auto = ''; }
+    }
+    else if (r.sugerido != null) { m.value = r.sugerido; m.readOnly = true; m.style.opacity = '0.75'; }
+    else { m.readOnly = false; m.style.opacity = '1'; }
+  }
+  return r.html;
+}
+
+function asValidar(cid) {
+  var st = calendarios[cid];
+  if (!st) return '';
+  return asCalculo(cid, st).error;
+}
+
+// Comentario que queda guardado en el pago
+function asComentario(cid) {
+  if (!asGrupoTabla_(cid)) return '';
+  var tipo = AS_OP[cid] || 'Colegiatura';
+  var st = calendarios[cid], r = asCalculo(cid, st);
+  // Movimientos de saldo que el alumno decidió hacer en este pago
+  var mov = (r.aplicado ? ' · Aplica saldo $' + r.aplicado : '') + (r.liquida ? ' · Liquida pendiente $' + r.liquida : '');
+  if (tipo === 'Promo_4') {
+    var montoP = _calMontoDe_(cid), extraP = '';
+    if (r.total != null && montoP > r.total) extraP = ' · Saldo a favor $' + (montoP - r.total);
+    else if (r.total != null && montoP && montoP < r.total) extraP = ' · Pago pendiente $' + (r.total - montoP);
+    return 'Promoción 4 semanas' + mov + extraP;
+  }
+  if (tipo !== 'Pago_Especial') return mov.replace(/^ · /, '');
+  var monto = _calMontoDe_(cid);
+  var extra = '';
+  if (r.total != null && monto > r.total) extra = ' · Saldo a favor $' + (monto - r.total);
+  else if (r.total != null && monto < r.total) extra = ' · Pago pendiente $' + (r.total - monto);
+  return 'Pago especial: ' + (document.getElementById('obs-' + cid).value || '').trim() + mov + extra;
+}
+
+document.addEventListener('input', function(e){
+  if (!e.target || !e.target.id) return;
+  Object.keys(CAL_MONTO_INPUT).forEach(function(k){
+    if (CAL_MONTO_INPUT[k] === e.target.id && calendarios[k] && CAL_GRUPO[k] && !_calEsSab_(calendarios[k])) calRender(k);
+  });
+});
+
+function calInit(containerId, esSabatino){
+  calendarios[containerId] = { mes: new Date(), inicio: null, fin: null, paso: 0, sabatino: !!esSabatino };
+  calRender(containerId);
+}
+
+function calMes(containerId, delta){
+  var st = calendarios[containerId];
+  st.mes = new Date(st.mes.getFullYear(), st.mes.getMonth()+delta, 1);
+  calRender(containerId);
+}
+
+function calClickDia(containerId, timestamp){
+  var st = calendarios[containerId];
+  var d = new Date(timestamp);
+
+  if (st.sabatino) {
+    // Modo sabatino: cada clic es un sabado completo (no se redondea a
+    // lunes-jueves). Un solo clic selecciona ESE sabado; un segundo clic
+    // extiende el rango hasta ese otro sabado (sabado a sabado, nunca
+    // dias sueltos entre semana).
+    var dSab = new Date(d); dSab.setHours(0, 0, 0, 0);
+    if (st.paso === 0 || st.paso === 2) {
+      st.inicio = dSab;
+      st.fin = dSab;
+      st.paso = 1;
+    } else {
+      if (dSab < st.inicio) { st.fin = st.inicio; st.inicio = dSab; }
+      else { st.fin = dSab; }
+      st.paso = 2;
+    }
+    calRender(containerId);
+    return;
+  }
+
+  var lunes = calLunesDe(d);
+  var jueves = calJuevesDe(lunes);
+
+  if (st.paso === 0 || st.paso === 2) {
+    // Primer clic de un nuevo ciclo (o reinicio tras un rango ya completo)
+    st.inicio = lunes;
+    st.fin = jueves;
+    st.paso = 1;
+  } else {
+    // Segundo clic: define el otro extremo del rango
+    if (lunes < st.inicio) {
+      st.fin = calJuevesDe(st.inicio);
+      st.inicio = lunes;
+    } else {
+      st.fin = jueves;
+    }
+    st.paso = 2;
+  }
+  calRender(containerId);
+}
+
+function calFormatoCorto(d){
+  var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return d.getDate()+' '+meses[d.getMonth()];
+}
+
+function calRender(containerId){
+  var st = calendarios[containerId];
+  var cont = document.getElementById(containerId);
+  if (!cont) return;
+  var mes = st.mes;
+  var nombresMes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var primerDia = new Date(mes.getFullYear(), mes.getMonth(), 1);
+  var inicioGrid = calLunesDe(primerDia);
+
+  var html = '<div class="cal-header">'+
+    '<button type="button" onclick="calMes(\''+containerId+'\',-1)">‹</button>'+
+    '<span>'+nombresMes[mes.getMonth()]+' '+mes.getFullYear()+'</span>'+
+    '<button type="button" onclick="calMes(\''+containerId+'\',1)">›</button></div>';
+  html += '<div class="cal-grid-head"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>';
+  html += '<div class="cal-grid">';
+
+  for (var i=0;i<42;i++){
+    var d = new Date(inicioGrid);
+    d.setDate(inicioGrid.getDate()+i);
+    var esOtroMes = d.getMonth() !== mes.getMonth();
+    var diaSemana = d.getDay();
+    var esClaseDia = st.sabatino ? (diaSemana===6) : (diaSemana>=1 && diaSemana<=4); // sabado, o lunes a jueves
+    var enRango = esClaseDia && st.inicio && st.fin && d >= st.inicio && d <= st.fin;
+    var cls = 'cal-day'+(esOtroMes?' cal-otro-mes':'')+(esClaseDia?' cal-clase':' cal-no-clase')+(enRango?' cal-selected':'');
+    var clickAttr = esClaseDia ? ' onclick="calClickDia(\''+containerId+'\','+d.getTime()+')"' : '';
+    html += '<div class="'+cls+'"'+clickAttr+'>'+d.getDate()+'</div>';
+  }
+  html += '</div>';
+
+  var resumen = 'Toca cualquier día lunes a jueves para elegir la semana que cubre el pago.';
+  if (st.sabatino) {
+    resumen = _calResumenSab_(containerId, st);
+  } else if (st.inicio && st.fin) {
+    var semanas = Math.round((st.fin - st.inicio) / (7*24*60*60*1000)) + 1;
+    resumen = 'Cubre del ' + calFormatoCorto(st.inicio) + ' al ' + calFormatoCorto(st.fin) + ' ('+semanas+' semana'+(semanas!==1?'s':'')+')';
+  }
+  html += '<div class="cal-resumen">'+resumen+'</div>';
+  html += _notaTablaHtml_(containerId, st);
+
+  cont.innerHTML = html;
+}
+
+</script>
 </body>
 </html>
