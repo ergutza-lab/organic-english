@@ -4535,6 +4535,25 @@ function _statusValidarCE_(tipo, texto) {
   status.style.display = 'block'; status.style.background = est[0]; status.style.color = est[1]; status.textContent = texto;
 }
 
+// ── AVISO: SEMANA YA PASADA (dic-2026) ─────────────────────────────────────
+// Si las semanas marcadas terminan ANTES del lunes de la semana en curso,
+// pide confirmación (no bloquea: puede ser un pago atrasado de verdad).
+// Evita casos como OE-176: pago de esta semana registrado en la semana pasada.
+function confirmarSemanaPasada_(calId) {
+  var cal = calendarios[calId];
+  if (!cal || !cal.inicio || !cal.fin) return true;
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  var lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  var fin = new Date(cal.fin); fin.setHours(0, 0, 0, 0);
+  if (fin >= lunes) return true;
+  var jueves = new Date(lunes); jueves.setDate(lunes.getDate() + 3);
+  var f = function(d) { d = new Date(d); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); };
+  return confirm('⚠️ Marcaste una semana que YA PASÓ: ' + f(cal.inicio) + ' al ' + f(cal.fin) + '.\n\n' +
+    'La semana en curso es del ' + f(lunes) + ' al ' + f(jueves) + '.\n\n' +
+    '¿El alumno está pagando una semana ATRASADA?\n\n' +
+    'Aceptar = sí, es semana atrasada · Cancelar = corregir la semana');
+}
+  
 async function ejecutarValidarCE() {
   var idAlumno = validarCEAlumnoId, a = _validarCoordAlumno;
   var monto = document.getElementById('validar-ce-monto').value.trim();
@@ -4549,6 +4568,7 @@ async function ejecutarValidarCE() {
   if (errSab) { _statusValidarCE_('error', '⛔ ' + errSab); return; }
   var errOp = asValidar('cal-ce');
   if (errOp) { _statusValidarCE_('error', '⛔ ' + errOp); return; }
+  if (!confirmarSemanaPasada_('cal-ce')) { _statusValidarCE_('error', 'Corrige la semana que cubre este pago y vuelve a validar.'); return; }
   monto = document.getElementById('validar-ce-monto').value.trim();
   if (!monto || Number(monto) < 1) { _statusValidarCE_('error', 'Ingresa el monto.'); return; }
 
