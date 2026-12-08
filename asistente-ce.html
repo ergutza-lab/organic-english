@@ -3178,6 +3178,7 @@ async function validarDesdeModal(){
   if (errSabComp) { mostrarToast(errSabComp,'error'); return; }
   var errOpComp = asValidar('cal-comp');
   if (errOpComp) { mostrarToast(errOpComp,'error'); return; }
+  if (!confirmarSemanaPasada_('cal-comp')) return;
   asComentarioPendiente = asComentario('cal-comp');
   await validarPago(pagoActivoId,pagoActivoFecha,Number(document.getElementById('input-monto-validar').value),cal.inicio,cal.fin);
   cerrarModalComp();
@@ -3848,6 +3849,25 @@ function toggleInfoAlerta(el, idAlumno, fecha, monto, url, coment, vencimiento, 
   panel.classList.add('open');
 }
 
+// ── AVISO: SEMANA YA PASADA (dic-2026) ─────────────────────────────────────
+// Si las semanas marcadas terminan ANTES del lunes de la semana en curso,
+// pide confirmación (no bloquea: puede ser un pago atrasado de verdad).
+// Evita casos como OE-176: pago de esta semana registrado en la semana pasada.
+function confirmarSemanaPasada_(calId) {
+  var cal = calendarios[calId];
+  if (!cal || !cal.inicio || !cal.fin) return true;
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  var lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  var fin = new Date(cal.fin); fin.setHours(0, 0, 0, 0);
+  if (fin >= lunes) return true;
+  var jueves = new Date(lunes); jueves.setDate(lunes.getDate() + 3);
+  var f = function(d) { d = new Date(d); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); };
+  return confirm('⚠️ Marcaste una semana que YA PASÓ: ' + f(cal.inicio) + ' al ' + f(cal.fin) + '.\n\n' +
+    'La semana en curso es del ' + f(lunes) + ' al ' + f(jueves) + '.\n\n' +
+    '¿El alumno está pagando una semana ATRASADA?\n\n' +
+    'Aceptar = sí, es semana atrasada · Cancelar = corregir la semana');
+}
+  
 // ── VALIDAR PAGO DESDE ASISTENTE CE ──────────────────────────────────────
 var validarCEAlumnoId = null;
 
@@ -3921,6 +3941,7 @@ async function ejecutarValidarCE() {
   if (errSabCE){status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='⛔ '+errSabCE;return;}
   var errOpCE = asValidar('cal-ce');
   if (errOpCE){status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='⛔ '+errOpCE;return;}
+  if (!confirmarSemanaPasada_('cal-ce')){status.style.display='block';status.style.background='rgba(251,191,36,0.15)';status.style.color='#fbbf24';status.textContent='Corrige la semana que cubre este pago y vuelve a validar.';return;}
   monto = document.getElementById('validar-ce-monto').value.trim();
   btn.textContent='Subiendo...';btn.disabled=true;status.style.display='none';
   try {
@@ -3960,7 +3981,6 @@ async function ejecutarValidarCE() {
     else{throw new Error(data.error||'Error');}
   }catch(e){btn.textContent='✓ Validar pago';btn.disabled=false;status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='❌ '+e.message;}
 }
-
 // Sabado siguiente a una fecha (usado para la fecha limite del proximo pago).
 function sabadoSiguienteA(fecha) {
   var f = new Date(fecha);
