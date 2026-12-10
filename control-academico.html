@@ -3584,6 +3584,19 @@ function cargarGrillaMaterial(){
       });
       html+='</tr></thead><tbody>';
 
+           // Ordena por número de lección/misión, sin importar el formato del nombre (A2_1_LESSON-05 / A2.1 LESSON-001 R1)
+      function _claveLec(nombre){
+        var n = String(nombre||'').toUpperCase().replace(/_/g,' ').replace(/\.HTML?$/,'');
+        var m = n.match(/(?:LESSON|MISSION)\s*-?\s*0*(\d+)\s*([A-Z](?![A-Z]))?/) || n.match(/(\d+)(?!.*\d)/);
+        var num = m ? Number(m[1]) : 9999;
+        var suf = (m && m[2] && m[2] !== 'R') ? m[2].charCodeAt(0) - 64 : 0;   // 7A después de 7
+        return num * 100 + suf;
+      }
+      data.lecciones.sort(function(a, b){
+        var d = _claveLec(a.nombre) - _claveLec(b.nombre);
+        return d !== 0 ? d : String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true });
+      });
+     
       data.lecciones.forEach(function(lec){
         var linkVer='https://organicenglish1.com/'+lec.path.split('/').map(encodeURIComponent).join('/');
         html+='<tr><td style="padding:8px 10px;border-bottom:1px solid var(--border);position:sticky;left:0;background:var(--surface);white-space:nowrap;">'+
