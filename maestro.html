@@ -1824,18 +1824,129 @@ function volverGruposDesdeMiMaterial() {
   document.getElementById('vistaMiMaterial').style.display='none';
   document.getElementById('vistaGrupos').style.display='block';
 }
+// ═══════════════ MATERIAL: filtro Nivel → Tipo → Bloque y orden 1…32 ═══════════════
+var _matSel = {};    // selección actual por lista: { nivel, tipo, bloque, llave }
+var _matData = {};   // material que se está mostrando en cada lista
+
+function _matPartes(m) {
+  var p = String(m.nivel || '').split('·').map(function (x) { return x.trim().toUpperCase(); });
+  return { nivel: p[0] || 'OTROS', tipo: p[1] || '', bloque: p[2] || '' };
+}
+
+function _matClave(m) {
+  var archivo = String(m.link || '').split('/').pop();
+  try { archivo = decodeURIComponent(archivo); } catch (e) {}
+  var n = (String(m.descripcion || '') + ' ' + archivo).toUpperCase().replace(/_/g, ' ').replace(/\.HTML?/g, '');
+  var r = n.match(/(?:LESSON|MISSION)\s*-?\s*0*(\d+)\s*([A-Z](?![A-Z]))?/) || n.match(/(\d+)/);
+  var num = r ? Number(r[1]) : 9999;
+  var suf = (r && r[2] && r[2] !== 'R') ? r[2].charCodeAt(0) - 64 : 0;
+  return num * 100 + suf;
+}
+
+function _matUnicos(lista) {
+  var vistos = {}, out = [];
+  lista.forEach(function (x) { if (x && !vistos[x]) { vistos[x] = 1; out.push(x); } });
+  return out.sort(function (a, b) { return a.localeCompare(b, 'es', { numeric: true }); });
+}
+
+function _matItemHTML(m) {
+  return '<a href="' + m.link + '" target="_blank" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit;">' +
+    '<div><div style="font-size:13px;font-weight:600;">' + String(m.descripcion || '').replace(/\.html?$/i, '') + '</div><div style="font-size:11px;color:' + colorPorGrupo(m.nivel) + ';font-weight:700;margin-top:2px;">' + m.nivel + '</div></div>' +
+    '<div style="font-size:12px;font-weight:700;color:#f97316;white-space:nowrap;">▶️ Ver clase</div>' +
+  '</a>';
+}
+
+function _matSelectHTML(contId, campo, etiqueta, opciones, valor) {
+  var estilo = 'flex:1;min-width:110px;background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(249,115,22,0.45);border-radius:10px;padding:9px 10px;font-size:13px;font-weight:700;';
+  return '<select style="' + estilo + '" onchange="_matCambia(\'' + contId + '\',\'' + campo + '\',this.value)">' +
+    '<option value="" style="color:#000;">' + etiqueta + '…</option>' +
+    opciones.map(function (o) {
+      return '<option value="' + o + '"' + (o === valor ? ' selected' : '') + ' style="color:#000;">' + o + '</option>';
+    }).join('') +
+  '</select>';
+}
+
+/* Dibuja la lista con los 3 filtros. pre = selección sugerida (por ejemplo, la del grupo abierto). */
+function renderMaterialFiltrado(contId, lista, pre, llave) {
+  var cont = document.getElementById(contId);
+  if (!cont) return;
+  _matData[contId] = lista;
+  var st = _matSel[contId];
+  if (!st || (llave !== undefined && st.llave !== llave)) {
+    st = _matSel[contId] = { nivel: (pre && pre.nivel) || '', tipo: (pre && pre.tipo) || '', bloque: (pre && pre.bloque) || '', llave: llave };
+  }
+
+  var generales = lista.filter(function (m) { return String(m.nivel || '').trim().toUpperCase() === 'TODOS'; });
+  var clases = lista.filter(function (m) { return String(m.nivel || '').trim().toUpperCase() !== 'TODOS'; });
+
+  // Nivel
+  var niveles = _matUnicos(clases.map(function (m) { return _matPartes(m).nivel; }));
+  if (niveles.indexOf(st.nivel) < 0) st.nivel = niveles.length === 1 ? niveles[0] : '';
+  var porNivel = clases.filter(function (m) { return _matPartes(m).nivel === st.nivel; });
+  // Tipo
+  var tipos = _matUnicos(porNivel.map(function (m) { return _matPartes(m).tipo; }));
+  if (tipos.indexOf(st.tipo) < 0) st.tipo = tipos.length === 1 ? tipos[0] : '';
+  var porTipo = porNivel.filter(function (m) { return !tipos.length || _matPartes(m).tipo === st.tipo; });
+  // Bloque
+  var bloques = _matUnicos(porTipo.map(function (m) { return _matPartes(m).bloque; }));
+  if (bloques.indexOf(st.bloque) < 0) st.bloque = bloques.length === 1 ? bloques[0] : '';
+  var finales = porTipo.filter(function (m) { return !bloques.length || _matPartes(m).bloque === st.bloque; });
+
+  var html = '';
+  if (clases.length) {
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+      _matSelectHTML(contId, 'nivel', 'Nivel', niveles, st.nivel) +
+      (st.nivel && tipos.length ? _matSelectHTML(contId, 'tipo', 'Tipo', tipos, st.tipo) : '') +
+      (st.nivel && st.tipo && bloques.length ? _matSelectHTML(contId, 'bloque', 'Bloque', bloques, st.bloque) : '') +
+    '</div>';
+    var falta = !st.nivel ? 'el nivel' : (tipos.length && !st.tipo) ? 'el tipo (Adults, Kids…)' : (bloques.length && !st.bloque) ? 'el bloque' : '';
+    if (falta) {
+      html += '<div class="loading">Elige ' + falta + ' para ver sus clases.</div>';
+    } else {
+      finales.sort(function (a, b) {
+        var d = _matClave(a) - _matClave(b);
+        return d !== 0 ? d : String(a.descripcion).localeCompare(String(b.descripcion), 'es', { numeric: true });
+      });
+      html += finales.map(_matItemHTML).join('') || '<div class="loading">No hay clases en esta selección.</div>';
+    }
+  }
+  if (generales.length) {
+    html += '<div style="font-size:11px;font-weight:700;color:var(--gris2);margin:14px 0 8px;letter-spacing:.5px;">MATERIAL GENERAL</div>' +
+      generales.map(_matItemHTML).join('');
+  }
+  cont.innerHTML = html || '<div class="loading">Aún no hay material.</div>';
+}
+
+function _matCambia(contId, campo, valor) {
+  var st = _matSel[contId];
+  if (!st) return;
+  st[campo] = valor;
+  if (campo === 'nivel') { st.tipo = ''; st.bloque = ''; }
+  if (campo === 'tipo') { st.bloque = ''; }
+  renderMaterialFiltrado(contId, _matData[contId] || [], null, st.llave);
+}
+
+/* Selección sugerida a partir del grupo abierto (nivel, Adults/Kids y bloque) */
+function _matPreDeGrupo(g) {
+  if (!g) return null;
+  var t = (String(g.nivel || '') + ' ' + String(g.nombre || '')).toUpperCase();
+  var base = String(g.nivel || '').trim().replace(/^NIVEL\s+/i, '').toUpperCase();
+  var mNivel = base.match(/^(A\d|B\d|C\d|STARTER)/);
+  var mBloque = t.match(/BLOQUE\s*(\d)/) || base.match(/^[A-Z]\d\.(\d)/);
+  return {
+    nivel: mNivel ? mNivel[1] : base,
+    tipo: /KIDS|MISSION|NIÑO|NINO/.test(t) ? 'KIDS' : 'ADULTS',
+    bloque: mBloque ? 'BLOQUE ' + mBloque[1] : ''
+  };
+}
+
 function renderMiMaterialGlobal() {
   var cont = document.getElementById('listaMiMaterial');
   if (!materialData || !materialData.length) {
     cont.innerHTML = '<div class="loading">Aún no tienes material asignado. Cuando Coordinación Académica te active alguna lección, aparecerá aquí.</div>';
     return;
   }
-  cont.innerHTML = materialData.map(function(m){
-    return '<a href="'+m.link+'" target="_blank" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit;">'+
-      '<div><div style="font-size:13px;font-weight:600;">'+m.descripcion+'</div><div style="font-size:11px;color:'+colorPorGrupo(m.nivel)+';font-weight:700;margin-top:2px;">'+m.nivel+'</div></div>'+
-      '<div style="font-size:12px;font-weight:700;color:#f97316;white-space:nowrap;">▶️ Ver clase</div>'+
-    '</a>';
-  }).join('');
+  renderMaterialFiltrado('listaMiMaterial', materialData, null);
 }
 function guardarLinkClub() {
   var link = document.getElementById('inputLinkClub').value.trim();
@@ -2195,29 +2306,12 @@ function actualizarEstadoFecha(fechaStr) {
   function renderMaterial() {
     var cont = document.getElementById('listaMaterial');
     if (!grupoActual) { cont.innerHTML = '<div class="loading">Selecciona un grupo primero.</div>'; return; }
-    var nivelGrupo = extraerNivelBase(grupoActual.nivel);
-
-    var misNiveles = {};
-    (panelData.grupos || []).forEach(function(g){ misNiveles[extraerNivelBase(g.nivel)] = true; });
-
-    var visibles = materialData.filter(function(m){
-      var nivelMat = String(m.nivel || '').trim().toUpperCase();
-      var nivelBaseMat = nivelMat.split('·')[0].trim();
-      if (nivelMat === 'TODOS') return true;
-      if (nivelBaseMat === nivelGrupo) return true;
-      if (!misNiveles[nivelBaseMat]) return true;
-      return false;
-    });
-    if (!visibles.length) {
+    if (!materialData || !materialData.length) {
       cont.innerHTML = '<div class="loading">Aún no hay material subido para el nivel de este grupo.</div>';
       return;
     }
-    cont.innerHTML = visibles.map(function(m){
-      return '<a href="'+m.link+'" target="_blank" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit;">'+
-        '<div><div style="font-size:13px;font-weight:600;">'+m.descripcion+'</div><div style="font-size:11px;color:'+colorPorGrupo(m.nivel)+';font-weight:700;margin-top:2px;">'+m.nivel+'</div></div>'+
-        '<div style="font-size:12px;font-weight:700;color:#f97316;white-space:nowrap;">▶️ Ver clase</div>'+
-      '</a>';
-    }).join('');
+    // Abre ya filtrado al nivel, tipo y bloque del grupo; el maestro puede cambiarlo
+    renderMaterialFiltrado('listaMaterial', materialData, _matPreDeGrupo(grupoActual), grupoActual.id);
   }
 
   // ── REGISTRO DIARIO ────────────────────────────────────────────────
