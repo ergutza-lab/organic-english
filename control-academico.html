@@ -3931,6 +3931,15 @@ function hmLinea_(c){
 
 function hmRender(){
   var d = hmDatos, dias = d.dias;
+  // Qué le falta a una clase sin registro (sale de la nota del servidor)
+  function faltaDe(x){
+    var n = String(x.nota || '');
+    if (/evaluación y la grabación/i.test(n)) return 'ambas';
+    if (/Falta la evaluación/i.test(n)) return 'eval';
+    if (/Falta la grabación/i.test(n)) return 'video';
+    return 'sin';
+  }
+  var ETQ_FALTA = { eval:'Falta evaluación', video:'Falta video', ambas:'Falta eval. y video', sin:'Sin registro' };
   document.getElementById('hmSem').textContent = 'Semana ' + hmCorta_(dias[0]) + ' – ' + hmCorta_(dias[5]);
   var h = '<thead><tr><th style="text-align:left;padding-left:10px">Maestro</th>' +
     dias.map(function(x,i){ return '<th' + (x===d.hoy?' class="hm-hoy"':'') + '>' + HM_DIAS[i] + '<small>' + hmCorta_(x) + (x===d.hoy?' · hoy':'') + '</small></th>'; }).join('') +
@@ -3945,8 +3954,17 @@ function hmRender(){
       var c = hmCelda_(cl);
       cl.forEach(function(x){ if (x.st==='pendiente') pen++; if (x.st==='cobertura') cob += x.h; });
       t += c.h; colT[di] += c.h;
-      var ico = c.est==='pe' ? '⚠ ' : (c.est==='cu' ? '↷ ' : '');
-      var txt = c.est==='fu' ? (c.prox + ' h') : (ico + c.h);
+      var txt;
+      if (c.est === 'pe') {
+        var pend = cl.filter(function(x){ return x.st==='pendiente'; });
+        var tipos = pend.map(faltaDe).filter(function(v,i,a){ return a.indexOf(v)===i; });
+        var etq = tipos.length === 1 ? ETQ_FALTA[tipos[0]] : 'Faltan registros';
+        txt = '⚠ ' + c.h + '<div style="font-size:10px;font-weight:700;line-height:1.15;margin-top:2px;">' + etq + (pend.length > 1 ? ' (' + pend.length + ')' : '') + '</div>';
+      } else if (c.est === 'fu') {
+        txt = c.prox + ' h';
+      } else {
+        txt = (c.est==='cu' ? '↷ ' : '') + c.h;
+      }
       h += '<td class="h ' + c.est + '" onmouseenter="hmTip(event,' + mi + ',' + di + ')" onmousemove="hmMv(event)" onmouseleave="hmOut()" onclick="hmVer(' + mi + ',' + di + ')">' + txt + '</td>';
     });
     if (t > 0) con++; tot += t;
