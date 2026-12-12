@@ -1,1 +1,2036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordinador IT - Organic English</title>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0f172a; --surface:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --orange:#f97316; --orange-dark:#ea580c; --blue:#3b82f6; --green:#22c55e; --red:#ef4444; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'DM Sans',sans-serif; background-color:#0f172a; background-image:url('https://raw.githubusercontent.com/ergutza-lab/organic-english/main/images/hero3.webp'); background-size:cover; background-position:center; background-attachment:fixed; color:var(--text); min-height:100vh; position:relative; }
+    body::before { content:''; position:fixed; inset:0; background:rgba(15,23,42,0.3); z-index:-1; }
+    .screen { display:none; }
+    .screen.active { display:block; }
+    .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1rem; }
+.login-box { background: #1e2a4a; border-radius: 20px; padding: 20px; width: 100%; max-width: 400px; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 24px 60px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; }
+  .login-box img { width: 340px; height: auto; }
+  .login-box h1 { color: #fff; font-size: 22px; font-weight: 600; margin: 10px 0 0 0; }
+  .login-box p { color: #64748b; font-size: 13px; margin: 4px 0 16px 0; }
+    .field { margin-bottom:1rem; text-align:left; }
+    .field label { display:block; font-size:0.85rem; color:var(--muted); margin-bottom:0.4rem; }
+    .field input { width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:1rem; }
+    .btn-primary { width:100%; background:var(--orange); color:#fff; border:none; padding:0.9rem; border-radius:8px; font-size:1rem; font-weight:600; cursor:pointer; }
+    .btn-primary:hover:not(:disabled) { background:var(--orange-dark); }
+    .btn-primary:disabled { opacity:0.6; }
+    .error-msg { color:var(--red); font-size:0.85rem; margin-top:0.8rem; display:none; }
+    .panel-root { max-width:1200px; margin:0 auto; padding:2rem; }
+    .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; }
+    .logo-area { display:flex; align-items:center; gap:12px; }
+    .logo-area img { height:40px; }
+    .logo-text { font-size:18px; font-weight:700; }
+    .top-right { display:flex; align-items:center; gap:12px; }
+    .avatar { width:40px; height:40px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+    .btn-logout { padding:8px 16px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem; margin-bottom:1.5rem; }
+    .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
+    .card-title { font-size:14px; font-weight:700; color:var(--muted); text-transform:uppercase; }
+    .btn-add { background:var(--green); color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer; font-size:13px; }
+    table { width:100%; border-collapse:collapse; }
+    th { text-align:left; font-size:12px; color:var(--muted); padding:12px 8px; border-bottom:1px solid var(--border); }
+    td { padding:12px 8px; border-bottom:1px solid var(--border); font-size:14px; vertical-align:middle; }
+    .badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+    .badge-activo { background:rgba(34,197,94,0.2); color:var(--green); }
+    .badge-inactivo { background:rgba(239,68,68,0.2); color:var(--red); }
+    .btn-action { padding:6px 12px; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600; }
+    .btn-edit { background:var(--blue); color:#fff; }
+    .btn-delete { background:var(--red); color:#fff; }
+    .btn-wa { background:#25D366; color:#fff; padding:6px 10px; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
+    .form-group { margin-bottom:0.5rem; }
+    .form-group label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+    .form-group input { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:14px; }
+    .form-group input:disabled { opacity:0.5; cursor:not-allowed; }
+    .form-group select { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:14px; }
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,0.75); display:none; align-items:center; justify-content:center; z-index:100; padding:1rem; }
+    .modal.active { display:flex; }
+    .modal-content { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:2rem; width:100%; max-width:560px; max-height:92vh; overflow-y:auto; }
+    .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+    .modal-title { font-size:1.2rem; font-weight:700; }
+    .modal-close { background:none; border:none; color:var(--muted); font-size:1.5rem; cursor:pointer; line-height:1; }
+    .modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:1.5rem; flex-wrap:wrap; }
+    .btn-cancel { padding:10px 18px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; font-size:14px; }
+    .btn-save { background:var(--orange); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+    .btn-wa { background:#25D366; color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+    .botones-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:2rem; }
+    .btn-seccion { padding:16px; background:var(--surface); border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+    .btn-seccion:hover { background:var(--orange); border-color:var(--orange); }
+    .btn-seccion.active { background:var(--orange); border-color:var(--orange); }
+    .mensaje-vacio { text-align:center; padding:3rem; color:var(--muted); font-size:16px; }
+    .tab-content { display:none; }
+    .info-row td { text-align:center; color:var(--muted); padding:2rem !important; }
 
+    /* ═══ Clases R1 ═══ */
+    .r1-btn{border:none;border-radius:100px;padding:10px 22px;font-weight:700;font-size:14px;cursor:pointer;color:#fff;font-family:inherit;}
+    .r1-pub{background:linear-gradient(135deg,#f97316,#ea580c);box-shadow:0 6px 18px rgba(249,115,22,.35);}
+    .r1-pub:disabled{opacity:.6;cursor:wait;}
+    .r1-ref{background:var(--bg);border:1px solid var(--border);}
+    .r1-msg{display:none;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px;}
+    .r1-msg.ok{display:block;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#bbf7d0;}
+    .r1-msg.err{display:block;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fecaca;}
+    .r1-resumen{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+    @media(max-width:900px){.r1-resumen{grid-template-columns:repeat(2,1fr);}}
+    .r1-niv{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+    .r1-niv b{font-size:20px;display:block;}
+    .r1-niv span{font-size:12px;color:var(--muted);}
+    .r1-bar{height:8px;background:#0b1222;border-radius:99px;margin-top:8px;overflow:hidden;}
+    .r1-bar i{display:block;height:100%;background:linear-gradient(90deg,#f97316,#facc15);border-radius:99px;}
+    .r1-niv.tot{border-color:rgba(249,115,22,.5);background:rgba(249,115,22,.08);}
+    .r1-sig{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;}
+    @media(max-width:900px){.r1-sig{grid-template-columns:1fr;}}
+    .r1-big{background:linear-gradient(135deg,rgba(249,115,22,.18),rgba(249,115,22,.05));border:2px solid #f97316;border-radius:14px;padding:16px 18px;}
+    .r1-big .t{font-size:22px;font-weight:700;}
+    .r1-big .w{color:#fdba74;font-size:14px;margin-top:4px;}
+    .r1-lecs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .r1-lec{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12px;}
+    .r1-lec.ok{border-color:rgba(34,197,94,.5);color:#bbf7d0;}
+    .r1-lec.no{border-color:rgba(239,68,68,.5);color:#fecaca;}
+    .r1-side{display:flex;flex-direction:column;gap:10px;}
+    .r1-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;}
+    .r1-box h4{font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+    .r1-box.urg{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.08);}
+    .r1-tabla td{font-size:13px;}
+    .r1-st{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+    .r1-st.PENDIENTE{background:rgba(148,163,184,.18);color:#cbd5e1;}
+    .r1-st.ENVIADO{background:rgba(59,130,246,.2);color:#93c5fd;}
+    .r1-mini{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;}
+    .r1-mini.env{background:#2563eb;border-color:#2563eb;color:#fff;}
+    .r1-nota{font-size:12px;color:var(--muted);margin-top:10px;}
+    .r1-vacio{color:var(--muted);font-size:14px;}
+    .r1-gen{font-size:12px;color:var(--muted);}
+    .r1-urg{color:#fca5a5;font-weight:700;}
+    @media(max-width:768px) {
+      .botones-grid { grid-template-columns:repeat(2,1fr); }
+      .form-grid { grid-template-columns:1fr; }
+      .panel-root { padding:1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="screenLogin" class="screen active">
+    <div class="login-wrap">
+      <div class="login-box">
+        <a href="https://organicenglish1.com/staff.html"><img src="https://raw.githubusercontent.com/ergutza-lab/organic-english/main/images/logoblanco.png" alt="Organic English" /></a>
+        <h1>Coordinador IT</h1>
+        <p>Ingresa tus credenciales</p>
+        <div class="field">
+          <label>ID de Coordinador IT</label>
+          <input type="text" id="inputId" placeholder="Ej. IT-01" onkeypress="loginEnter(event)" />
+        </div>
+        <div class="field">
+          <label>Clave de acceso</label>
+          <input type="password" id="inputClave" placeholder="Tu contraseña" onkeypress="loginEnter(event)" />
+        </div>
+        <button class="btn-primary" id="btnLogin" onclick="login()">Entrar</button>
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div id="screenPanel" class="screen">
+    <div class="panel-root">
+      <div class="top-bar">
+        <div class="logo-area">
+<a href="https://organicenglish1.com/staff.html"><img src="https://raw.githubusercontent.com/ergutza-lab/organic-english/main/images/logoblanco.png" alt="Organic English" /></a>
+          <span class="logo-text">Organic English - IT</span>
+        </div>
+        <div class="top-right">
+          <div class="avatar" id="avatarInitials">IT</div>
+          <button class="btn-logout" onclick="logout()">Salir</button>
+        </div>
+      </div>
+
+      <div class="botones-grid">
+        <button class="btn-seccion" onclick="switchTab('direccion',this)">Dirección</button>
+        <button class="btn-seccion" onclick="switchTab('academica',this)">Coordinación Académica</button>
+        <button class="btn-seccion" onclick="switchTab('maestros',this)">Maestros</button>
+        <button class="btn-seccion" onclick="switchTab('escolar',this)">Coordinación Escolar</button>
+        <button class="btn-seccion" onclick="switchTab('asistentes',this)">Asistentes CE</button>
+        <button class="btn-seccion" onclick="switchTab('ventas',this)">Coordinación Ventas</button>
+        <button class="btn-seccion" onclick="switchTab('asesores',this)">Asesores Venta</button>
+        <button class="btn-seccion" onclick="switchTab('grupos',this)" style="background:var(--green);border-color:var(--green);color:#fff;">Mantenimiento Grupos</button>
+        <button class="btn-seccion" onclick="switchTab('r1',this)" style="background:linear-gradient(135deg,#f97316,#ea580c);border-color:#f97316;color:#fff;">📚 Clases R1</button>
+      </div>
+
+      <div id="contenidoVacio" class="mensaje-vacio">Selecciona una sección para ver el personal</div>
+
+      <!-- DIRECCIÓN -->
+      <div id="tabDireccion" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Directores</span>
+            <button class="btn-add" onclick="openAgregarModal('direccion')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Email</th><th>Clave</th><th>Nómina</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaDireccion"><tr class="info-row"><td colspan="8">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACADÉMICA -->
+      <div id="tabAcademica" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Coordinadores Académicos</span>
+            <button class="btn-add" onclick="openAgregarModal('academica')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Email</th><th>Clave</th><th>Nómina</th><th>Cuenta Bancaria</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaAcademica"><tr class="info-row"><td colspan="10">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAESTROS -->
+      <div id="tabMaestros" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Maestros</span>
+            <div style="display:flex;gap:8px;">
+              <button id="btnActualizarGrupos" class="btn-add" style="background:var(--blue);" onclick="actualizarGruposAsignados()">🔄 Actualizar grupos</button>
+              <button class="btn-add" onclick="openAgregarModal('maestros')">+ Agregar</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Email</th><th>Rol</th><th>Activo</th><th>Clave</th><th>Costo</th><th>% Eval</th><th>Info Bancaria</th><th>Banco</th><th style="text-align:center;">Grupos</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaMaestros"><tr class="info-row"><td colspan="13">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESCOLAR -->
+      <div id="tabEscolar" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Coordinadores Escolares</span>
+            <button class="btn-add" onclick="openAgregarModal('escolar')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Clave</th><th>Nómina</th><th>Info Bancaria</th><th>Banco</th><th>Email</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaEscolar"><tr class="info-row"><td colspan="10">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ASISTENTES -->
+      <div id="tabAsistentes" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Asistentes CE</span>
+            <button class="btn-add" onclick="openAgregarModal('asistentes')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Clave</th><th>Email</th><th>Nómina</th><th>Info Bancaria</th><th>Banco</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaAsistentes"><tr class="info-row"><td colspan="10">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VENTAS -->
+      <div id="tabVentas" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Coordinadores de Ventas</span>
+            <button class="btn-add" onclick="openAgregarModal('ventas')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Email</th><th>Clave</th><th>Nómina</th><th>Cuenta Bancaria</th><th>Banco</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaVentas"><tr class="info-row"><td colspan="10">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ASESORES -->
+      <div id="tabAsesores" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Asesores de Venta</span>
+            <button class="btn-add" onclick="openAgregarModal('asesores')">+ Agregar</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Foto</th><th>ID</th><th>Nombre</th><th>WhatsApp</th><th>Activo</th><th>Comisión</th><th>Clave</th><th>Link</th><th>Info Bancaria</th><th>Banco</th><th>Email</th><th>Acciones</th></tr></thead>
+              <tbody id="tablaAsesores"><tr class="info-row"><td colspan="12">Cargando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- NUEVO GRUPO -->
+      <div id="tabGrupos" class="tab-content">
+        <div style="display:flex;gap:10px;margin-bottom:20px;">
+          <button class="tab-sub" id="sub-alta" onclick="switchSubTab('alta')" style="background:var(--green);color:#fff;border:none;padding:10px 24px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;">Alta de Grupos</button>
+          <button class="tab-sub" id="sub-baja" onclick="switchSubTab('baja')" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom:none;padding:10px 24px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;">Baja de Grupos</button>
+        </div>
+
+        <!-- ALTA DE GRUPOS -->
+        <div id="subAlta" class="sub-tab-content">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Crear nuevo grupo</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px;">
+              <div class="form-group">
+                <label>ID Grupo *</label>
+                <input type="text" id="ng-id" placeholder="Ej: AC-01" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" />
+              </div>
+              <div class="form-group">
+                <label>Nombre *</label>
+                <input type="text" id="ng-nombre" placeholder="Nombre del grupo" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" />
+              </div>
+              <div class="form-group">
+                <label>Horario *</label>
+                <select id="ng-horario" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">
+                  <option value="">Seleccionar</option>
+                  <option value="7:00 AM">7:00 AM</option>
+                  <option value="8:00 AM">8:00 AM</option>
+                  <option value="9:00 AM">9:00 AM</option>
+                  <option value="10:00 AM">10:00 AM</option>
+                  <option value="11:00 AM">11:00 AM</option>
+                  <option value="12:00 PM">12:00 PM</option>
+                  <option value="1:00 PM">1:00 PM</option>
+                  <option value="2:00 PM">2:00 PM</option>
+                  <option value="3:00 PM">3:00 PM</option>
+                  <option value="4:00 PM">4:00 PM</option>
+                  <option value="5:00 PM">5:00 PM</option>
+                  <option value="6:00 PM">6:00 PM</option>
+                  <option value="7:00 PM">7:00 PM</option>
+                  <option value="8:00 PM">8:00 PM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Fecha Inicio *</label>
+                <input type="date" id="ng-fecha" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" />
+              </div>
+              <div class="form-group">
+                <label>Nivel *</label>
+                <select id="ng-nivel" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">
+                  <option value="">Seleccionar</option>
+                  <option value="A1.1">A1.1 - Beginner</option>
+                  <option value="A1.2">A1.2 - Elementary</option>
+                  <option value="B1.1">B1.1 - Intermediate</option>
+                  <option value="B1.2">B1.2 - Upper Intermediate</option>
+                  <option value="C1.1">C1.1 - Advanced</option>
+                  <option value="C1.2">C1.2 - Advanced</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Cupo *</label>
+                <input type="number" id="ng-cupo" placeholder="10" min="1" max="30" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" />
+              </div>
+              <div class="form-group">
+                <label>Link Zoom *</label>
+                <input type="text" id="ng-zoom" placeholder="https://zoom.us/..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);" />
+              </div>
+              <div class="form-group">
+                <label>Asistente CE *</label>
+                <select id="ng-asistente" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">
+                  <option value="">Seleccionar</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:20px;">
+              <button onclick="crearGrupoIT()" style="background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;border-radius:100px;padding:12px 32px;font-size:15px;font-weight:700;cursor:pointer;">💾 Crear grupo</button>
+              <button onclick="notificarCoordEscolar()" id="btn-notif-ce" style="background:linear-gradient(135deg,var(--green),#15803d);color:#fff;border:none;border-radius:100px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;margin-left:10px;">📩 Notificar Coord. Escolar</button>
+              <button onclick="notificarAsistente()" id="btn-notif-asi" style="background:linear-gradient(135deg,var(--green),#15803d);color:#fff;border:none;border-radius:100px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;margin-left:10px;">📩 Notificar Asistente</button>
+              <span id="msg-grupo" style="margin-left:16px;display:none;"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAJA DE GRUPOS -->
+        <div id="subBaja" class="sub-tab-content" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Grupos Existentes</span>
+              <button onclick="cargarGruposExistentes()" style="background:var(--surface);border:1px solid var(--border);padding:8px 16px;border-radius:6px;cursor:pointer;">🔄 Actualizar</button>
+            </div>
+            <div id="tabla-grupos-container" style="margin-top:16px;overflow-x:auto;">
+              <p style="color:var(--text-muted);">Cargando grupos...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLASES R1 (dic-2026) -->
+      <div id="tabR1" class="tab-content">
+        <div class="card r1-hero">
+          <div class="card-header" style="flex-wrap:wrap;gap:10px;">
+            <span class="card-title">Clases R1 · imágenes del Director</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="r1-btn r1-pub" id="btnPubR1" onclick="publicarR1()">▶ Publicar ahora</button>
+              <button class="r1-btn r1-ref" onclick="cargarColaR1()">🔄 Actualizar</button>
+            </div>
+          </div>
+          <div id="r1Msg" class="r1-msg"></div>
+          <div id="r1Resumen" class="r1-resumen"><div class="r1-vacio">Cargando...</div></div>
+        </div>
+        <div class="card" id="r1SigCard">
+          <div class="card-header"><span class="card-title">👉 Lo que sigue</span><span class="r1-gen" id="r1Gen"></span></div>
+          <div id="r1Sig"><div class="r1-vacio">Cargando...</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Cola completa (en orden de prioridad)</span></div>
+          <div style="overflow-x:auto"><table class="r1-tabla"><thead><tr><th>#</th><th>Paquete</th><th>Lo necesita</th><th>HTML listos</th><th>Imágenes</th><th>Estado</th><th></th></tr></thead><tbody id="r1Cola"><tr class="info-row"><td colspan="7">Cargando...</td></tr></tbody></table></div>
+          <div class="r1-nota">Prioridad: primero las siguientes lecciones de los grupos que van en R1 (por fecha), después el catálogo de la lección más baja a la más alta. Los grupos a mitad de bloque con clases anteriores pasan a R1 al final. Un paquete se marca <b>COMPLETO</b> solo cuando sus 4 lecciones tienen las 6 imágenes en GitHub.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="modalTitle">Agregar</span>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+<script>
+  /* ═══════════════════════════════════════════════════════════
+     CONFIGURACIÓN
+  ═══════════════════════════════════════════════════════════ */
+  var APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbwZm4Yl1u_Qm-FSyS6FGA84wV8cp6flpHggXnslzg-PxlUD7LVD-1Iftr3NHBJwHFYO/exec';
+  function cleanWA(p){var n=(p||'').toString().replace(/\D/g,'');if(n.length===10)n='521'+n;else if(n.length===12&&n.startsWith('52'))n='521'+n.slice(2);else if(n.length===13&&n.startsWith('521')){}else n='521'+n.slice(-10);return n;}
+
+  var itData = null;
+  window.datosTemporal = {};
+  var datosCargados = { direccion:false, academica:false, maestros:false, escolar:false, asistentes:false, ventas:false, asesores:false, grupos:false, r1:false };
+  var mapeoTab = { direccion:'Direccion', academica:'Academica', maestros:'Maestros', escolar:'Escolar', asistentes:'Asistentes', ventas:'Ventas', asesores:'Asesores', grupos:'Grupos', r1:'R1' };
+
+  /* ═══════════════════════════════════════════════════════════
+     JSONP — única forma de llamar Apps Script sin CORS
+     Agrega ?callback=NOMBRE al URL y espera que el servidor
+     responda: NOMBRE({...json...})
+  ═══════════════════════════════════════════════════════════ */
+  function jsonp(url, callback) {
+    var id     = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 99999);
+    var script = document.createElement('script');
+    var done   = false;
+
+    function cleanup() {
+      done = true;
+      delete window[id];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[id] = function(data) {
+      if (done) return;
+      cleanup();
+      callback(null, data);
+    };
+
+    script.onerror = function() {
+      if (done) return;
+      cleanup();
+      callback(new Error('Error de red. Verifica tu conexión.'));
+    };
+
+    setTimeout(function() {
+      if (!done) {
+        cleanup();
+        callback(new Error('Tiempo de espera agotado (15 s).'));
+      }
+    }, 15000);
+
+    var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    script.src = url + sep + 'callback=' + id;
+    document.head.appendChild(script);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     HELPERS
+  ═══════════════════════════════════════════════════════════ */
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+      .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function val(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     LOGIN
+  ═══════════════════════════════════════════════════════════ */
+  function loginEnter(e) { if (e.key === 'Enter') login(); }
+
+  function login() {
+    var id    = document.getElementById('inputId').value.trim().toUpperCase();
+    var clave = document.getElementById('inputClave').value.trim();
+    var err   = document.getElementById('errorMsg');
+    var btn   = document.getElementById('btnLogin');
+
+    if (!id || !clave) {
+      err.style.display = 'block';
+      err.textContent   = 'Completa todos los campos';
+      return;
+    }
+    err.style.display = 'none';
+    btn.textContent   = 'Verificando...';
+    btn.disabled      = true;
+
+    /* El login sí funciona con fetch normal (el servidor hace redirect
+       y el navegador lo sigue). JSONP también funcionaría, pero fetch
+       ya estaba funcionando para este endpoint. */
+    fetch(APPS_SCRIPT + '?action=loginCoordinadorIT&id=' + encodeURIComponent(id) + '&clave=' + encodeURIComponent(clave), { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        btn.textContent = 'Entrar'; btn.disabled = false;
+        if (data.status === 'ok') {
+          itData = data;
+          mostrarPanel();
+          if (typeof sincronizarNotificacionesSiYaActivadas === 'function') sincronizarNotificacionesSiYaActivadas();
+        } else {
+          err.style.display = 'block';
+          err.textContent   = data.mensaje || 'ID o clave incorrectos';
+        }
+      })
+      .catch(function(e) {
+        btn.textContent = 'Entrar'; btn.disabled = false;
+        err.style.display = 'block';
+        err.textContent   = 'Error de conexión: ' + e.message;
+      });
+  }
+
+  function mostrarPanel() {
+    document.getElementById('screenLogin').classList.remove('active');
+    document.getElementById('screenPanel').classList.add('active');
+    var ini = (itData.nombre || 'IT').split(' ').map(function(w){ return w[0]; }).slice(0,2).join('').toUpperCase();
+    document.getElementById('avatarInitials').textContent = ini;
+    document.getElementById('contenidoVacio').style.display = 'block';
+    document.querySelectorAll('.tab-content').forEach(function(c){ c.style.display='none'; });
+    document.querySelectorAll('.btn-seccion').forEach(function(b){ b.classList.remove('active'); });
+  }
+
+  function logout() {
+    itData = null;
+    Object.keys(datosCargados).forEach(function(k){ datosCargados[k]=false; });
+    document.getElementById('screenPanel').classList.remove('active');
+    document.getElementById('screenLogin').classList.add('active');
+    document.getElementById('inputId').value   = '';
+    document.getElementById('inputClave').value = '';
+    document.getElementById('contenidoVacio').style.display = 'block';
+    document.querySelectorAll('.tab-content').forEach(function(c){ c.style.display='none'; });
+    document.querySelectorAll('.btn-seccion').forEach(function(b){ b.classList.remove('active'); });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     NAVEGACIÓN
+  ═══════════════════════════════════════════════════════════ */
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.btn-seccion').forEach(function(b){ b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    document.getElementById('contenidoVacio').style.display = 'none';
+    document.querySelectorAll('.tab-content').forEach(function(c){ c.style.display='none'; });
+    var el = document.getElementById('tab' + mapeoTab[tab]);
+    if (el) el.style.display = 'block';
+    if (tab === 'r1') { if (!r1Datos) cargarColaR1(); return; }
+    if (tab !== 'grupos') cargarSeccion(tab);
+  }
+
+  function recargarTab(tab) {
+    datosCargados[tab] = false;
+    cargarSeccion(tab);
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CARGAR DATOS — usa JSONP para evitar CORS
+  ═══════════════════════════════════════════════════════════ */
+  function cargarSeccion(seccion) {
+    if (datosCargados[seccion]) return;
+
+    var tbId = 'tabla' + mapeoTab[seccion];
+    var tb   = document.getElementById(tbId);
+    if (tb) tb.innerHTML = '<tr class="info-row"><td colspan="8">Cargando...</td></tr>';
+
+    fetch(APPS_SCRIPT + '?action=getPersonalIT', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status === 'ok') {
+          datosCargados[seccion] = true;
+          if (seccion === 'direccion')  renderDireccion(data.direccion   || []);
+          if (seccion === 'academica')  renderAcademica(data.academica   || []);
+          if (seccion === 'maestros')   renderMaestros(data.maestros     || []);
+          if (seccion === 'escolar')    renderEscolar(data.escolar       || []);
+          if (seccion === 'asistentes') renderAsistentes(data.asistentes || []);
+if (seccion === 'ventas')     renderVentas(data.ventas         || []);
+          if (seccion === 'asesores')   renderAsesores(data.asesores     || []);
+        } else {
+          if (tb) tb.innerHTML = '<tr class="info-row"><td colspan="8" style="color:var(--red)">' + esc(data.mensaje || 'Error al cargar') + '</td></tr>';
+        }
+      })
+      .catch(function(e) {
+        if (tb) tb.innerHTML = '<tr class="info-row"><td colspan="8" style="color:var(--red)">' + esc(e.message) + '</td></tr>';
+      });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     MODAL
+  ═══════════════════════════════════════════════════════════ */
+  function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+  }
+
+  /* Campos reutilizables para Dirección */
+  function htmlCamposDireccion(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Director *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="DIR-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp (solo números)</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+      '<div class="form-group"><label>Clave *</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Nómina (MXN)</label><input type="text" id="' + prefijo + 'Nomina" value="' + v('Nomina') + '" placeholder="15000"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Info Bancaria</label><input type="text" id="' + prefijo + 'InfoBancaria" value="' + v('InfoBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+    '</div>';
+  }
+
+  /* Campos para Académica */
+  function htmlCamposAcademica(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Coord. Académico *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="CA-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Nómina (MXN)</label><input type="text" id="' + prefijo + 'Nomina" value="' + v('Nomina') + '" placeholder="15000"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Cuenta Bancaria</label><input type="text" id="' + prefijo + 'CuentaBancaria" value="' + v('CuentaBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+    '</div>';
+  }
+
+  /* Campos para Maestros */
+  function htmlCamposMaestro(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    var activoCheck = (d.Activo === 'TRUE' || d.Activo === true || d.Activo === '1' || d.Activo === 1);
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Maestro *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="MAE-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+      '<div class="form-group"><label>Rol</label><select id="' + prefijo + 'Rol">' +
+        '<option value="">Seleccionar...</option>' +
+        '<option value="Docente"' + (v('Rol') === 'Docente' ? ' selected' : '') + '>Docente</option>' +
+        '<option value="Colocador"' + (v('Rol') === 'Colocador' ? ' selected' : '') + '>Colocador</option>' +
+        '<option value="Ambos"' + (v('Rol') === 'Ambos' ? ' selected' : '') + '>Ambos</option>' +
+      '</select></div>' +
+      '<div class="form-group"><label>Activo</label><input type="checkbox" id="' + prefijo + 'Activo" ' + (activoCheck ? 'checked' : '') + ' style="width:auto"></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Costo/Clase</label><input type="text" id="' + prefijo + 'Costo" value="' + v('Costo') + '" placeholder="200"></div>' +
+      '<div class="form-group"><label>Porcentaje inicial</label>' +
+      '<select id="' + prefijo + 'PorcentajeEval" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);">' +
+      (function(){ var pv=String(d.porcentaje_eval||'75');
+        return '<option value="75"' + (pv==='75'||pv===''?' selected':'') + '>N1 · 75% — $90/clase</option>' +
+        '<option value="80"' + (pv==='80'?' selected':'') + '>N2 · 80% — $100/clase</option>' +
+        '<option value="85"' + (pv==='85'?' selected':'') + '>N3 · 85% — $110/clase</option>' +
+        '<option value="90"' + (pv==='90'?' selected':'') + '>N4 · 90% — $130/clase</option>' +
+        '<option value="95"' + (pv==='95'?' selected':'') + '>N5 · 95% — $150/clase</option>';
+      })() +
+      '</select></div>' +
+      '<div class="form-group"><label>Info Bancaria</label><input type="text" id="' + prefijo + 'InfoBancaria" value="' + v('InfoBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Inst. Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex"></div>' +
+    '</div>';
+  }
+
+  /* Campos para Escolar */
+  function htmlCamposEscolar(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Coord. Escolar *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="CE-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Nómina (MXN)</label><input type="text" id="' + prefijo + 'Nomina" value="' + v('Nomina') + '" placeholder="15000"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Info Bancaria</label><input type="text" id="' + prefijo + 'InfoBancaria" value="' + v('InfoBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+    '</div>';
+  }
+
+  /* Campos para Asistentes CE */
+  function htmlCamposAsistente(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Asistente *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="ASIST-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+      '<div class="form-group"><label>Nómina (MXN)</label><input type="text" id="' + prefijo + 'Nomina" value="' + v('Nomina') + '" placeholder="15000"></div>' +
+      '<div class="form-group"><label>Info Bancaria</label><input type="text" id="' + prefijo + 'InfoBancaria" value="' + v('InfoBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+    '</div>';
+  }
+
+  /* Campos para Ventas */
+  function htmlCamposVenta(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Coord. Ventas *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="CV-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Nómina (MXN)</label><input type="text" id="' + prefijo + 'Nomina" value="' + v('Nomina') + '" placeholder="15000"></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Cuenta Bancaria</label><input type="text" id="' + prefijo + 'CuentaBancaria" value="' + v('CuentaBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+    '</div>';
+  }
+
+  /* Campos para Asesores */
+  function htmlCamposAsesor(prefijo, d) {
+    d = d || {};
+    var esEditar = prefijo === 'edit';
+    function v(campo) { return esc(d[campo] || ''); }
+    var activoCheck = (d.Activo === 'TRUE' || d.Activo === true || d.Activo === '1' || d.Activo === 1);
+    return '<div class="form-grid">' +
+      '<div class="form-group"><label>ID Asesor *</label><input type="text" id="' + prefijo + 'Id" value="' + v('ID') + '" placeholder="ASE-01"' + (esEditar ? ' disabled' : '') + '></div>' +
+      '<div class="form-group"><label>Nombre *</label><input type="text" id="' + prefijo + 'Nombre" value="' + v('Nombre') + '" placeholder="Nombre completo"></div>' +
+      '<div class="form-group"><label>WhatsApp</label><input type="text" id="' + prefijo + 'Whatsapp" value="' + v('WhatsApp') + '" placeholder="2721234567"></div>' +
+      '<div class="form-group"><label>Activo</label><input type="checkbox" id="' + prefijo + 'Activo" ' + (activoCheck ? 'checked' : '') + ' style="width:auto"></div>' +
+      '<div class="form-group"><label>Comisión Total</label><input type="text" id="' + prefijo + 'ComisionTotal" value="' + v('ComisionTotal') + '" placeholder="$0"></div>' +
+      '<div class="form-group"><label>Clave</label><input type="text" id="' + prefijo + 'Clave" value="' + v('Clave') + '" placeholder="Contraseña"></div>' +
+      '<div class="form-group"><label>Link Inscripción</label><input type="text" id="' + prefijo + 'LinkInscripcion" value="' + v('LinkInscripcion') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Foto URL</label><input type="text" id="' + prefijo + 'Foto" value="' + v('Foto') + '" placeholder="https://..."></div>' +
+      '<div class="form-group"><label>Info Bancaria</label><input type="text" id="' + prefijo + 'InfoBancaria" value="' + v('InfoBancaria') + '" placeholder="Cuenta / CLABE"></div>' +
+      '<div class="form-group"><label>Institución Bancaria</label><input type="text" id="' + prefijo + 'InstBancaria" value="' + v('InstBancaria') + '" placeholder="HSBC / Banamex..."></div>' +
+      '<div class="form-group"><label>Email</label><input type="email" id="' + prefijo + 'Email" value="' + v('Email') + '" placeholder="correo@ejemplo.com"></div>' +
+    '</div>';
+  }
+
+  /* Función genérica para abrir modal de agregar */
+  function getCampos(tipo, prefijo, datos) {
+    var fn = {
+      direccion: htmlCamposDireccion,
+      academica: htmlCamposAcademica,
+      maestros: htmlCamposMaestro,
+      escolar: htmlCamposEscolar,
+      asistentes: htmlCamposAsistente,
+      ventas: htmlCamposVenta,
+      asesores: htmlCamposAsesor
+    };
+    return fn[tipo] ? fn[tipo](prefijo, datos) : '';
+  }
+
+  function openAgregarModal(tipo) {
+    var titulos = { direccion:'Agregar Director', academica:'Agregar Coord. Académico', maestros:'Agregar Maestro', escolar:'Agregar Coord. Escolar', asistentes:'Agregar Asistente CE', ventas:'Agregar Coord. Ventas', asesores:'Agregar Asesor' };
+    var btnNotifCA = (tipo === 'maestros')
+      ? '<button class="btn-wa" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);" onclick="notificarCoordAcademicoNuevoMaestro()">📩 Notificar Coord. Académico</button>'
+      : '';
+    var html = getCampos(tipo, 'new', null) +
+      '<div class="modal-footer">' +
+        '<button class="btn-cancel" onclick="closeModal()">Cancelar</button>' +
+        '<button class="btn-wa" onclick="notificarNuevo()">📲 Notificar WA</button>' +
+        btnNotifCA +
+        '<button class="btn-save" onclick="guardar()">💾 Guardar en Sheets</button>' +
+      '</div>';
+
+    document.getElementById('modalTitle').textContent = titulos[tipo] || 'Agregar';
+    document.getElementById('modalBody').innerHTML    = html;
+    document.getElementById('modal').classList.add('active');
+    window.tipoActual = tipo;
+  }
+
+  function openEditarModal(tipo, datos) {
+    window.datosTemporal = datos;
+    window.tipoActual = tipo;
+    var titulos = { direccion:'Editar Director', academica:'Editar Coord. Académico', maestros:'Editar Maestro', escolar:'Editar Coord. Escolar', asistentes:'Editar Asistente CE', ventas:'Editar Coord. Ventas', asesores:'Editar Asesor' };
+    var html = getCampos(tipo, 'edit', datos) +
+      '<div class="modal-footer">' +
+        '<button class="btn-cancel" onclick="closeModal()">Cancelar</button>' +
+        '<button class="btn-wa" onclick="notificarExistente()">📲 Notificar WA</button>' +
+        '<button class="btn-save" onclick="actualizar()">💾 Actualizar en Sheets</button>' +
+      '</div>';
+
+    document.getElementById('modalTitle').textContent = titulos[tipo] || 'Editar';
+    document.getElementById('modalBody').innerHTML    = html;
+    document.getElementById('modal').classList.add('active');
+  }
+
+/* ═══════════════════════════════════════════════════════════
+      GUARDAR NUEVO REGISTRO — Genérico
+   ═══════════════════════════════════════════════════════════ */
+  function guardar() {
+    var tipo = window.tipoActual || 'direccion';
+    var id = val('newId').toUpperCase();
+    var nombre = val('newNombre');
+
+    if (!id || !nombre) {
+      alert('⚠️ El ID y el Nombre son obligatorios.');
+      return;
+    }
+
+    var actionMap = {
+      direccion: 'agregarDirector',
+      academica: 'agregarAcademica',
+      maestros: 'agregarMaestro',
+      escolar: 'agregarEscolar',
+      asistentes: 'agregarAsistente',
+      ventas: 'agregarVenta',
+      asesores: 'agregarAsesor'
+    };
+
+    var action = actionMap[tipo] || 'agregarDirector';
+    
+    var url = APPS_SCRIPT + '?action=' + action +
+      '&id=' + encodeURIComponent(id) +
+      '&nombre=' + encodeURIComponent(nombre) +
+      '&whatsapp=' + encodeURIComponent(val('newWhatsapp')) +
+      '&email=' + encodeURIComponent(val('newEmail')) +
+      '&clave=' + encodeURIComponent(val('newClave')) +
+      '&nomina=' + encodeURIComponent(val('newNomina')) +
+      '&foto=' + encodeURIComponent(val('newFoto')) +
+      '&infoBancaria=' + encodeURIComponent(val('newInfoBancaria')) +
+      '&instBancaria=' + encodeURIComponent(val('newInstBancaria')) +
+      '&grupos=' + encodeURIComponent(val('newGrupos')) +
+      '&costo=' + encodeURIComponent(val('newCosto')) +
+      '&porcentajeEval=' + encodeURIComponent(val('newPorcentajeEval')) +
+      '&cuentaBancaria=' + encodeURIComponent(val('newCuentaBancaria')) +
+      '&rol=' + encodeURIComponent(val('newRol')) +
+      '&activo=' + (document.getElementById('newActivo') && document.getElementById('newActivo').checked ? 'TRUE' : 'FALSE') +
+      '&comisionTotal=' + encodeURIComponent(val('newComisionTotal')) +
+      '&linkInscripcion=' + encodeURIComponent(val('newLinkInscripcion'));
+
+    console.log('Guardar URL:', url);
+    
+    fetch(url)
+      .then(function(r) { return r.text(); })
+      .then(function(text) {
+        if (!text || text.trim() === '') { alert('El servidor respondió vacío.'); return; }
+        var data = JSON.parse(text);
+        if (data.status === 'ok') {
+          alert('✅ Registro guardado correctamente.\n\nAhora puedes notificarle por WhatsApp.');
+          var nuevosDatos = {
+            ID: id, Nombre: nombre, WhatsApp: val('newWhatsapp'), Email: val('newEmail'), Clave: val('newClave')
+          };
+          window.datosTemporal = nuevosDatos;
+          openEditarModal(tipo, nuevosDatos);
+          recargarTab(tipo);
+        } else {
+          alert('❌ ' + (data.mensaje || 'Error al guardar.'));
+        }
+      })
+      .catch(function(e) { alert('❌ Error: ' + e.message); });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+      EDITAR — carga el registro y abre el modal
+   ═══════════════════════════════════════════════════════════ */
+  function editar(tipo, id) {
+    fetch(APPS_SCRIPT + '?action=getPersonalIT', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status !== 'ok') { alert('El servidor respondió con error.'); return; }
+        var lista = data[tipo] || [];
+        var datos = null;
+        for (var i = 0; i < lista.length; i++) {
+          if (lista[i].ID === id) { datos = lista[i]; break; }
+        }
+        if (!datos) { alert('No se encontró el registro con ID: ' + id); return; }
+        openEditarModal(tipo, datos);
+      })
+      .catch(function(e) { alert('Error al obtener datos: ' + e.message); });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+      ACTUALIZAR REGISTRO EXISTENTE — Genérico
+   ═══════════════════════════════════════════════════════════ */
+  function actualizar() {
+    var tipo = window.tipoActual || 'direccion';
+    var nombre = val('editNombre');
+    if (!nombre) { alert('⚠️ El nombre es obligatorio.'); return; }
+
+    var idOriginal = (window.datosTemporal && window.datosTemporal.ID) ? window.datosTemporal.ID : '';
+    if (!idOriginal) { alert('Error interno: falta el ID original.'); return; }
+
+    var actionMap = {
+      direccion: 'actualizarDirector',
+      academica: 'actualizarAcademica',
+      maestros: 'actualizarMaestro',
+      escolar: 'actualizarEscolar',
+      asistentes: 'actualizarAsistente',
+      ventas: 'actualizarVenta',
+      asesores: 'actualizarAsesor'
+    };
+
+    var action = actionMap[tipo] || 'actualizarDirector';
+    
+    var url = APPS_SCRIPT + '?action=' + action +
+      '&idOriginal=' + encodeURIComponent(idOriginal) +
+      '&id=' + encodeURIComponent(idOriginal) +
+      '&nombre=' + encodeURIComponent(nombre) +
+      '&whatsapp=' + encodeURIComponent(val('editWhatsapp')) +
+      '&email=' + encodeURIComponent(val('editEmail')) +
+      '&clave=' + encodeURIComponent(val('editClave')) +
+      '&nomina=' + encodeURIComponent(val('editNomina')) +
+      '&foto=' + encodeURIComponent(val('editFoto')) +
+      '&infoBancaria=' + encodeURIComponent(val('editInfoBancaria')) +
+      '&instBancaria=' + encodeURIComponent(val('editInstBancaria')) +
+      '&grupos=' + encodeURIComponent(val('editGrupos')) +
+      '&costo=' + encodeURIComponent(val('editCosto')) +
+      '&porcentajeEval=' + encodeURIComponent(val('editPorcentajeEval')) +
+      '&cuentaBancaria=' + encodeURIComponent(val('editCuentaBancaria')) +
+      '&rol=' + encodeURIComponent(val('editRol')) +
+      '&activo=' + (document.getElementById('editActivo') && document.getElementById('editActivo').checked ? 'TRUE' : 'FALSE') +
+      '&comisionTotal=' + encodeURIComponent(val('editComisionTotal')) +
+      '&linkInscripcion=' + encodeURIComponent(val('editLinkInscripcion'));
+
+    fetch(url)
+      .then(function(r) { return r.text(); })
+      .then(function(text) {
+        if (!text || text.trim() === '') { alert('El servidor respondió vacío.'); return; }
+        var data = JSON.parse(text);
+        if (data.status === 'ok') {
+          alert('✅ Registro actualizado correctamente.');
+          closeModal();
+          recargarTab(tipo);
+        } else {
+          alert('❌ ' + (data.mensaje || 'Error al actualizar.'));
+        }
+      })
+      .catch(function(e) { alert('❌ Error: ' + e.message); });
+  }
+
+  function baja(tipo, id) {
+    if (!confirm('⚠️ ¿Confirmas dar de BAJA este registro? Se eliminará de Sheets.')) return;
+    
+    var actionMap = {
+      direccion: 'eliminarDirector',
+      academica: 'eliminarAcademica',
+      maestros: 'eliminarMaestro',
+      escolar: 'eliminarEscolar',
+      asistentes: 'eliminarAsistente',
+      ventas: 'eliminarVenta',
+      asesores: 'eliminarAsesor'
+    };
+    
+    var action = actionMap[tipo] || 'eliminarDirector';
+    var url = APPS_SCRIPT + '?action=' + action + '&id=' + encodeURIComponent(id);
+    
+    fetch(url)
+      .then(function(r) { return r.text(); })
+      .then(function(text) {
+        if (!text || text.trim() === '') { alert('El servidor respondió vacío.'); return; }
+        var data = JSON.parse(text);
+        if (data.status === 'ok') {
+          alert('✅ Registro dado de baja correctamente.');
+          recargarTab(tipo);
+        } else {
+          alert('❌ ' + (data.mensaje || 'Error al dar de baja.'));
+        }
+      })
+      .catch(function(e) { alert('❌ Error: ' + e.message); });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+      NOTIFICACIONES WHATSAPP
+   ═══════════════════════════════════════════════════════════ */
+  // Nombre EXACTO del boton que ve cada rol dentro del hub de Staff
+  // (organicenglish1.com/staff.html) -- debe coincidir letra por letra
+  // con el texto real de cada boton, para que la instruccion no confunda
+  // a quien la lee.
+  var nombreBotonStaff = {
+    direccion: 'Dirección',
+    academica: 'Coordinación Académica',
+    maestros: 'Maestros',
+    escolar: 'Coordinación Escolar',
+    asistentes: 'Asistentes de CE',
+    ventas: 'Coordinación de Ventas',
+    asesores: 'Asesores de Ventas'
+  };
+
+  // Arma el mensaje de bienvenida/credenciales que se manda por WhatsApp a
+  // CUALQUIER miembro nuevo del personal, sin importar su rol -- usado por
+  // notificarNuevo(), notificarExistente() y notificarDesdeTabla() para que
+  // el texto nunca se desincronice entre los 3 lugares donde se genera.
+  //
+  // Primero le pide instalar la app Organic English (el mismo instalador
+  // para TODO el personal, vive en staff.html) y despues le da sus
+  // credenciales para entrar a su panel especifico -- y de una vez le
+  // confirma los datos que tenemos de el/ella en el sistema (whatsapp,
+  // correo, info y banco), para evitar confusiones mas adelante.
+  //
+  // datos = { tipo, nombre, id, clave, whatsapp, email, infoBancaria,
+  //           instBancaria, linkInscripcion }
+  function construirMensajeBienvenida(datos) {
+    var tipo = datos.tipo;
+    var linkAsesorMsg = (tipo === 'asesores' && datos.linkInscripcion)
+      ? '%0A%0ATambién te comparto tu enlace personalizado para trámite de inscripción para los futuros alumnos:%0A📍 ' + datos.linkInscripcion
+      : '';
+    var mensajeCapacitacion = (tipo === 'maestros')
+      ? 'El Coordinador Académico es el responsable de tu capacitación, y él se pondrá en contacto contigo para ese fin.'
+      : 'Es necesario que tengamos una reunión de inducción para conocer el módulo que vas a utilizar dentro de la plataforma. Pongámonos de acuerdo con la fecha y el horario.';
+
+    return 'Hola ' + datos.nombre + '.' +
+      '%0A%0ASoy Erick Gutz, Coordinador de IT de Organic English.' +
+      '%0A%0ATe informo que ya tienes acceso a la plataforma.' +
+      '%0A%0A*Paso 1 — Instala la app Organic English:*' +
+      '%0A📍 Enlace: https://organicenglish1.com/staff.html' +
+      '%0AÁbrelo desde tu computadora, tablet o celular y toca el botón "Instalar" que aparece en pantalla (o el ícono de instalar en la barra de direcciones si usas computadora). Así te queda un acceso directo a Organic English, como cualquier otra app.' +
+      '%0A%0A*Paso 2 — Entra a tu panel:*' +
+      '%0AUna vez dentro de Organic English, toca el botón *"' + (nombreBotonStaff[tipo] || tipo) + '"* e inicia sesión con tus credenciales:' +
+      '%0A👤 Usuario: ' + datos.id +
+      (datos.clave ? '%0A🔐 Contraseña: ' + datos.clave : '') +
+      linkAsesorMsg +
+      '%0A%0A*Estos son los datos que tenemos registrados de ti en el sistema — avísame si algo está mal, para evitar confusiones más adelante:*' +
+      '%0A📱 WhatsApp: ' + (datos.whatsapp || '—') +
+      '%0A✉️ Correo: ' + (datos.email || '—') +
+      '%0A🏦 Info bancaria: ' + (datos.infoBancaria || '—') +
+      '%0A🏛️ Institución bancaria: ' + (datos.instBancaria || '—') +
+      '%0A%0A' + mensajeCapacitacion +
+      '%0A%0ACualquier duda, estoy para orientarte.' +
+      '%0A%0ASaludos cordiales.';
+  }
+
+  function notificarNuevo() {
+    var nombre   = val('newNombre');
+    var whatsapp = val('newWhatsapp');
+    var id       = val('newId').toUpperCase();
+    var clave    = val('newClave');
+    var tipo     = window.tipoActual || 'direccion';
+
+    if (!nombre)   { alert('Escribe el nombre antes de notificar.'); return; }
+    if (!whatsapp) { alert('Escribe el WhatsApp antes de notificar.'); return; }
+
+    var msg = construirMensajeBienvenida({
+      tipo: tipo,
+      nombre: nombre,
+      id: id,
+      clave: clave,
+      whatsapp: whatsapp,
+      email: val('newEmail'),
+      infoBancaria: val('newInfoBancaria') || val('newCuentaBancaria'),
+      instBancaria: val('newInstBancaria'),
+      linkInscripcion: (tipo === 'asesores') ? val('newLinkInscripcion') : ''
+    });
+    window.open('https://wa.me/' + cleanWA(whatsapp) + '?text=' + msg, '_blank');
+  }
+
+  // Notifica al Coordinador Académico que un maestro nuevo ya fue dado de
+  // alta, compartiéndole sus credenciales de acceso para su conocimiento
+  // (él es quien se encarga de la capacitación del maestro nuevo).
+  function notificarCoordAcademicoNuevoMaestro() {
+    var nombreMaestro = val('newNombre');
+    var idMaestro      = val('newId');
+    var claveMaestro   = val('newClave');
+
+    if (!nombreMaestro) { alert('Escribe el nombre del maestro antes de notificar.'); return; }
+    if (!idMaestro)      { alert('Guarda primero al maestro en Sheets para tener su ID antes de notificar al Coordinador Académico.'); return; }
+
+    fetch(APPS_SCRIPT + '?action=getCoordAcademicoWhats')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.success || !data.whatsapp) {
+          alert('No se pudo obtener el WhatsApp del Coordinador Académico.');
+          return;
+        }
+        var msg = 'Hola ' + data.nombre + '.' +
+          '%0A%0ATe informo que se dio de alta un nuevo maestro en la plataforma:' +
+          '%0A%0A*Nuevo maestro:*' +
+          '%0A👤 Nombre: ' + nombreMaestro +
+          '%0A🆔 Usuario: ' + idMaestro +
+          (claveMaestro ? '%0A🔐 Contraseña: ' + claveMaestro : '') +
+          '%0A%0ATe comparto sus credenciales de acceso para tu conocimiento. Quedas encargado de coordinar su capacitación.' +
+          '%0A%0ASaludos cordiales.';
+        window.open('https://wa.me/' + cleanWA(data.whatsapp) + '?text=' + msg, '_blank');
+      })
+      .catch(function() {
+        alert('Error de conexión al buscar al Coordinador Académico.');
+      });
+  }
+
+  function notificarExistente() {
+    var d = window.datosTemporal || {};
+    var tipo = window.tipoActual || 'direccion';
+    if (!d.Nombre)   { alert('No hay datos del registro.'); return; }
+    if (!d.WhatsApp) { alert('No hay WhatsApp registrado.'); return; }
+
+    var msg = construirMensajeBienvenida({
+      tipo: tipo,
+      nombre: d.Nombre,
+      id: d.ID || '',
+      clave: d.Clave,
+      whatsapp: d.WhatsApp,
+      email: d.Email,
+      infoBancaria: d.InfoBancaria || d.CuentaBancaria,
+      instBancaria: d.InstBancaria,
+      linkInscripcion: (tipo === 'asesores') ? d.LinkInscripcion : ''
+    });
+    window.open('https://wa.me/' + cleanWA(d.WhatsApp) + '?text=' + msg, '_blank');
+  }
+
+  /* Notificar desde la tabla directamente */
+  function notificarDesdeTabla(tipo, id) {
+    fetch(APPS_SCRIPT + '?action=getPersonalIT', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status !== 'ok') { alert('Error al obtener datos'); return; }
+        var lista = data[tipo] || [];
+        var datos = null;
+        for (var i = 0; i < lista.length; i++) {
+          if (lista[i].ID === id) { datos = lista[i]; break; }
+        }
+        if (!datos) { alert('No se encontró el registro'); return; }
+        if (!datos.WhatsApp) { alert('No hay WhatsApp registrado'); return; }
+
+        var msg = construirMensajeBienvenida({
+          tipo: tipo,
+          nombre: datos.Nombre,
+          id: datos.ID || '',
+          clave: datos.Clave,
+          whatsapp: datos.WhatsApp,
+          email: datos.Email,
+          infoBancaria: datos.InfoBancaria || datos.CuentaBancaria,
+          instBancaria: datos.InstBancaria,
+          linkInscripcion: (tipo === 'asesores') ? datos.LinkInscripcion : ''
+        });
+        window.open('https://wa.me/' + cleanWA(datos.WhatsApp) + '?text=' + msg, '_blank');
+      })
+      .catch(function(e) { alert('Error: ' + e.message); });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     RENDER TABLAS
+  ═══════════════════════════════════════════════════════════ */
+  function renderDireccion(lista) {
+    var tb = document.getElementById('tablaDireccion');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="9">Sin directores registrados</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>' + esc(p.Nomina) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'direccion\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'direccion\',\'' + esc(p.ID) + '\')">Editar</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderAcademica(lista) {
+    var tb = document.getElementById('tablaAcademica');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="9">Sin coordinadores académicos</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>' + esc(p.Nomina) + '</td>' +
+        '<td>' + esc(p.CuentaBancaria) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'academica\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'academica\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'academica\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function renderMaestros(lista) {
+    var tb = document.getElementById('tablaMaestros');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="12">Sin maestros</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      var activo = (p.Activo === 'TRUE' || p.Activo === true);
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' + esc(p.Rol) + '</td>' +
+        '<td><span class="badge ' + (activo ? 'badge-activo' : 'badge-inactivo') + '">' + (activo ? 'Activo' : 'Inactivo') + '</span></td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>$' + esc(p.Costo || '0') + '</td>' +
+      '<td style="color:' + (p.porcentaje_eval>=95?'#f97316':p.porcentaje_eval>=85?'#facc15':p.porcentaje_eval>=80?'#fde68a':'#94a3b8') + ';font-weight:700;">' + (p.porcentaje_eval||75) + '%</td>' +
+        '<td>' + esc(p.InfoBancaria) + '</td>' +
+        '<td>' + esc(p.InstBancaria) + '</td>' +
+        '<td style="text-align:center;">' +
+          (p.GruposAsignados !== undefined && p.GruposAsignados !== '' && p.GruposAsignados !== null
+            ? '<span style="background:rgba(59,130,246,0.18);color:#60a5fa;padding:3px 12px;border-radius:12px;font-weight:700;font-size:13px;">' + esc(String(p.GruposAsignados)) + '</span>'
+            : '<span style="color:var(--muted);font-size:12px;">—</span>') +
+        '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'maestros\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'maestros\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'maestros\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function renderEscolar(lista) {
+    var tb = document.getElementById('tablaEscolar');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="10">Sin coordinadores escolares</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>' + esc(p.Nomina) + '</td>' +
+        '<td>' + esc(p.InfoBancaria) + '</td>' +
+        '<td>' + esc(p.InstBancaria) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'escolar\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'escolar\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'escolar\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function renderAsistentes(lista) {
+    var tb = document.getElementById('tablaAsistentes');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="10">Sin asistentes CE</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' + esc(p.Nomina) + '</td>' +
+        '<td>' + esc(p.InfoBancaria) + '</td>' +
+        '<td>' + esc(p.InstBancaria) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'asistentes\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'asistentes\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'asistentes\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function renderVentas(lista) {
+    var tb = document.getElementById('tablaVentas');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="10">Sin coordinadores de ventas</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td>' + esc(p.Nomina) + '</td>' +
+        '<td>' + esc(p.CuentaBancaria) + '</td>' +
+        '<td>' + esc(p.InstBancaria) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'ventas\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'ventas\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'ventas\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  function renderAsesores(lista) {
+    var tb = document.getElementById('tablaAsesores');
+    if (!lista.length) { tb.innerHTML = '<tr class="info-row"><td colspan="12">Sin asesores</td></tr>'; return; }
+    tb.innerHTML = lista.map(function(p) {
+      var foto = p.Foto
+        ? '<img src="' + esc(p.Foto) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\'">'
+        : '<div style="width:36px;height:36px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-weight:700">' + esc(p.Nombre ? p.Nombre[0].toUpperCase() : '?') + '</div>';
+      var activo = (p.Activo === 'TRUE' || p.Activo === true);
+      return '<tr>' +
+        '<td>' + foto + '</td>' +
+        '<td>' + esc(p.ID) + '</td>' +
+        '<td>' + esc(p.Nombre) + '</td>' +
+        '<td>' + esc(p.WhatsApp) + '</td>' +
+        '<td><span class="badge ' + (activo ? 'badge-activo' : 'badge-inactivo') + '">' + (activo ? 'Activo' : 'Inactivo') + '</span></td>' +
+        '<td>$' + esc(p.ComisionTotal || '0') + '</td>' +
+        '<td>' + esc(p.Clave) + '</td>' +
+        '<td><a href="' + esc(p.LinkInscripcion || '#') + '" target="_blank" style="color:var(--blue)">Link</a></td>' +
+        '<td>' + esc(p.InfoBancaria) + '</td>' +
+        '<td>' + esc(p.InstBancaria) + '</td>' +
+        '<td>' + esc(p.Email) + '</td>' +
+        '<td>' +
+          '<button class="btn-action btn-wa" onclick="notificarDesdeTabla(\'asesores\',\'' + esc(p.ID) + '\')" title="Notificar por WhatsApp">📲</button> ' +
+          '<button class="btn-action btn-edit" onclick="editar(\'asesores\',\'' + esc(p.ID) + '\')">Editar</button> ' +
+          '<button class="btn-action btn-delete" onclick="baja(\'asesores\',\'' + esc(p.ID) + '\')">Baja</button>' +
+        '</td></tr>';
+    }).join('');
+  }
+
+  // ── CREAR GRUPO ──
+  function crearGrupoIT() {
+    var id        = document.getElementById('ng-id').value.trim().toUpperCase();
+    var nombre    = document.getElementById('ng-nombre').value.trim();
+    var horario   = document.getElementById('ng-horario').value;
+    var fecha     = document.getElementById('ng-fecha').value;
+    var nivel     = document.getElementById('ng-nivel').value;
+    var cupo      = document.getElementById('ng-cupo').value;
+    var zoom      = document.getElementById('ng-zoom').value.trim();
+    var asistente = document.getElementById('ng-asistente').value.trim();
+    var msgEl     = document.getElementById('msg-grupo');
+
+    msgEl.style.display = 'none';
+
+    if (!id || !nombre || !horario || !fecha || !nivel || !cupo || !zoom || !asistente) {
+      msgEl.textContent = 'Por favor completa todos los campos obligatorios.';
+      msgEl.style.display = 'inline'; return;
+    }
+
+    var regexId = /^[A-Z]{2}-\d{2}$/;
+    if (!regexId.test(id)) {
+      msgEl.textContent = 'El ID del grupo debe tener el formato XX-00 (Ej: AC-01).';
+      msgEl.style.display = 'inline'; return;
+    }
+
+    var btn = document.querySelector('#tabGrupos .card button');
+    btn.textContent = 'Creando...'; btn.disabled = true;
+
+    fetch(APPS_SCRIPT + '?action=crearGrupo&idGrupo=' + encodeURIComponent(id) +
+      '&nombre=' + encodeURIComponent(nombre) +
+      '&horario=' + encodeURIComponent(horario) +
+      '&fechaInicio=' + encodeURIComponent(fecha) +
+      '&nivel=' + encodeURIComponent(nivel) +
+      '&cupoMax=' + encodeURIComponent(cupo) +
+      '&linkZoom=' + encodeURIComponent(zoom) +
+      '&idAsistente=' + encodeURIComponent(asistente))
+      .then(function(response) {
+        return response.text();
+      })
+      .then(function(text) {
+        btn.textContent = 'Crear grupo'; btn.disabled = false;
+        var exito = false;
+        try {
+          var data = JSON.parse(text);
+          if (data.ok || data.success) {
+            exito = true;
+            msgEl.textContent = '✅ Grupo creado exitosamente!';
+            msgEl.style.color = 'var(--green)';
+            msgEl.style.display = 'inline';
+            ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, nivel: nivel, zoom: zoom, asistente: asistente };
+            document.getElementById('ng-id').value = '';
+            document.getElementById('ng-nombre').value = '';
+            document.getElementById('ng-horario').value = '';
+            document.getElementById('ng-fecha').value = '';
+            document.getElementById('ng-nivel').value = '';
+            document.getElementById('ng-cupo').value = '';
+            document.getElementById('ng-zoom').value = '';
+            document.getElementById('ng-asistente').value = '';
+          } else {
+            msgEl.textContent = '❌ ' + (data.error || data.mensaje || 'Error al crear grupo');
+            msgEl.style.color = 'var(--red)';
+            msgEl.style.display = 'inline';
+          }
+        } catch(e) {
+          exito = true;
+          msgEl.textContent = '✅ Grupo creado!';
+          msgEl.style.color = 'var(--green)';
+          msgEl.style.display = 'inline';
+        }
+        if (exito) {
+ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, nivel: nivel, zoom: zoom, asistente: asistente };
+        }
+      })
+      .catch(function(err) {
+        btn.textContent = 'Crear grupo'; btn.disabled = false;
+        msgEl.textContent = '✅ Grupo creado!';
+        msgEl.style.color = 'var(--green)';
+        msgEl.style.display = 'inline';
+        ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, nivel: nivel, zoom: zoom, asistente: asistente };
+      });
+  }
+
+  var ultimoGrupoCreado = null;
+  var ultimoGrupoCancelado = null;
+
+  function getDatosFormulario() {
+    return {
+      id: document.getElementById('ng-id').value.trim().toUpperCase(),
+      nombre: document.getElementById('ng-nombre').value.trim(),
+      horario: document.getElementById('ng-horario').value,
+      fecha: document.getElementById('ng-fecha').value,
+      nivel: document.getElementById('ng-nivel').value,
+      zoom: document.getElementById('ng-zoom').value.trim(),
+      asistente: document.getElementById('ng-asistente').value.trim()
+    };
+  }
+
+  function notificarCoordEscolar() {
+    var datos = getDatosFormulario();
+    if ((!datos.id || !datos.nombre) && ultimoGrupoCreado) {
+      datos = ultimoGrupoCreado;
+    }
+    if (!datos.id || !datos.nombre) {
+      alert('Por favor completa los datos del grupo primero');
+      return;
+    }
+    var nombreAsistente = datos.asistente;
+    fetch(APPS_SCRIPT + '?action=getAsistenteWhats&idAsistente=' + encodeURIComponent(datos.asistente))
+      .then(function(r) { return r.json(); })
+      .then(function(asiData) {
+        if (asiData.success) nombreAsistente = asiData.nombre;
+        return fetch(APPS_SCRIPT + '?action=getCoordEscolarWhats');
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success && data.whatsapp) {
+          var msg = 'Hola ' + data.nombre + ', se ha registrado un nuevo grupo en el sistema:%0A%0A';
+          msg += '- ID: ' + datos.id + '%0A';
+          msg += '- Horario: ' + datos.horario + '%0A';
+          msg += '- Fecha Inicio: ' + datos.fecha + '%0A';
+          msg += '- Nivel: ' + datos.nivel + '%0A%0A';
+          msg += 'El Asistente ' + datos.asistente + ' ' + nombreAsistente + ' ya fue notificado para su control.%0A%0A';
+          msg += 'Buen día.';
+          window.open('https://wa.me/' + cleanWA(data.whatsapp) + '?text=' + msg, '_blank');
+        } else {
+          console.log('Error data:', data);
+          alert('No se pudo obtener el WhatsApp del Coordinador Escolar. Datos: ' + JSON.stringify(data));
+        }
+      })
+      .catch(function(err) {
+        console.error('Error:', err);
+        alert('Error al enviar mensaje: ' + err.message);
+      });
+  }
+
+  function notificarAsistente() {
+    var datos = getDatosFormulario();
+    if ((!datos.id || !datos.asistente) && ultimoGrupoCreado) {
+      datos = ultimoGrupoCreado;
+    }
+    if (!datos.id || !datos.asistente) {
+      alert('Por favor completa los datos del grupo y selecciona un asistente');
+      return;
+    }
+    fetch(APPS_SCRIPT + '?action=getAsistenteWhats&idAsistente=' + encodeURIComponent(datos.asistente))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          var msg = 'Hola ' + data.nombre + ', se te ha asignado un nuevo grupo:%0A%0A';
+          msg += '- ID: ' + datos.id + '%0A';
+          msg += '- Nombre: ' + datos.nombre + '%0A';
+          msg += '- Horario: ' + datos.horario + '%0A';
+          msg += '- Fecha Inicio: ' + datos.fecha + '%0A';
+          msg += '- Nivel: ' + datos.nivel + '%0A%0A';
+          msg += 'Por favor crear el grupo oficial de WhatsApp para los alumnos.%0A%0A';
+          msg += 'Buen día.';
+          window.open('https://wa.me/' + cleanWA(data.whatsapp) + '?text=' + msg, '_blank');
+        } else {
+          alert('No se pudo obtener el WhatsApp del Asistente');
+        }
+      });
+  }
+
+  function notificarBajaGrupoCE() {
+    if (!ultimoGrupoCancelado) return;
+    fetch(APPS_SCRIPT + '?action=getCoordEscolarWhats')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          var msg = 'Hola ' + data.nombre + ', el siguiente grupo ha sido dado de baja del sistema:%0A%0A';
+          msg += '🔹 ID: ' + ultimoGrupoCancelado.id + '%0A';
+          msg += '🔹 Nombre: ' + ultimoGrupoCancelado.nombre + '%0A%0A';
+          msg += 'Por favor actualizar los registros correspondientes.%0A%0ABuen día.';
+          window.open('https://wa.me/' + cleanWA(data.whatsapp) + '?text=' + msg, '_blank');
+        } else {
+          alert('No se pudo obtener el WhatsApp del Coordinador Escolar');
+        }
+      });
+  }
+
+  // Cargar asistentes al select
+  function cargarAsistentesSelect() {
+    fetch(APPS_SCRIPT + '?action=getPersonalIT', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var sel = document.getElementById('ng-asistente');
+        sel.innerHTML = '<option value="">Seleccionar</option>';
+        if (data.asistentes) {
+          data.asistentes.forEach(function(a) {
+            sel.innerHTML += '<option value="' + a.ID + '">' + a.ID + ' - ' + a.Nombre + '</option>';
+          });
+        }
+      });
+  }
+
+  // ── SUB-TABS MANTENIMIENTO GRUPOS ──
+  function switchSubTab(sub) {
+    document.getElementById('subAlta').style.display = sub === 'alta' ? 'block' : 'none';
+    document.getElementById('subBaja').style.display = sub === 'baja' ? 'block' : 'none';
+    document.getElementById('sub-alta').style.background = sub === 'alta' ? 'var(--green)' : 'var(--surface)';
+    document.getElementById('sub-alta').style.color = sub === 'alta' ? '#fff' : 'var(--text)';
+    document.getElementById('sub-baja').style.background = sub === 'baja' ? 'var(--green)' : 'var(--surface)';
+    document.getElementById('sub-baja').style.color = sub === 'baja' ? '#fff' : 'var(--text)';
+    if (sub === 'baja') cargarGruposExistentes();
+  }
+
+  function cargarGruposExistentes() {
+    var container = document.getElementById('tabla-grupos-container');
+    container.innerHTML = '<p style="color:var(--text-muted);">Cargando grupos...</p>';
+    fetch(APPS_SCRIPT + '?action=getGruposExistentes', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.grupos && data.grupos.length > 0) {
+          var html = '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr style="background:var(--surface);">';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:left;">ID</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:left;">Nombre</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:left;">Horario</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:left;">Nivel</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:center;">Alumnos</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:left;">Estado</th>';
+          html += '<th style="padding:12px;border:1px solid var(--border);text-align:center;">Acción</th></tr></thead><tbody>';
+          data.grupos.forEach(function(g) {
+            var puedeCancelar = g.inscritos === 0 && g.estado !== 'CANCELADO';
+            html += '<tr>';
+            html += '<td style="padding:10px;border:1px solid var(--border);">' + g.id + '</td>';
+            html += '<td style="padding:10px;border:1px solid var(--border);">' + g.nombre + '</td>';
+            html += '<td style="padding:10px;border:1px solid var(--border);">' + g.horario + '</td>';
+            html += '<td style="padding:10px;border:1px solid var(--border);">' + g.nivel + '</td>';
+            html += '<td style="padding:10px;border:1px solid var(--border);text-align:center;">' + g.inscritos + '</td>';
+            var colorEstado = g.estado === 'CANCELADO' ? 'var(--red)' : 'var(--green)';
+            html += '<td style="padding:10px;border:1px solid var(--border);color:' + colorEstado + ';">' + (g.estado || 'ACTIVO') + '</td>';
+            if (puedeCancelar) {
+              html += '<td style="padding:10px;border:1px solid var(--border);text-align:center;">';
+              html += '<button onclick="cancelarGrupo(\'' + g.id + '\',\'' + g.nombre + '\')" style="background:var(--red);color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px;">Cancelar</button>';
+              html += '</td>';
+            } else {
+              html += '<td style="padding:10px;border:1px solid var(--border);text-align:center;color:var(--text-muted);">-</td>';
+            }
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          container.innerHTML = html;
+        } else {
+          container.innerHTML = '<p style="color:var(--text-muted);">No hay grupos registrados.</p>';
+        }
+      })
+      .catch(function() {
+        container.innerHTML = '<p style="color:var(--red);">Error al cargar grupos.</p>';
+      });
+  }
+
+  function cancelarGrupo(idGrupo, nombreGrupo) {
+    if (!confirm('¿Estás seguro de cancelar el grupo ' + idGrupo + '? Esto marcará el grupo como CANCELADO y ya no aparecerá en inscripciones.')) return;
+    var btn = event.target;
+    btn.textContent = 'Cancelando...'; btn.disabled = true;
+    fetch(APPS_SCRIPT + '?action=cancelarGrupoIT&idGrupo=' + encodeURIComponent(idGrupo), { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        btn.textContent = 'Cancelar'; btn.disabled = false;
+        if (data.success) {
+          alert('✅ Grupo cancelado correctamente');
+          ultimoGrupoCancelado = { id: idGrupo, nombre: nombreGrupo };
+          if (confirm('¿Deseas notificar al Coordinador Escolar sobre la baja del grupo?')) {
+            notificarBajaGrupoCE();
+          }
+          cargarGruposExistentes();
+        } else {
+          alert('❌ ' + (data.error || 'Error al cancelar'));
+        }
+      })
+      .catch(function() {
+        btn.textContent = 'Cancelar'; btn.disabled = false;
+        alert('❌ Error de conexión');
+      });
+  }
+
+  // Llamar al cargar la página
+  window.onload = function() {
+    cargarAsistentesSelect();
+  };
+
+  // ── Actualizar col I (Grupos_Asignados) en la hoja Maestros ──────────────
+  function actualizarGruposAsignados() {
+    var btn = document.getElementById('btnActualizarGrupos');
+    btn.textContent = '⏳ Actualizando...';
+    btn.disabled = true;
+    fetch(APPS_SCRIPT + '?action=actualizarGruposAsignados', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        btn.textContent = '🔄 Actualizar grupos';
+        btn.disabled = false;
+        if (data.success) {
+          alert('✅ Grupos asignados actualizados correctamente');
+          // Recargar la tabla de maestros
+          datosCargados['maestros'] = false;
+          loadSeccion('maestros');
+        } else {
+          alert('❌ ' + (data.error || 'Error al actualizar'));
+        }
+      })
+      .catch(function(e) {
+        btn.textContent = '🔄 Actualizar grupos';
+        btn.disabled = false;
+        alert('❌ Error de conexión: ' + e.message);
+      });
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     CLASES R1 (dic-2026): cola de paquetes para el Director
+  ═══════════════════════════════════════════════════════════ */
+  var r1Datos = null;
+  var R1_MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], R1_DIA = ['dom','lun','mar','mié','jue','vie','sáb'];
+  function r1Fecha(iso) { if (!iso) return ''; var p = iso.split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12); return R1_DIA[d.getDay()] + ' ' + d.getDate() + ' ' + R1_MES[d.getMonth()]; }
+  function r1Dias(iso) { if (!iso) return null; var p = iso.split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0); return Math.round((d - h) / 86400000); }
+  function r1Msg(txt, tipo) { var el = document.getElementById('r1Msg'); el.className = 'r1-msg ' + (tipo || ''); el.innerHTML = txt; }
+
+  function cargarColaR1() {
+    document.getElementById('r1Gen').textContent = 'Calculando...';
+    fetch(APPS_SCRIPT + '?action=getColaR1&t=' + Date.now(), { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d.success) throw new Error(d.error || 'Error');
+        r1Datos = d; renderColaR1();
+      })
+      .catch(function(e) {
+        document.getElementById('r1Gen').textContent = '';
+        r1Msg('No se pudo calcular la cola: ' + esc(e.message), 'err');
+      });
+  }
+
+  function renderColaR1() {
+    var d = r1Datos, totL = 0, conL = 0;
+    document.getElementById('r1Gen').textContent = 'Actualizado ' + d.generado;
+    var h = d.resumen.map(function(n) {
+      totL += n.total; conL += n.leccionesConImagenes;
+      var pc = Math.round(n.leccionesConImagenes * 100 / n.total);
+      return '<div class="r1-niv"><span>' + esc(n.nivel) + '</span><b>' + n.leccionesConImagenes + ' / ' + n.total + '</b><span>lecciones con imágenes</span><div class="r1-bar"><i style="width:' + pc + '%"></i></div></div>';
+    }).join('');
+    var pct = Math.round(conL * 100 / totL);
+    h += '<div class="r1-niv tot"><span>Total adultos/teens</span><b>' + pct + '%</b><span>faltan ' + d.leccionesSinImagenes + ' lecciones (~' + d.imagenesAprox + ' imágenes)</span><div class="r1-bar"><i style="width:' + pct + '%"></i></div></div>';
+    document.getElementById('r1Resumen').innerHTML = h;
+
+    // Lo que sigue
+    var s = d.siguiente, sig = '';
+    if (s) {
+      var faltan = s.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return 'L' + l.leccion; });
+      sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">MANDA AHORA AL DIRECTOR</div><div class="t">' + esc(s.titulo) + '</div>' +
+        (s.fechaR1 ? '<div class="w">Lo necesitan los grupos en R1 ' + esc(s.gruposR1.join(', ')) + ' desde el ' + r1Fecha(s.fechaR1) + '</div>' : '<div class="w">Siguiente del catálogo (para ir adelante de los grupos en R1)</div>') +
+        '<div class="r1-lecs">' + s.lecciones.map(function(l) { return '<span class="r1-lec ' + (l.html ? 'ok' : 'no') + '">L' + l.leccion + ' · ' + (l.html ? 'HTML ✓' : 'falta HTML') + '</span>'; }).join('') + '</div>' +
+        (faltan.length ? '<div style="margin-top:10px;font-size:13px;color:#fecaca;">Faltan las clases R1 de ' + faltan.join(', ') + '. Pídeselas a Claude antes de mandar el paquete.</div>' : '<div style="margin-top:10px;font-size:13px;color:#bbf7d0;">Las 4 clases R1 están en tu carpeta. Mándaselas y márcalo como enviado.</div>') +
+        '<div style="margin-top:12px;"><button class="r1-mini env" onclick="marcarR1(\'' + esc(s.clave) + '\',1)">📤 Marcar como enviado</button></div></div>';
+    } else sig += '<div class="r1-big"><div class="t">✅ No hay paquetes pendientes</div></div>';
+    var side = '';
+    if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente: grupos en R1 (3 días o menos)</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + r1Fecha(p.fechaR1) + ' (' + esc(p.gruposR1.join(', ')) + ')' + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
+    side += '<div class="r1-box"><h4>📤 Con el Director</h4>' + (d.enviados.length ? d.enviados.map(function(p) { return '• ' + esc(p.titulo) + ' — ' + p.imagenes + '/' + p.imagenesTotal + ' imágenes <span style="color:var(--muted)">(enviado ' + esc(p.enviadoEl) + ')</span>'; }).join('<br>') : 'Ninguno por ahora.') + '</div>';
+    var despues = d.cola.filter(function(p) { return p.estado === 'PENDIENTE' && (!s || p.clave !== s.clave); }).slice(0, 3);
+    side += '<div class="r1-box"><h4>Después siguen</h4>' + (despues.length ? despues.map(function(p) { return '• ' + esc(p.titulo); }).join('<br>') : '—') + '</div>';
+    document.getElementById('r1Sig').innerHTML = '<div class="r1-sig"><div>' + sig + '</div><div class="r1-side">' + side + '</div></div>';
+
+    // Cola
+    var tb = document.getElementById('r1Cola');
+    if (!d.cola.length) { tb.innerHTML = '<tr class="info-row"><td colspan="7">✅ Todas las clases de adultos/teens ya tienen imágenes R1.</td></tr>'; return; }
+    tb.innerHTML = d.cola.map(function(p, i) {
+      var dd = r1Dias(p.fechaR1);
+      var otros = p.grupos.filter(function(g) { return p.gruposR1.indexOf(g) < 0; });
+      var nec = p.fechaR1 ? '<span class="' + (dd <= 3 ? 'r1-urg' : '') + '">' + r1Fecha(p.fechaR1) + '</span> <span style="color:#86efac">· R1: ' + esc(p.gruposR1.join(', ')) + '</span>' : '';
+      if (otros.length) nec += (nec ? '<br>' : '') + '<span style="color:var(--muted);font-size:12px;">a mitad de bloque: ' + esc(otros.join(', ')) + '</span>';
+      if (!nec) nec = '<span style="color:var(--muted)">—</span>';
+      var btn = p.estado === 'ENVIADO'
+        ? '<button class="r1-mini" onclick="marcarR1(\'' + esc(p.clave) + '\',0)">Quitar enviado</button>'
+        : '<button class="r1-mini env" onclick="marcarR1(\'' + esc(p.clave) + '\',1)">Enviado</button>';
+      return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.titulo) + '</b></td><td>' + nec + '</td><td>' + p.html + '/4</td><td>' + p.imagenes + '/' + p.imagenesTotal + '</td><td><span class="r1-st ' + p.estado + '">' + p.estado + '</span>' + (p.enviadoEl ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(p.enviadoEl) + '</div>' : '') + '</td><td>' + btn + '</td></tr>';
+    }).join('');
+  }
+
+  function marcarR1(clave, enviado) {
+    fetch(APPS_SCRIPT + '?action=marcarPaqueteR1&clave=' + encodeURIComponent(clave) + '&enviado=' + enviado, { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d.success) { alert('❌ ' + (d.error || 'No se pudo guardar')); return; }
+        r1Msg(enviado ? '📤 Paquete marcado como enviado al Director.' : 'Se quitó la marca de enviado.', 'ok');
+        cargarColaR1();
+      })
+      .catch(function() { alert('❌ Error de conexión'); });
+  }
+
+  function publicarR1() {
+    if (!confirm('¿Publicar ahora? El robot revisa las imágenes del Director y tus clases R1. Tarda unos minutos y el reporte te llega a Telegram.')) return;
+    var b = document.getElementById('btnPubR1'); b.disabled = true; b.textContent = '⏳ Iniciando...';
+    fetch(APPS_SCRIPT + '?action=publicarR1DesdePanel', { redirect: 'follow' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        b.disabled = false; b.textContent = '▶ Publicar ahora';
+        if (d.success) r1Msg('✅ Publicación iniciada. En unos minutos te llega el reporte a Telegram (con lo que sigue). Después da 🔄 Actualizar aquí.', 'ok');
+        else r1Msg('⚠️ ' + esc(d.error || 'No se pudo iniciar'), 'err');
+      })
+      .catch(function() { b.disabled = false; b.textContent = '▶ Publicar ahora'; r1Msg('❌ Error de conexión', 'err'); });
+  }
+
+</script>
+<!-- ═══ Botones flotantes (Notificaciones, Agenda, Horario) -- apilados en columna ═══ -->
+<style>
+@keyframes parpadeoAgenda{0%,100%{box-shadow:0 4px 20px rgba(0,0,0,0.35);}50%{box-shadow:0 4px 20px rgba(0,0,0,0.35),0 0 0 6px rgba(250,204,21,0.75);}}
+#btnAgenda.parpadea{animation:parpadeoAgenda 1.2s ease-in-out infinite;}
+
+/* ═══ Menu flotante colapsable: un solo boton "..." que se expande al
+     tocarlo, en vez de 3 botones siempre encima del contenido ═══ */
+.fab-flotante-oe{position:fixed;bottom:24px;right:24px;z-index:998;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.fab-menu-oe{
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  opacity:0;transform:translateY(12px) scale(0.96);pointer-events:none;
+  transition:opacity 0.18s ease,transform 0.18s ease;
+}
+.fab-menu-oe.abierto{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.fab-menu-oe button{
+  background:#1c2b5e;color:#fff;
+  border:1px solid rgba(255,255,255,0.15);
+  border-radius:100px;padding:12px 20px;
+  font-size:13px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 20px rgba(0,0,0,0.35);
+  display:flex;align-items:center;gap:8px;
+  font-family:'Segoe UI',Arial,sans-serif;
+  white-space:nowrap;
+}
+.fab-toggle-oe{
+  width:52px;height:52px;border-radius:50%;
+  background:#1c2b5e;color:#fff;border:1px solid rgba(255,255,255,0.15);
+  font-size:20px;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.35);
+  display:flex;align-items:center;justify-content:center;position:relative;
+  transition:transform 0.2s ease;flex-shrink:0;
+}
+.fab-toggle-oe.abierto{transform:rotate(45deg);}
+.fab-dot-oe{display:none;position:absolute;top:2px;right:2px;width:12px;height:12px;
+  background:#dc2626;border-radius:50%;box-shadow:0 0 0 2px #0f1c3f;}
+.fab-dot-oe.visible{display:block;}
+</style>
+<div class="fab-flotante-oe">
+  <div class="fab-menu-oe" id="fabMenuOE">
+<button id="btnNotificaciones" onclick="activarNotificacionesOE()" style="background:#0f172a;">
+    🔔 Activar notificaciones
+  </button>
+  <button id="btnAgenda" onclick="abrirAgenda()" style="background:#7c3aed;position:relative;">
+    📌 Agenda
+    <span id="agendaBadge" style="
+      display:none;position:absolute;top:-6px;right:-6px;
+      background:#dc2626;color:#fff;font-size:11px;font-weight:800;
+      min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+      align-items:center;justify-content:center;
+      box-shadow:0 0 0 2px #0f1c3f;"></span>
+  </button>
+  <button onclick="abrirHorario()">
+    📅 Horario
+  </button>
+  </div>
+  <button class="fab-toggle-oe" id="fabToggleOE" onclick="toggleFabMenuOE()" aria-label="Más opciones">
+    <span id="fabToggleIcon">☰</span>
+    <span class="fab-dot-oe" id="fabDotOE"></span>
+  </button>
+</div>
+<script>
+function toggleFabMenuOE() {
+  var menu = document.getElementById('fabMenuOE');
+  var toggle = document.getElementById('fabToggleOE');
+  var icono = document.getElementById('fabToggleIcon');
+  var abierto = menu.classList.toggle('abierto');
+  toggle.classList.toggle('abierto', abierto);
+  if (icono) icono.textContent = abierto ? '✕' : '☰';
+}
+document.addEventListener('click', function (e) {
+  var cont = document.querySelector('.fab-flotante-oe');
+  var menu = document.getElementById('fabMenuOE');
+  if (!cont || !menu) return;
+  if (!cont.contains(e.target) && menu.classList.contains('abierto')) {
+    menu.classList.remove('abierto');
+    document.getElementById('fabToggleOE').classList.remove('abierto');
+    var icono = document.getElementById('fabToggleIcon');
+    if (icono) icono.textContent = '☰';
+  }
+});
+// Refleja el aviso de Agenda pendiente (si existe) tambien en el punto
+// rojo del boton principal, para saber que hay algo sin tener que abrir
+// el menu.
+(function () {
+  var badge = document.getElementById('agendaBadge');
+  var dot = document.getElementById('fabDotOE');
+  if (!badge || !dot) return;
+  function sync() {
+    var visible = badge.style.display !== 'none' && badge.style.display !== '';
+    dot.classList.toggle('visible', visible);
+  }
+  sync();
+  new MutationObserver(sync).observe(badge, { attributes: true, attributeFilter: ['style'] });
+})();
+</script>
+<!-- Overlay con iframe -->
+<div id="horarioOverlay" style="
+  display:none;position:fixed;inset:0;z-index:999;
+  background:rgba(0,0,0,0.65);
+  align-items:center;justify-content:center;">
+  <iframe id="horarioFrame" src="" style="
+    width:96%;max-width:1300px;height:92vh;
+    border:none;border-radius:20px;
+    box-shadow:0 25px 60px rgba(0,0,0,0.5);">
+  </iframe>
+</div>
+
+<script>
+function abrirHorario() {
+  if (window.innerWidth < 768) {
+    window.open('horario.html', '_blank');
+    return;
+  }
+  var overlay = document.getElementById('horarioOverlay');
+  var frame   = document.getElementById('horarioFrame');
+  frame.src = 'horario.html';
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function cerrarHorario() {
+  var overlay = document.getElementById('horarioOverlay');
+  var frame   = document.getElementById('horarioFrame');
+  overlay.style.display = 'none';
+  frame.src = '';
+  document.body.style.overflow = '';
+}
+
+// Escuchar mensaje de cierre desde el iframe (solo si viene del mismo origen,
+// ya que horario.html se sirve desde este mismo dominio)
+window.addEventListener('message', function(e) {
+  if (e.origin !== window.location.origin) return;
+  if (e.data === 'cerrarHorario') cerrarHorario();
+});
+
+// Cerrar con clic en el fondo oscuro
+document.getElementById('horarioOverlay').addEventListener('click', function(e) {
+  if (e.target === this) cerrarHorario();
+});
+</script>
+
+<!-- Overlay con iframe -->
+<div id="agendaOverlay" style="
+  display:none;position:fixed;inset:0;z-index:999;
+  background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;">
+  <div style="position:relative;width:100%;max-width:900px;height:90vh;">
+    <button onclick="cerrarAgenda()" style="
+      position:absolute;top:-40px;right:0;
+      background:rgba(255,255,255,0.15);color:#fff;border:none;
+      border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer;">✕</button>
+    <iframe id="agendaFrame" src="" style="
+      width:100%;height:100%;border:none;border-radius:20px;
+      box-shadow:0 20px 60px rgba(0,0,0,0.5);"></iframe>
+  </div>
+</div>
+
+<script>
+var AGENDA_PLATAFORMA = 'coordinador_it';
+var AGENDA_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbwZm4Yl1u_Qm-FSyS6FGA84wV8cp6flpHggXnslzg-PxlUD7LVD-1Iftr3NHBJwHFYO/exec';
+
+function abrirAgenda(){
+  if(window.innerWidth<768){window.open('agenda.html','_blank');return;}
+  var o=document.getElementById('agendaOverlay'),f=document.getElementById('agendaFrame');
+  f.src='agenda.html';o.style.display='flex';document.body.style.overflow='hidden';
+  localStorage.setItem('agendaVisto_'+AGENDA_PLATAFORMA, new Date().toISOString());
+}
+function cerrarAgenda(){
+  var o=document.getElementById('agendaOverlay'),f=document.getElementById('agendaFrame');
+  o.style.display='none';f.src='';document.body.style.overflow='';
+  // Al cerrar, se vuelve a revisar de inmediato -- si ya se resolvieron los
+  // pendientes que se vieron, el circulo rojo desaparece solo.
+  revisarActividadAgenda();
+}
+document.getElementById('agendaOverlay').addEventListener('click', function(e) {
+  if (e.target === this) cerrarAgenda();
+});
+
+// Muestra en el boton flotante el mismo numero de pendientes sin resolver
+// que ya se ve sumando los circulos rojos de las pestañas dentro de
+// agenda.html (Pendiente + En proceso) para las categorias que esta
+// plataforma vigila. Es un reflejo en vivo: no depende de si ya se abrio
+// la agenda antes -- solo desaparece cuando esos pendientes se resuelven.
+function revisarActividadAgenda(){
+  fetch(AGENDA_APPS_SCRIPT + '?action=getUltimaActividadAgenda&plataforma=' + encodeURIComponent(AGENDA_PLATAFORMA))
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(!data.success) return;
+      var btn = document.getElementById('btnAgenda');
+      var badge = document.getElementById('agendaBadge');
+      if(data.pendientes > 0){
+        btn.classList.add('parpadea');
+        badge.textContent = data.pendientes > 9 ? '9+' : data.pendientes;
+        badge.style.display = 'flex';
+      } else {
+        btn.classList.remove('parpadea');
+        badge.style.display = 'none';
+        badge.textContent = '';
+      }
+    })
+    .catch(function(){});
+}
+revisarActividadAgenda();
+setInterval(revisarActividadAgenda, 60000); // revisar cada minuto
+</script>
+
+<!-- ═══ Notificaciones push (Firebase Cloud Messaging) ═══ -->
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
+<script>
+  var _firebaseAppOE = firebase.initializeApp({
+    apiKey: "AIzaSyB8tBr0rYLbhDXUDHLCqJm2fM8lHA0aBlM",
+    authDomain: "organic-english.firebaseapp.com",
+    projectId: "organic-english",
+    storageBucket: "organic-english.firebasestorage.app",
+    messagingSenderId: "535971507724",
+    appId: "1:535971507724:web:82f9f057936b4c2f8e0829"
+  });
+  var _vapidKeyOE = "BI3q0_1E24pxZGzkcJHUo8a9c4T7a4cp-4pFojhtg1nZJv9TcPDnC8E0Z0ucVkQqIQ25opOswA3VVEUYMfQjwe8";
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(function (err) {
+      console.log('No se pudo registrar el service worker:', err);
+    });
+  }
+
+  // Si la app esta ABIERTA Y AL FRENTE cuando llega el aviso, FCM no lo
+  // muestra solo -- aqui se muestra manualmente en ese caso.
+  firebase.messaging().onMessage(function (payload) {
+    var titulo = (payload.notification && payload.notification.title) || 'Organic English';
+    var cuerpo = (payload.notification && payload.notification.body) || '';
+    if (Notification.permission === 'granted') {
+      new Notification(titulo, {
+        body: cuerpo,
+        icon: 'https://raw.githubusercontent.com/ergutza-lab/organic-english/main/images/icon-192.png'
+      });
+    }
+  });
+
+  // Si el permiso ya estaba concedido de una sesion anterior, refleja el
+  // estado real en el boton (sin pedirle nada de nuevo al usuario) y
+  // reenvia el token por si acaso cambio.
+  function sincronizarNotificacionesSiYaActivadas() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+    if (Notification.permission !== 'granted') return;
+    if (!itData || !itData.id) return;
+
+    var btn = document.getElementById('btnNotificaciones');
+    if (btn) { btn.textContent = '🔔 Notificaciones activadas'; btn.style.background = '#16a34a'; }
+
+    navigator.serviceWorker.ready.then(function (registro) {
+      var messaging = firebase.messaging();
+      messaging.getToken({ vapidKey: _vapidKeyOE, serviceWorkerRegistration: registro })
+        .then(function (token) {
+          if (!token) return;
+          fetch(APPS_SCRIPT + '?action=guardarTokenPush&idUsuario=' + encodeURIComponent(itData.id) +
+            '&rol=coordinador_it&token=' + encodeURIComponent(token));
+        })
+        .catch(function () {});
+    });
+  }
+
+  function activarNotificacionesOE() {
+    var btn = document.getElementById('btnNotificaciones');
+    if (!itData || !itData.id) {
+      alert('Primero inicia sesión para poder activar tus notificaciones.');
+      return;
+    }
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      alert('Tu navegador no soporta notificaciones push.');
+      return;
+    }
+
+    Notification.requestPermission().then(function (permiso) {
+      if (permiso !== 'granted') {
+        alert('No se activaron las notificaciones — necesitas darle permiso al navegador.');
+        return;
+      }
+      navigator.serviceWorker.ready.then(function (registro) {
+        var messaging = firebase.messaging();
+        messaging.getToken({ vapidKey: _vapidKeyOE, serviceWorkerRegistration: registro })
+          .then(function (token) {
+            if (!token) { alert('No se pudo generar el token de notificaciones.'); return; }
+            fetch(APPS_SCRIPT + '?action=guardarTokenPush&idUsuario=' + encodeURIComponent(itData.id) +
+              '&rol=coordinador_it&token=' + encodeURIComponent(token))
+              .then(function (r) { return r.json(); })
+              .then(function (data) {
+                if (data.success) {
+                  btn.textContent = '🔔 Notificaciones activadas';
+                  btn.style.background = '#16a34a';
+                } else {
+                  alert('Error al guardar: ' + (data.error || ''));
+                }
+              });
+          })
+          .catch(function (err) {
+            console.log('Error al obtener token FCM:', err);
+            alert('Error al activar notificaciones: ' + err.message);
+          });
+      });
+    });
+  }
+</script>
+
+</body>
+</html>
