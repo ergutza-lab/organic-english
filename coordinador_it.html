@@ -1677,17 +1677,22 @@ ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, ni
     if (s) {
       var LL = s.tipo === 'KIDS' ? 'M' : 'L';
       var faltan = s.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return LL + l.leccion; });
-      sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">SIGUIENTE PARA EL DIRECTOR · cuando entregue lo que tiene</div><div class="t">' + esc(s.titulo) + '</div>' +
+      sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">PARA MANDAR YA AL DIRECTOR · HTML listo</div><div class="t">' + esc(s.titulo) + '</div>' +
         (s.fechaNueva ? '<div class="w" style="color:#fca5a5;">Clase nueva: la necesita ' + esc(s.grupos.join(', ')) + ' desde el ' + r1Fecha(s.fechaNueva) + '</div>' : '') +
         (s.fechaNueva ? '' : s.fechaR1 ? '<div class="w">Lo necesitan los grupos en R1 ' + esc(s.gruposR1.join(', ')) + ' desde el ' + r1Fecha(s.fechaR1) + '</div>' : '<div class="w">Siguiente del catálogo (para ir adelante de los grupos en R1)</div>') +
         '<div class="r1-lecs">' + s.lecciones.map(function(l) { return '<span class="r1-lec ' + (l.html ? 'ok' : 'no') + '">' + LL + l.leccion + ' · ' + (l.html ? 'HTML ✓' : (l.nueva ? 'NUEVA · falta HTML' : 'falta HTML')) + '</span>'; }).join('') + '</div>' +
         (faltan.length ? '<div style="margin-top:10px;font-size:13px;color:#fecaca;">Faltan las clases R1 de ' + faltan.join(', ') + '. Pídeselas a Claude antes de mandar el paquete.</div>' : '<div style="margin-top:10px;font-size:13px;color:#bbf7d0;">Las 4 clases R1 están en tu carpeta. Cuando tu socio entregue lo que tiene, mándaselas y márcalo como enviado.</div>') +
         '<div style="margin-top:12px;"><button class="r1-mini env" onclick="marcarR1(\'' + esc(s.clave) + '\',1)">📤 Marcar como enviado</button></div></div>';
-    } else sig += '<div class="r1-big"><div class="t">✅ No hay paquetes pendientes</div></div>';
+    } else sig += '<div class="r1-big"><div class="t">✅ No hay paquetes con HTML listo por mandar</div></div>';
+    if (d.crear && d.crear.length) sig += '<div class="r1-box" style="margin-top:14px;"><h4>🛠️ Clases nuevas · hacerlas con Claude</h4>' + d.crear.slice(0, 4).map(function(p) {
+      var LL = p.tipo === 'KIDS' ? 'M' : 'L';
+      var fh = p.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return LL + l.leccion; });
+      return '• ' + esc(p.titulo) + (p.fechaNueva ? ' — la necesita ' + esc(p.grupos.join(', ')) + ' el ' + r1Fecha(p.fechaNueva) : p.fechaR1 ? ' — grupo en R1 ' + esc(p.gruposR1.join(', ')) + ' el ' + r1Fecha(p.fechaR1) : '') + ' <span style="color:#fca5a5">(faltan ' + fh.join(', ') + ')</span>';
+    }).join('<br>') + '</div>';
     var side = '';
     if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + (p.fechaNueva ? '<b>no existe la clase</b>, la necesita ' + esc(p.grupos.join(', ')) + ' el ' + r1Fecha(p.fechaNueva) : r1Fecha(p.fechaR1) + ' (' + esc(p.gruposR1.join(', ')) + ')') + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
     side += '<div class="r1-box"><h4>📤 Con el Director</h4>' + (d.enviados.length ? d.enviados.map(function(p) { return '• ' + esc(p.titulo) + ' — ' + p.imagenes + '/' + p.imagenesTotal + ' imágenes <span style="color:var(--muted)">(enviado ' + esc(p.enviadoEl) + ')</span>'; }).join('<br>') : 'Ninguno por ahora.') + '</div>';
-    var despues = d.cola.filter(function(p) { return p.estado === 'PENDIENTE' && (!s || p.clave !== s.clave); }).slice(0, 3);
+    var despues = (d.listos || d.cola.filter(function(p) { return p.estado === 'PENDIENTE'; })).filter(function(p) { return !s || p.clave !== s.clave; }).slice(0, 3);
     side += '<div class="r1-box"><h4>Después siguen</h4>' + (despues.length ? despues.map(function(p) { return '• ' + esc(p.titulo) + (p.html < 4 ? ' <span style="color:#fca5a5">(HTML ' + p.html + '/4)</span>' : ''); }).join('<br>') : '—') + '</div>';
     if (d.chatClub && d.chatClub.length) side += '<div class="r1-box"><h4>💬 Chat Club (lo prepara Dirección)</h4>' + d.chatClub.map(function(c) { return '• <b>' + esc(c.titulo) + '</b> para el ' + r1Fecha(c.fecha) + ' — todavía no está publicada <span style="color:var(--muted)">(última: ' + ('00' + c.publicada).slice(-3) + ')</span>'; }).join('<br>') + '</div>';
     document.getElementById('r1Sig').innerHTML = '<div class="r1-sig"><div>' + sig + '</div><div class="r1-side">' + side + '</div></div>';
