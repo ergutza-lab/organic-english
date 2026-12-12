@@ -399,7 +399,7 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Cola completa (en orden de prioridad)</span></div>
           <div style="overflow-x:auto"><table class="r1-tabla"><thead><tr><th>#</th><th>Paquete</th><th>Lo necesita</th><th>HTML listos</th><th>Imágenes</th><th>Estado</th><th></th></tr></thead><tbody id="r1Cola"><tr class="info-row"><td colspan="7">Cargando...</td></tr></tbody></table></div>
-          <div class="r1-nota">Prioridad: primero lo que un grupo va a necesitar (fecha más próxima), después el resto del catálogo hasta completar todo en R1. Un paquete se marca <b>COMPLETO</b> solo cuando sus 4 lecciones tienen las 6 imágenes en GitHub.</div>
+          <div class="r1-nota">Prioridad: primero las siguientes lecciones de los grupos que van en R1 (por fecha), después el catálogo de la lección más baja a la más alta. Los grupos a mitad de bloque con clases anteriores pasan a R1 al final. Un paquete se marca <b>COMPLETO</b> solo cuando sus 4 lecciones tienen las 6 imágenes en GitHub.</div>
         </div>
       </div>
 
@@ -1677,15 +1677,16 @@ ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, ni
     if (s) {
       var faltan = s.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return 'L' + l.leccion; });
       sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">MANDA AHORA AL DIRECTOR</div><div class="t">' + esc(s.titulo) + '</div>' +
-        (s.fechaNecesaria ? '<div class="w">Lo necesita ' + esc(s.grupos.join(', ')) + ' desde el ' + r1Fecha(s.fechaNecesaria) + '</div>' : '<div class="w">Siguiente del catálogo (ningún grupo lo necesita todavía)</div>') +
+        (s.fechaR1 ? '<div class="w">Lo necesitan los grupos en R1 ' + esc(s.gruposR1.join(', ')) + ' desde el ' + r1Fecha(s.fechaR1) + '</div>' : '<div class="w">Siguiente del catálogo (para ir adelante de los grupos en R1)</div>') +
         '<div class="r1-lecs">' + s.lecciones.map(function(l) { return '<span class="r1-lec ' + (l.html ? 'ok' : 'no') + '">L' + l.leccion + ' · ' + (l.html ? 'HTML ✓' : 'falta HTML') + '</span>'; }).join('') + '</div>' +
         (faltan.length ? '<div style="margin-top:10px;font-size:13px;color:#fecaca;">Faltan las clases R1 de ' + faltan.join(', ') + '. Pídeselas a Claude antes de mandar el paquete.</div>' : '<div style="margin-top:10px;font-size:13px;color:#bbf7d0;">Las 4 clases R1 están en tu carpeta. Mándaselas y márcalo como enviado.</div>') +
         '<div style="margin-top:12px;"><button class="r1-mini env" onclick="marcarR1(\'' + esc(s.clave) + '\',1)">📤 Marcar como enviado</button></div></div>';
     } else sig += '<div class="r1-big"><div class="t">✅ No hay paquetes pendientes</div></div>';
     var side = '';
-    if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente (3 días o menos)</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + r1Fecha(p.fechaNecesaria) + ' (' + esc(p.grupos.join(', ')) + ')' + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
+    if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente: grupos en R1 (3 días o menos)</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + r1Fecha(p.fechaR1) + ' (' + esc(p.gruposR1.join(', ')) + ')' + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
     side += '<div class="r1-box"><h4>📤 Con el Director</h4>' + (d.enviados.length ? d.enviados.map(function(p) { return '• ' + esc(p.titulo) + ' — ' + p.imagenes + '/' + p.imagenesTotal + ' imágenes <span style="color:var(--muted)">(enviado ' + esc(p.enviadoEl) + ')</span>'; }).join('<br>') : 'Ninguno por ahora.') + '</div>';
     var despues = d.cola.filter(function(p) { return p.estado === 'PENDIENTE' && (!s || p.clave !== s.clave); }).slice(0, 3);
+    side += '<div class="r1-box"><h4>Grupos</h4><span style="color:#86efac">En R1 (' + d.gruposR1.length + '):</span> ' + esc(d.gruposR1.join(', ') || '—') + '<br><span style="color:var(--muted)">A mitad de bloque con clases anteriores (' + d.gruposR0.length + '):</span> ' + esc(d.gruposR0.join(', ') || '—') + '</div>';
     side += '<div class="r1-box"><h4>Después siguen</h4>' + (despues.length ? despues.map(function(p) { return '• ' + esc(p.titulo); }).join('<br>') : '—') + '</div>';
     document.getElementById('r1Sig').innerHTML = '<div class="r1-sig"><div>' + sig + '</div><div class="r1-side">' + side + '</div></div>';
 
@@ -1693,8 +1694,11 @@ ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, ni
     var tb = document.getElementById('r1Cola');
     if (!d.cola.length) { tb.innerHTML = '<tr class="info-row"><td colspan="7">✅ Todas las clases de adultos/teens ya tienen imágenes R1.</td></tr>'; return; }
     tb.innerHTML = d.cola.map(function(p, i) {
-      var dd = r1Dias(p.fechaNecesaria);
-      var nec = p.fechaNecesaria ? '<span class="' + (dd <= 3 ? 'r1-urg' : '') + '">' + r1Fecha(p.fechaNecesaria) + '</span> <span style="color:var(--muted)">· ' + esc(p.grupos.join(', ')) + '</span>' : '<span style="color:var(--muted)">—</span>';
+      var dd = r1Dias(p.fechaR1);
+      var otros = p.grupos.filter(function(g) { return p.gruposR1.indexOf(g) < 0; });
+      var nec = p.fechaR1 ? '<span class="' + (dd <= 3 ? 'r1-urg' : '') + '">' + r1Fecha(p.fechaR1) + '</span> <span style="color:#86efac">· R1: ' + esc(p.gruposR1.join(', ')) + '</span>' : '';
+      if (otros.length) nec += (nec ? '<br>' : '') + '<span style="color:var(--muted);font-size:12px;">a mitad de bloque: ' + esc(otros.join(', ')) + '</span>';
+      if (!nec) nec = '<span style="color:var(--muted)">—</span>';
       var btn = p.estado === 'ENVIADO'
         ? '<button class="r1-mini" onclick="marcarR1(\'' + esc(p.clave) + '\',0)">Quitar enviado</button>'
         : '<button class="r1-mini env" onclick="marcarR1(\'' + esc(p.clave) + '\',1)">Enviado</button>';
