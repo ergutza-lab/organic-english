@@ -79,7 +79,7 @@
     .r1-msg{display:none;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px;}
     .r1-msg.ok{display:block;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#bbf7d0;}
     .r1-msg.err{display:block;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fecaca;}
-    .r1-resumen{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+    .r1-resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
     @media(max-width:900px){.r1-resumen{grid-template-columns:repeat(2,1fr);}}
     .r1-niv{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
     .r1-niv b{font-size:20px;display:block;}
@@ -399,7 +399,7 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Cola completa (en orden de prioridad)</span></div>
           <div style="overflow-x:auto"><table class="r1-tabla"><thead><tr><th>#</th><th>Paquete</th><th>Lo necesita</th><th>HTML listos</th><th>Imágenes</th><th>Estado</th><th></th></tr></thead><tbody id="r1Cola"><tr class="info-row"><td colspan="7">Cargando...</td></tr></tbody></table></div>
-          <div class="r1-nota">Prioridad: primero las siguientes lecciones de los grupos que van en R1 (por fecha), después el catálogo de la lección más baja a la más alta. Los grupos a mitad de bloque con clases anteriores pasan a R1 al final. Un paquete se marca <b>COMPLETO</b> solo cuando sus 4 lecciones tienen las 6 imágenes en GitHub.</div>
+          <div class="r1-nota">Prioridad: primero las clases NUEVAS que un grupo está por necesitar; luego las siguientes lecciones de los grupos que van en R1 (por fecha); después el catálogo de la más baja a la más alta (adultos/teens y kids). Chat Club solo como recordatorio. Un paquete se marca <b>COMPLETO</b> solo cuando sus 4 lecciones tienen las 6 imágenes en GitHub.</div>
         </div>
       </div>
 
@@ -1669,39 +1669,42 @@ ultimoGrupoCreado = { id: id, nombre: nombre, horario: horario, fecha: fecha, ni
       return '<div class="r1-niv"><span>' + esc(n.nivel) + '</span><b>' + n.leccionesConImagenes + ' / ' + n.total + '</b><span>lecciones con imágenes</span><div class="r1-bar"><i style="width:' + pc + '%"></i></div></div>';
     }).join('');
     var pct = Math.round(conL * 100 / totL);
-    h += '<div class="r1-niv tot"><span>Total adultos/teens</span><b>' + pct + '%</b><span>faltan ' + d.leccionesSinImagenes + ' lecciones (~' + d.imagenesAprox + ' imágenes)</span><div class="r1-bar"><i style="width:' + pct + '%"></i></div></div>';
+    h += '<div class="r1-niv tot"><span>Total adultos/teens y kids</span><b>' + pct + '%</b><span>faltan ' + d.leccionesSinImagenes + ' clases (~' + d.imagenesAprox + ' imágenes)</span><div class="r1-bar"><i style="width:' + pct + '%"></i></div></div>';
     document.getElementById('r1Resumen').innerHTML = h;
 
     // Lo que sigue
     var s = d.siguiente, sig = '';
     if (s) {
-      var faltan = s.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return 'L' + l.leccion; });
-      sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">MANDA AHORA AL DIRECTOR</div><div class="t">' + esc(s.titulo) + '</div>' +
-        (s.fechaR1 ? '<div class="w">Lo necesitan los grupos en R1 ' + esc(s.gruposR1.join(', ')) + ' desde el ' + r1Fecha(s.fechaR1) + '</div>' : '<div class="w">Siguiente del catálogo (para ir adelante de los grupos en R1)</div>') +
-        '<div class="r1-lecs">' + s.lecciones.map(function(l) { return '<span class="r1-lec ' + (l.html ? 'ok' : 'no') + '">L' + l.leccion + ' · ' + (l.html ? 'HTML ✓' : 'falta HTML') + '</span>'; }).join('') + '</div>' +
-        (faltan.length ? '<div style="margin-top:10px;font-size:13px;color:#fecaca;">Faltan las clases R1 de ' + faltan.join(', ') + '. Pídeselas a Claude antes de mandar el paquete.</div>' : '<div style="margin-top:10px;font-size:13px;color:#bbf7d0;">Las 4 clases R1 están en tu carpeta. Mándaselas y márcalo como enviado.</div>') +
+      var LL = s.tipo === 'KIDS' ? 'M' : 'L';
+      var faltan = s.lecciones.filter(function(l) { return !l.html; }).map(function(l) { return LL + l.leccion; });
+      sig += '<div class="r1-big"><div style="font-size:12px;color:var(--muted);font-weight:700;">SIGUIENTE PARA EL DIRECTOR · cuando entregue lo que tiene</div><div class="t">' + esc(s.titulo) + '</div>' +
+        (s.fechaNueva ? '<div class="w" style="color:#fca5a5;">Clase nueva: la necesita ' + esc(s.grupos.join(', ')) + ' desde el ' + r1Fecha(s.fechaNueva) + '</div>' : '') +
+        (s.fechaNueva ? '' : s.fechaR1 ? '<div class="w">Lo necesitan los grupos en R1 ' + esc(s.gruposR1.join(', ')) + ' desde el ' + r1Fecha(s.fechaR1) + '</div>' : '<div class="w">Siguiente del catálogo (para ir adelante de los grupos en R1)</div>') +
+        '<div class="r1-lecs">' + s.lecciones.map(function(l) { return '<span class="r1-lec ' + (l.html ? 'ok' : 'no') + '">' + LL + l.leccion + ' · ' + (l.html ? 'HTML ✓' : (l.nueva ? 'NUEVA · falta HTML' : 'falta HTML')) + '</span>'; }).join('') + '</div>' +
+        (faltan.length ? '<div style="margin-top:10px;font-size:13px;color:#fecaca;">Faltan las clases R1 de ' + faltan.join(', ') + '. Pídeselas a Claude antes de mandar el paquete.</div>' : '<div style="margin-top:10px;font-size:13px;color:#bbf7d0;">Las 4 clases R1 están en tu carpeta. Cuando tu socio entregue lo que tiene, mándaselas y márcalo como enviado.</div>') +
         '<div style="margin-top:12px;"><button class="r1-mini env" onclick="marcarR1(\'' + esc(s.clave) + '\',1)">📤 Marcar como enviado</button></div></div>';
     } else sig += '<div class="r1-big"><div class="t">✅ No hay paquetes pendientes</div></div>';
     var side = '';
-    if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente: grupos en R1 (3 días o menos)</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + r1Fecha(p.fechaR1) + ' (' + esc(p.gruposR1.join(', ')) + ')' + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
+    if (d.urgentes.length) side += '<div class="r1-box urg"><h4>🚨 Urgente</h4>' + d.urgentes.slice(0,5).map(function(p) { return '• ' + esc(p.titulo) + ' — ' + (p.fechaNueva ? '<b>no existe la clase</b>, la necesita ' + esc(p.grupos.join(', ')) + ' el ' + r1Fecha(p.fechaNueva) : r1Fecha(p.fechaR1) + ' (' + esc(p.gruposR1.join(', ')) + ')') + (p.estado === 'ENVIADO' ? ' · ya enviado' : ''); }).join('<br>') + '</div>';
     side += '<div class="r1-box"><h4>📤 Con el Director</h4>' + (d.enviados.length ? d.enviados.map(function(p) { return '• ' + esc(p.titulo) + ' — ' + p.imagenes + '/' + p.imagenesTotal + ' imágenes <span style="color:var(--muted)">(enviado ' + esc(p.enviadoEl) + ')</span>'; }).join('<br>') : 'Ninguno por ahora.') + '</div>';
     var despues = d.cola.filter(function(p) { return p.estado === 'PENDIENTE' && (!s || p.clave !== s.clave); }).slice(0, 3);
-    side += '<div class="r1-box"><h4>Después siguen</h4>' + (despues.length ? despues.map(function(p) { return '• ' + esc(p.titulo); }).join('<br>') : '—') + '</div>';
+    side += '<div class="r1-box"><h4>Después siguen</h4>' + (despues.length ? despues.map(function(p) { return '• ' + esc(p.titulo) + (p.html < 4 ? ' <span style="color:#fca5a5">(HTML ' + p.html + '/4)</span>' : ''); }).join('<br>') : '—') + '</div>';
+    if (d.chatClub && d.chatClub.length) side += '<div class="r1-box"><h4>💬 Chat Club (lo prepara Dirección)</h4>' + d.chatClub.map(function(c) { return '• <b>' + esc(c.titulo) + '</b> para el ' + r1Fecha(c.fecha) + ' — todavía no está publicada <span style="color:var(--muted)">(última: ' + ('00' + c.publicada).slice(-3) + ')</span>'; }).join('<br>') + '</div>';
     document.getElementById('r1Sig').innerHTML = '<div class="r1-sig"><div>' + sig + '</div><div class="r1-side">' + side + '</div></div>';
 
     // Cola
     var tb = document.getElementById('r1Cola');
-    if (!d.cola.length) { tb.innerHTML = '<tr class="info-row"><td colspan="7">✅ Todas las clases de adultos/teens ya tienen imágenes R1.</td></tr>'; return; }
+    if (!d.cola.length) { tb.innerHTML = '<tr class="info-row"><td colspan="7">✅ Todas las clases ya tienen imágenes R1.</td></tr>'; return; }
     tb.innerHTML = d.cola.map(function(p, i) {
       var dd = r1Dias(p.fechaR1);
       var otros = p.grupos.filter(function(g) { return p.gruposR1.indexOf(g) < 0; });
-      var nec = p.fechaR1 ? '<span class="' + (dd <= 3 ? 'r1-urg' : '') + '">' + r1Fecha(p.fechaR1) + '</span> <span style="color:#86efac">· R1: ' + esc(p.gruposR1.join(', ')) + '</span>' : '';
+      var nec = p.fechaNueva ? '<span class="r1-urg">' + r1Fecha(p.fechaNueva) + ' · clase nueva</span>' : (p.fechaR1 ? '<span class="' + (dd <= 3 ? 'r1-urg' : '') + '">' + r1Fecha(p.fechaR1) + '</span> <span style="color:#86efac">· R1: ' + esc(p.gruposR1.join(', ')) + '</span>' : '');
       if (otros.length) nec += (nec ? '<br>' : '') + '<span style="color:var(--muted);font-size:12px;">a mitad de bloque: ' + esc(otros.join(', ')) + '</span>';
       if (!nec) nec = '<span style="color:var(--muted)">—</span>';
       var btn = p.estado === 'ENVIADO'
         ? '<button class="r1-mini" onclick="marcarR1(\'' + esc(p.clave) + '\',0)">Quitar enviado</button>'
         : '<button class="r1-mini env" onclick="marcarR1(\'' + esc(p.clave) + '\',1)">Enviado</button>';
-      return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.titulo) + '</b></td><td>' + nec + '</td><td>' + p.html + '/4</td><td>' + p.imagenes + '/' + p.imagenesTotal + '</td><td><span class="r1-st ' + p.estado + '">' + p.estado + '</span>' + (p.enviadoEl ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(p.enviadoEl) + '</div>' : '') + '</td><td>' + btn + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.titulo) + '</b></td><td>' + nec + '</td><td>' + p.html + '/4' + (p.nuevas ? ' <span style="color:#fca5a5;font-size:11px;">(' + p.nuevas + ' nuevas)</span>' : '') + '</td><td>' + p.imagenes + '/' + p.imagenesTotal + '</td><td><span class="r1-st ' + p.estado + '">' + p.estado + '</span>' + (p.enviadoEl ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(p.enviadoEl) + '</div>' : '') + '</td><td>' + btn + '</td></tr>';
     }).join('');
   }
 
