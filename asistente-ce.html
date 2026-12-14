@@ -610,6 +610,7 @@
     <div class="as-op-grid" id="op-cal-comp"></div>
     <div class="as-obs" id="obs-wrap-cal-comp"><span class="as-op-lab" style="color:#f87171;">Observaciones del pago especial (obligatorio)</span>
       <textarea id="obs-cal-comp" maxlength="300" placeholder="Explica el motivo (ej. paga parte de la semana, descuento autorizado por Dirección...)" oninput="asCambio('cal-comp')"></textarea></div>
+    <div id="reinsc-comp" class="reinsc-box" style="display:none;"></div>
     <div class="monto-field">
     <label>Monto que corresponde a ESTE alumno (MXN)</label>
     <input type="number" id="input-monto-validar" placeholder="Ej. 150 o 570" min="1" />
@@ -2948,6 +2949,7 @@ function calRender(containerId){
 
 function abrirModalComp(idAlumno,fechaPago,nombre,monto,grupo,cUrl,fila,esSabatino,idPago){
   pagoActivoId=idAlumno;pagoActivoFecha=fechaPago;pagoActivoFila=fila;
+  reinscPintar('reinsc-comp', idAlumno);
   document.getElementById('input-monto-validar').value=monto>0?monto:'';
     document.getElementById('modal-alumno-info').innerHTML=`
     <div class="row"><span>Alumno</span><span>${nombre} (${idAlumno})</span></div>
@@ -3179,6 +3181,9 @@ async function validarDesdeModal(){
   var errOpComp = asValidar('cal-comp');
   if (errOpComp) { mostrarToast(errOpComp,'error'); return; }
   if (!confirmarSemanaPasada_('cal-comp')) return;
+  var reinscComp = reinscLeer('reinsc-comp');
+  if (reinscComp.error) { mostrarToast(reinscComp.error,'error'); return; }
+  reinscPendiente = reinscComp;
   asComentarioPendiente = asComentario('cal-comp');
   await validarPago(pagoActivoId,pagoActivoFecha,Number(document.getElementById('input-monto-validar').value),cal.inicio,cal.fin);
   cerrarModalComp();
@@ -3212,6 +3217,7 @@ async function rechazarPago(idAlumno,fila,motivo){
   }
 }
 
+var reinscPendiente = {};
 async function validarPago(idAlumno,fechaPago,monto,coberturaInicio,coberturaFin,confirmarDuplicado){
   try{
     let url=`${APPS_SCRIPT}?action=validarPagoAsistente&idAlumno=${encodeURIComponent(idAlumno)}&fechaPago=${encodeURIComponent(fechaPago)}&idAsistente=${encodeURIComponent(asistente.id)}&monto=${encodeURIComponent(monto||0)}`;
@@ -3219,6 +3225,7 @@ async function validarPago(idAlumno,fechaPago,monto,coberturaInicio,coberturaFin
     if(coberturaInicio) url += `&coberturaInicio=${encodeURIComponent(coberturaInicio.toISOString())}`;
     if(coberturaFin)    url += `&coberturaFin=${encodeURIComponent(coberturaFin.toISOString())}`;
     if(asComentarioPendiente) url += `&comentario=${encodeURIComponent(asComentarioPendiente)}`;
+    if(reinscPendiente && reinscPendiente.modo) url += `&reinsc=${encodeURIComponent(reinscPendiente.modo)}&reinscMotivo=${encodeURIComponent(reinscPendiente.motivo||'')}`;
     const resp=await fetch(url);
     const data=await resp.json();
     if(data.status==='ok'){
@@ -3890,6 +3897,7 @@ function abrirModalValidarCE(idAlumno, nombreParam, esSabatinoParam, grupoParam)
     }
   }
   validarCEAlumnoId = idAlumno;
+  reinscPintar('reinsc-ce', idAlumno);
   document.getElementById('validar-ce-alumno-info').innerHTML =
     '<strong style="color:#f1f5f9;">'+nombre+'</strong> <span style="color:#64748b;">'+idAlumno+'</span>';
   document.getElementById('validar-ce-monto').value = '';
@@ -3942,11 +3950,13 @@ async function ejecutarValidarCE() {
   var errOpCE = asValidar('cal-ce');
   if (errOpCE){status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='⛔ '+errOpCE;return;}
   if (!confirmarSemanaPasada_('cal-ce')){status.style.display='block';status.style.background='rgba(251,191,36,0.15)';status.style.color='#fbbf24';status.textContent='Corrige la semana que cubre este pago y vuelve a validar.';return;}
+  var reinscCE = reinscLeer('reinsc-ce');
+  if (reinscCE.error){status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='⛔ '+reinscCE.error;return;}
   monto = document.getElementById('validar-ce-monto').value.trim();
   btn.textContent='Subiendo...';btn.disabled=true;status.style.display='none';
   try {
     var base64=await new Promise(function(res,rej){var r=new FileReader();r.onload=function(e){res(e.target.result.split(',')[1]);};r.onerror=rej;r.readAsDataURL(file);});
-    var cuerpo={action:'validarPagoDesdeAsistente',idAlumno:idAlumno,idAsistente:asistente?asistente.id:'',monto:Number(monto),comentario:[asComentario('cal-ce'),document.getElementById('validar-ce-comentario').value.trim()].filter(Boolean).join(' · '),coberturaInicio:cal.inicio.toISOString(),coberturaFin:cal.fin.toISOString(),base64:base64,mimeType:file.type,nombreArchivo:file.name};
+    var cuerpo={action:'validarPagoDesdeAsistente',reinsc:reinscCE.modo||'',reinscMotivo:reinscCE.motivo||'',idAlumno:idAlumno,idAsistente:asistente?asistente.id:'',monto:Number(monto),comentario:[asComentario('cal-ce'),document.getElementById('validar-ce-comentario').value.trim()].filter(Boolean).join(' · '),coberturaInicio:cal.inicio.toISOString(),coberturaFin:cal.fin.toISOString(),base64:base64,mimeType:file.type,nombreArchivo:file.name};
     var resp=await fetch(APPS_SCRIPT,{method:'POST',redirect:'follow',body:JSON.stringify(cuerpo)});
     var data=await resp.json();
     // Pago adicional del mismo dia: la asistente decide (antes era un candado).
@@ -3978,7 +3988,7 @@ async function ejecutarValidarCE() {
       btnCancelar.style.border='none';
       btnCancelar.onclick=function(){ notificarValidarCE(idAlumno, !!data.reactivado, cal.inicio, cal.fin); };
     }
-    else{throw new Error(data.error||'Error');}
+    else{ if(data.necesitaReinsc) reinscPintar('reinsc-ce', idAlumno, true); throw new Error(data.error||'Error');}
   }catch(e){btn.textContent='✓ Validar pago';btn.disabled=false;status.style.display='block';status.style.background='rgba(239,68,68,0.15)';status.style.color='#f87171';status.textContent='❌ '+e.message;}
 }
 // Sabado siguiente a una fecha (usado para la fecha limite del proximo pago).
@@ -4385,6 +4395,7 @@ function contactarAlumnoInasistencia(idAlumno, nombre, whatsapp, racha) {
       <span class="cal-cobertura-label" id="validar-ce-cobertura-label">¿Qué semana(s) cubre este pago?</span>
       <div id="cal-ce"></div>
     </div>
+    <div id="reinsc-ce" class="reinsc-box" style="display:none;"></div>
     <!-- Comentario -->
     <div style="margin-bottom:20px;">
       <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:8px;">Comentario (opcional)</label>
@@ -4818,6 +4829,46 @@ function tramCancelar(folio){
   if(!motivo) return;
   fetch(APPS_SCRIPT+'?action=cancelarPagoEspecial&folio='+encodeURIComponent(folio)+'&motivo='+encodeURIComponent(motivo)+'&idAsistente='+encodeURIComponent(asistente?asistente.id:''))
     .then(function(r){return r.json();}).then(function(d){ mostrarToast(d.success?'Trámite cancelado':(d.error||'Error'), d.success?'success':'error'); tramCargarHistorial(); });
+}
+</script>
+<style>
+.reinsc-box{background:rgba(251,191,36,0.10);border:2px solid rgba(251,191,36,0.55);border-radius:12px;padding:12px 14px;margin:0 0 16px;color:#fde68a;font-size:13px}
+.reinsc-box b.t{display:block;font-size:14px;color:#fbbf24;margin-bottom:8px}
+.reinsc-box label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer;color:#e2e8f0;text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
+.reinsc-box input[type=radio]{margin-top:2px;accent-color:#f59e0b}
+.reinsc-box textarea{width:100%;box-sizing:border-box;margin-top:6px;background:rgba(15,23,42,0.85);color:#f1f5f9;border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;font-size:13px;resize:none}
+</style>
+<script>
+// ══ REINSCRIPCIÓN $100 (14-dic-2026) ══════════════════════════════════════
+// Si el alumno viene de BAJA, la asistente indica cómo se cubre la
+// reinscripción: incluida en el comprobante, pagada aparte (Trámites) o
+// condonada (con motivo). El backend también lo revisa.
+// Solo si lleva 7 dias o mas en Baja (los que pagan tarde 1-6 dias no pagan reinscripcion).
+function _esBajaCE_(id){ return ((datosPanel && datosPanel.alumnos_baja) || []).some(function(a){ return a.id === id && (a.dias_baja === null || a.dias_baja === undefined || a.dias_baja >= 7); }); }
+function reinscPintar(cid, idAlumno, forzar){
+  var el = document.getElementById(cid); if (!el) return;
+  if (!forzar && !_esBajaCE_(idAlumno)) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<b class="t">⚠️ Lleva 7 días o más en BAJA · Reinscripción $100 (reglamento)</b>' +
+    '<label><input type="radio" name="'+cid+'-modo" value="incluida" onchange="reinscCambio(\''+cid+'\')"><span><b>Incluida en este comprobante</b> (semana + $100). Escribe el monto TOTAL; el sistema separa los $100.</span></label>' +
+    '<label><input type="radio" name="'+cid+'-modo" value="aparte" onchange="reinscCambio(\''+cid+'\')"><span><b>La pagó aparte</b> (regístrala en Trámites con su comprobante).</span></label>' +
+    '<label><input type="radio" name="'+cid+'-modo" value="referido" onchange="reinscCambio(\''+cid+'\')"><span><b>Regresa por referido</b> (lo recomendó un alumno): sin cargo.</span></label>' +
+    '<label><input type="radio" name="'+cid+'-modo" value="condonada" onchange="reinscCambio(\''+cid+'\')"><span><b>Condonar</b> (caso especial, no se cobra). Motivo obligatorio.</span></label>' +
+    '<textarea id="'+cid+'-motivo" rows="2" maxlength="300" placeholder="Motivo de la condonación (queda registrado)" style="display:none;"></textarea>';
+}
+function reinscCambio(cid){
+  var m = document.querySelector('input[name="'+cid+'-modo"]:checked');
+  var t = document.getElementById(cid+'-motivo'); if (t) t.style.display = (m && m.value === 'condonada') ? 'block' : 'none';
+}
+function reinscLeer(cid){
+  var el = document.getElementById(cid);
+  if (!el || el.style.display === 'none') return {};
+  var m = document.querySelector('input[name="'+cid+'-modo"]:checked');
+  if (!m) return { error: 'Este alumno lleva 7 días o más en BAJA: elige cómo se cubre la reinscripción de $100.' };
+  var motivo = (document.getElementById(cid+'-motivo') || {}).value || '';
+  motivo = motivo.trim();
+  if (m.value === 'condonada' && motivo.length < 5) return { error: 'Escribe el motivo de la condonación.' };
+  return { modo: m.value, motivo: motivo };
 }
 </script>
 </body>
