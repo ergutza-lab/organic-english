@@ -2582,8 +2582,13 @@ function limpiarLinkZoom(t){
     else lun0.setDate(lun0.getDate() - ((wIni + 6) % 7));
     if (hoy < lun0) return 1;
     var dias = Math.round((hoy - lun0) / 86400000), semanas = Math.floor(dias / 7);
+    // Sábados sin clase (dic-2026): no avanzan lección
+    var SIN_CLASE_SAB = ['2026-12-26', '2027-01-02'];
+    var isoHoy = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+    var lunHoy = new Date(hoy); lunHoy.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    var sinPasados = SIN_CLASE_SAB.filter(function (x) { var dx = new Date(x + 'T12:00:00'); return dx >= lun0 && dx < lunHoy; }).length;
     var l = (g.tipoHorario === 'sabado')
-      ? semanas * 4 + (hoy.getDay() === 6 ? 4 : 1)
+      ? (semanas - sinPasados) * 4 + ((hoy.getDay() === 6 && SIN_CLASE_SAB.indexOf(isoHoy) === -1) ? 4 : 1)
       : semanas * 4 + Math.min((hoy.getDay() + 6) % 7, 3) + 1;
     return ((l - 1) % 32) + 1;
   }
@@ -20302,7 +20307,8 @@ var MISIONES_KIDS_A12_LISTA = [
     var g = (alumnoData && alumnoData.grupo) || {};
     var tipo = String(g.tipoHorario || '').toLowerCase();
     var esSab = (tipo === 'sabado' || tipo === 'sábado') || /-SAT$/i.test(String(g.nombre || '').trim());
-    function esDiaClase(d) { var w = d.getDay(); return esSab ? (w === 6) : (w >= 1 && w <= 4); }
+    var SIN_CLASE_SAB_V = ['2026-12-26', '2027-01-02'];
+    function esDiaClase(d) { var w = d.getDay(); var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return esSab ? (w === 6 && SIN_CLASE_SAB_V.indexOf(iso) === -1) : (w >= 1 && w <= 4); }
 
     var hoy = new Date(); hoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
     var MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
