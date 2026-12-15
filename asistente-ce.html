@@ -2476,7 +2476,18 @@ function calJuevesDe(lunes){var j=new Date(lunes);j.setDate(j.getDate()+3);retur
 var PRECIO_SABADO = 100;
 var CAL_MONTO_INPUT = {'cal-comp':'input-monto-validar','cal-ce':'validar-ce-monto'};
 function _calEsSab_(st){ return !!st && (st.sabatino === true || st.tipoHorario === 'sabado'); }
-function _calSabados_(st){ return Math.round((st.fin - st.inicio) / (7*24*60*60*1000)) + 1; }
+// Sábados SIN clase para sabatinos (dic-2026) — mismos que SABADOS_SIN_CLASE en Academico.gs
+var SABADOS_SIN_CLASE_JS = ['2026-12-26', '2027-01-02'];
+function _calIso_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _calSinClase_(d){ return SABADOS_SIN_CLASE_JS.indexOf(_calIso_(d)) !== -1; }
+var FESTIVOS_CAL_JS = ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'];
+function _calFestivo_(d){ return FESTIVOS_CAL_JS.indexOf(_calIso_(d)) !== -1; }
+// Cuenta solo los sábados CON clase del rango
+function _calSabados_(st){
+  var n = 0, d = new Date(st.inicio);
+  while (d <= st.fin) { if (!_calSinClase_(d)) n++; d.setDate(d.getDate() + 7); }
+  return n;
+}
 function _calMontoDe_(containerId){
   var id = CAL_MONTO_INPUT[containerId]; var el = id ? document.getElementById(id) : null;
   return el ? (Number(el.value) || 0) : 0;
@@ -2500,6 +2511,7 @@ function _calResumenSab_(containerId, st){
   }
   var sab = _calSabados_(st);
   var acceso = new Date(st.fin); acceso.setDate(acceso.getDate() + 7);
+  while (_calSinClase_(acceso)) acceso.setDate(acceso.getDate() + 7);   // salta sábados sin clase
   var txt = 'Cubre el ' + calFormatoCorto(st.inicio) + (st.fin.getTime() !== st.inicio.getTime() ? ' al ' + calFormatoCorto(st.fin) : '') +
             ' (' + sab + ' sábado' + (sab !== 1 ? 's' : '') + ')' +
             '<br><span style="color:#4ade80;font-weight:600;">✅ Acceso hasta el sáb ' + calFormatoCorto(acceso) + ', 3:00 PM (incluye la gracia)</span>';
@@ -2926,11 +2938,13 @@ function calRender(containerId){
     d.setDate(inicioGrid.getDate()+i);
     var esOtroMes = d.getMonth() !== mes.getMonth();
     var diaSemana = d.getDay();
-    var esClaseDia = st.sabatino ? (diaSemana===6) : (diaSemana>=1 && diaSemana<=4); // sabado, o lunes a jueves
+    var sinClaseSab = st.sabatino && diaSemana===6 && _calSinClase_(d);
+    var esClaseDia = st.sabatino ? (diaSemana===6 && !sinClaseSab) : (diaSemana>=1 && diaSemana<=4); // sabado, o lunes a jueves
     var enRango = esClaseDia && st.inicio && st.fin && d >= st.inicio && d <= st.fin;
     var cls = 'cal-day'+(esOtroMes?' cal-otro-mes':'')+(esClaseDia?' cal-clase':' cal-no-clase')+(enRango?' cal-selected':'');
     var clickAttr = esClaseDia ? ' onclick="calClickDia(\''+containerId+'\','+d.getTime()+')"' : '';
-    html += '<div class="'+cls+'"'+clickAttr+'>'+d.getDate()+'</div>';
+    var festCal = !st.sabatino && !sinClaseSab && _calFestivo_(d);
+    html += '<div class="'+cls+'"'+clickAttr+(sinClaseSab?' title="Sin clase" style="text-decoration:line-through;opacity:.55;"':(festCal?' title="Festivo" style="box-shadow:inset 0 0 0 2px #f59e0b;"':''))+'>'+d.getDate()+(sinClaseSab?'<div style="font-size:8px;line-height:1;">sin clase</div>':(festCal?'<div style="font-size:8px;line-height:1;color:#f59e0b;">festivo</div>':''))+'</div>';
   }
   html += '</div>';
 
