@@ -212,6 +212,14 @@
   .btn-rh-primario:disabled { opacity:0.5; cursor:not-allowed; }
   .btn-rh-cancelar { flex:1; background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:100px; padding:13px; font-size:14px; cursor:pointer; }
   .btn-rh-promover { background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; margin-right:6px; }
+  .btn-rh-banco { background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; margin-right:6px; }
+  .btn-rh-banco.sin { background:rgba(245,158,11,0.12); color:#fbbf24; border-color:rgba(245,158,11,0.4); }
+  .banco-dato { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .banco-dato .bd-l { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+  .banco-dato .bd-v { font-size:17px; font-weight:700; font-family:'JetBrains Mono',monospace; word-break:break-all; }
+  .banco-dato .bd-txt { flex:1; min-width:0; }
+  .btn-copiar { background:var(--orange); color:#fff; border:none; border-radius:100px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0; }
+  .btn-copiar.ok { background:#10b981; }
   .btn-rh-baja { background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; }
   .btn-rh-reactivar { background:rgba(34,197,94,0.12); color:#4ade80; border:1px solid rgba(34,197,94,0.35); border-radius:8px; padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; }
 
@@ -467,6 +475,27 @@
 </div>
 
 <!-- ═══ Modal: Dar de baja maestro activo ═══ -->
+<div id="modalBancoRH" class="modal-rh-overlay" onclick="if(event.target===this)cerrarModalBancoRH()">
+  <div class="modal-rh-box">
+    <div class="modal-rh-titulo" style="color:#34d399;">💳 Datos bancarios</div>
+    <div class="modal-rh-sub"><strong id="bancoNombreRH" style="color:#fff;"></strong> · <span id="bancoIdRH" style="font-family:'JetBrains Mono',monospace;"></span></div>
+    <div id="bancoVerRH">
+      <div class="banco-dato"><div class="bd-txt"><div class="bd-l">Banco</div><div class="bd-v" id="bancoBancoRH">—</div></div></div>
+      <div class="banco-dato"><div class="bd-txt"><div class="bd-l">Cuenta / CLABE</div><div class="bd-v" id="bancoCuentaRH">—</div></div><button class="btn-copiar" id="btnCopiarCuentaRH" onclick="copiarBancoRH('cuenta',this)">📋 Copiar</button></div>
+      <button class="btn-copiar" style="width:100%;padding:11px;margin-bottom:6px;" id="btnCopiarTodoRH" onclick="copiarBancoRH('todo',this)">📋 Copiar todo (nombre, banco y cuenta)</button>
+    </div>
+    <div id="bancoEditRH" style="display:none;">
+      <div class="modal-rh-field"><label>Banco *</label><input type="text" id="bancoInBancoRH" placeholder="Ej. BBVA, Banorte, Santander"></div>
+      <div class="modal-rh-field"><label>Cuenta, tarjeta o CLABE *</label><input type="text" id="bancoInCuentaRH" inputmode="numeric" placeholder="Solo números (CLABE de 18 dígitos)"></div>
+    </div>
+    <div id="bancoStatusRH" style="font-size:12px;text-align:center;min-height:18px;margin:6px 0;"></div>
+    <div class="modal-rh-acciones">
+      <button class="btn-rh-cancelar" id="btnCerrarBancoRH" onclick="cerrarModalBancoRH()">Cerrar</button>
+      <button class="btn-rh-primario" style="background:linear-gradient(135deg,#10b981,#059669);" id="btnEditarBancoRH" onclick="editarBancoRH()">✏️ Editar</button>
+    </div>
+  </div>
+</div>
+
 <div id="modalBajaRH" class="modal-rh-overlay" onclick="if(event.target===this)cerrarModalBajaRH()">
   <div class="modal-rh-box">
     <div class="modal-rh-titulo" style="color:#f87171;">📛 Dar de baja</div>
@@ -969,6 +998,7 @@ function renderMaestrosActivos(){
         + '<div class="cand-sub">📱 '+esc(m.whatsapp||'—')+(m.email?' · ✉️ '+esc(m.email):'')+' · 💵 $'+(m.costoClase||'—')+'/clase</div>'
       + '</div>'
       + '<div style="flex-shrink:0;">'
+        + '<button class="btn-rh-banco' + (m.tieneBanco ? '' : ' sin') + '" onclick="abrirModalBancoRH(\'' + m.id + '\')">' + (m.tieneBanco ? '💳 Datos bancarios' : '⚠️ Sin datos bancarios') + '</button>'
         + '<button class="btn-rh-baja" onclick="abrirModalBajaRH(\'' + m.id + '\',\'' + esc(m.nombre).replace(/'/g,"\\'") + '\')">📛 Dar de baja</button>'
       + '</div>'
     + '</div>';
@@ -1095,6 +1125,90 @@ function confirmarPromoverRH(){
 //  RH — Dar de baja maestro activo
 // ═══════════════════════════════════════════════════════════════════════
 var _bajaMaestroActual = null;
+
+// ═══════════════════════════════════════════════════════════════════════
+//  RH — Datos bancarios de maestros activos (dic-2026)
+//  Se piden al abrir el modal (no viajan en la lista) y cada consulta queda
+//  registrada en la auditoría.
+// ═══════════════════════════════════════════════════════════════════════
+var _bancoActual = null;
+function _bancoStatus(msg, color){ var el = document.getElementById('bancoStatusRH'); el.style.color = color || '#94a3b8'; el.textContent = msg || ''; }
+function _bancoModo(editar){
+  document.getElementById('bancoVerRH').style.display = editar ? 'none' : '';
+  document.getElementById('bancoEditRH').style.display = editar ? '' : 'none';
+  var b = document.getElementById('btnEditarBancoRH');
+  b.textContent = editar ? '💾 Guardar' : '✏️ Editar';
+  b.onclick = editar ? guardarBancoRH : editarBancoRH;
+  document.getElementById('btnCerrarBancoRH').textContent = editar ? 'Cancelar' : 'Cerrar';
+  document.getElementById('btnCerrarBancoRH').onclick = editar && _bancoActual && _bancoActual.cuenta ? function(){ _bancoModo(false); _bancoStatus(''); } : cerrarModalBancoRH;
+}
+function _bancoPintar(){
+  var d = _bancoActual || {};
+  document.getElementById('bancoBancoRH').textContent = d.banco || '—';
+  document.getElementById('bancoCuentaRH').textContent = d.cuenta || '—';
+  document.getElementById('btnCopiarCuentaRH').style.display = d.cuenta ? '' : 'none';
+  document.getElementById('btnCopiarTodoRH').style.display = d.cuenta ? '' : 'none';
+}
+function abrirModalBancoRH(idMaestro){
+  var m = maestrosActivosData.filter(function(x){ return x.id === idMaestro; })[0] || { id: idMaestro, nombre: '' };
+  _bancoActual = { id: m.id, nombre: m.nombre, banco: '', cuenta: '' };
+  document.getElementById('bancoNombreRH').textContent = m.nombre || '';
+  document.getElementById('bancoIdRH').textContent = m.id;
+  _bancoPintar(); _bancoModo(false);
+  document.getElementById('btnEditarBancoRH').disabled = true;
+  _bancoStatus('Cargando...');
+  document.getElementById('modalBancoRH').classList.add('visible');
+  fetch(APPS_SCRIPT + '?' + new URLSearchParams({ action: 'getDatosBancariosMaestroRH', idMaestro: idMaestro, idActor: miId || '' }).toString())
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      document.getElementById('btnEditarBancoRH').disabled = false;
+      if (!data.success) { _bancoStatus('❌ ' + (data.error || 'No se pudieron cargar los datos.'), '#f87171'); return; }
+      _bancoActual.banco = data.banco || ''; _bancoActual.cuenta = data.cuenta || '';
+      _bancoPintar();
+      if (!_bancoActual.cuenta) { _bancoStatus('Este maestro aún no tiene datos bancarios. Captúralos aquí.', '#fbbf24'); editarBancoRH(); }
+      else _bancoStatus('');
+    })
+    .catch(function(){ document.getElementById('btnEditarBancoRH').disabled = false; _bancoStatus('❌ Error de conexión.', '#f87171'); });
+}
+function cerrarModalBancoRH(){
+  document.getElementById('modalBancoRH').classList.remove('visible');
+  _bancoActual = null;
+}
+function editarBancoRH(){
+  document.getElementById('bancoInBancoRH').value = (_bancoActual && _bancoActual.banco) || '';
+  document.getElementById('bancoInCuentaRH').value = (_bancoActual && _bancoActual.cuenta) || '';
+  _bancoModo(true);
+  if (_bancoActual && _bancoActual.cuenta) _bancoStatus('');
+}
+function guardarBancoRH(){
+  if (!_bancoActual) return;
+  var banco = document.getElementById('bancoInBancoRH').value.trim();
+  var cuenta = document.getElementById('bancoInCuentaRH').value.replace(/[\s-]/g, '');
+  if (!banco || !cuenta) { _bancoStatus('Escribe el banco y la cuenta o CLABE.', '#f87171'); return; }
+  if (!/^\d{10,18}$/.test(cuenta)) { _bancoStatus('Solo números: cuenta (10 a 11), tarjeta (16) o CLABE (18).', '#f87171'); return; }
+  var btn = document.getElementById('btnEditarBancoRH');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  fetch(APPS_SCRIPT + '?' + new URLSearchParams({ action: 'guardarDatosBancariosMaestroRH', idMaestro: _bancoActual.id, banco: banco, cuenta: cuenta, idActor: miId || '' }).toString(), { redirect: 'follow' })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      btn.disabled = false;
+      if (!data.success) { btn.textContent = '💾 Guardar'; _bancoStatus('❌ ' + (data.error || 'No se pudo guardar.'), '#f87171'); return; }
+      _bancoActual.banco = data.banco; _bancoActual.cuenta = data.cuenta;
+      maestrosActivosData.forEach(function(x){ if (x.id === _bancoActual.id) x.tieneBanco = true; });
+      renderMaestrosActivos();
+      _bancoPintar(); _bancoModo(false);
+      _bancoStatus('✅ Datos guardados.', '#4ade80');
+    })
+    .catch(function(){ btn.disabled = false; btn.textContent = '💾 Guardar'; _bancoStatus('❌ Error de conexión.', '#f87171'); });
+}
+function copiarBancoRH(que, btn){
+  if (!_bancoActual) return;
+  var t = que === 'cuenta' ? _bancoActual.cuenta : (_bancoActual.nombre + ' · ' + _bancoActual.banco + ' · ' + _bancoActual.cuenta);
+  var listo = function(){ var o = btn.textContent; btn.textContent = '✅ Copiado'; btn.classList.add('ok'); setTimeout(function(){ btn.textContent = o; btn.classList.remove('ok'); }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, function(){ _copiarViejo(t); listo(); });
+  else { _copiarViejo(t); listo(); }
+}
+function _copiarViejo(t){ var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e) {} document.body.removeChild(ta); }
 
 function abrirModalBajaRH(idMaestro, nombreMaestro){
   _bajaMaestroActual = { id: idMaestro, nombre: nombreMaestro };
