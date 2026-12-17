@@ -1255,7 +1255,7 @@ function abrirModalGrupo(idx){
             const saldoN=Number(a.saldo)||0;
             const saldoChip=saldoN>0?`<span title="Saldo a favor acumulado" style="font-size:10.5px;font-weight:800;color:#16a34a;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.45);border-radius:100px;padding:2px 8px;margin-left:6px;white-space:nowrap;">💚 $${saldoN} a favor</span>`
               :saldoN<0?`<span title="Pendiente de pagos anteriores" style="font-size:10.5px;font-weight:800;color:#d97706;background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.5);border-radius:100px;padding:2px 8px;margin-left:6px;white-space:nowrap;">⏳ debe $${-saldoN}</span>`:'';
-            return `<div class="alumno-row"><div class="status-pip ${pip}"></div><span class="alumno-id-chip">${a.id}</span><span class="alumno-nombre-row" style="cursor:pointer;" onclick="toggleInfoAlumno(this, event)" data-id="${a.id}" data-correo="${a.correo||a.email||''}" data-fecha="${a.ultimo_pago_fecha||''}" data-monto="${a.ultimo_pago_monto||''}" data-url="${a.comprobante_url||''}" data-comentario="${String(a.comentario||'').replace(/"/g,'&quot;')}" data-vencimiento="${a.fecha_vencimiento||''}" data-id-pago="${a.ultimo_pago_id_pago||''}">${a.nombre}</span>${tipoChip}${saldoChip}${nuevoBadge}<span class="alumno-pago-label ${lclass}">${lbl}</span>${waBtn}${validarBtn}${colocacionBtn}${darBajaBtn}</div>`;
+            return `<div class="alumno-row"><div class="status-pip ${pip}"></div><span class="alumno-id-chip">${a.id}</span><span class="alumno-nombre-row" style="cursor:pointer;" onclick="toggleInfoAlumno(this, event)" data-id="${a.id}" data-correo="${a.correo||a.email||''}" data-whatsapp="${String(a.whatsapp||'').replace(/"/g,'')}" data-fecha="${a.ultimo_pago_fecha||''}" data-monto="${a.ultimo_pago_monto||''}" data-url="${a.comprobante_url||''}" data-comentario="${String(a.comentario||'').replace(/"/g,'&quot;')}" data-vencimiento="${a.fecha_vencimiento||''}" data-id-pago="${a.ultimo_pago_id_pago||''}">${a.nombre}</span>${tipoChip}${saldoChip}${nuevoBadge}<span class="alumno-pago-label ${lclass}">${lbl}</span>${waBtn}${validarBtn}${colocacionBtn}${darBajaBtn}</div>`;
      }catch(err){
       console.error('Error al pintar alumno',a,err);
       return `<div class="alumno-row"><span class="alumno-id-chip">${(a&&a.id)||'?'}</span><span class="alumno-nombre-row">${(a&&a.nombre)||'(datos incompletos)'}</span></div>`;
@@ -3810,6 +3810,65 @@ function construirHistorialPagosHtml_(idAlumno) {
     + '</div>';
 }
 
+// dic-2026: número de contacto del alumno en el detalle de "Mis grupos", con opción de editarlo
+function _telAlumnoVistaHtml_(idAlumno, whatsapp){
+  return '📞 Contacto: <strong id="tel-num-'+idAlumno+'">'+(whatsapp || 'Sin número')+'</strong>'
+    + ' · <a href="#" onclick="event.preventDefault();editarTelAlumno(\''+idAlumno+'\')">Editar</a>';
+}
+
+function editarTelAlumno(idAlumno){
+  var fila = document.getElementById('tel-row-'+idAlumno);
+  if (!fila) return;
+  var actual = (document.getElementById('tel-num-'+idAlumno) || {}).textContent || '';
+  if (actual === 'Sin número') actual = '';
+  fila.innerHTML = '📞 <input type="tel" id="tel-input-'+idAlumno+'" value="'+actual.replace(/"/g,'')+'" placeholder="10 dígitos" '
+    + 'style="width:130px;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:inherit;font-size:12px;">'
+    + ' <a href="#" onclick="event.preventDefault();guardarTelAlumno(\''+idAlumno+'\')">Guardar</a>'
+    + ' · <a href="#" style="color:#94a3b8;" onclick="event.preventDefault();cancelarTelAlumno(\''+idAlumno+'\',\''+actual.replace(/'/g,'')+'\')">Cancelar</a>'
+    + ' <span id="tel-msg-'+idAlumno+'" style="font-size:11px;"></span>';
+  var inp = document.getElementById('tel-input-'+idAlumno);
+  if (inp) { inp.focus(); inp.onkeydown = function(ev){ if (ev.key === 'Enter') guardarTelAlumno(idAlumno); if (ev.key === 'Escape') cancelarTelAlumno(idAlumno, actual); }; }
+}
+
+function cancelarTelAlumno(idAlumno, numero){
+  var fila = document.getElementById('tel-row-'+idAlumno);
+  if (fila) fila.innerHTML = _telAlumnoVistaHtml_(idAlumno, numero);
+}
+
+function guardarTelAlumno(idAlumno){
+  var inp = document.getElementById('tel-input-'+idAlumno);
+  var msg = document.getElementById('tel-msg-'+idAlumno);
+  if (!inp) return;
+  var numero = inp.value.replace(/\D/g, '');
+  if (numero.length < 10 || numero.length > 15) {
+    msg.style.color = '#ef4444'; msg.textContent = 'Escribe un número válido (10 dígitos).'; return;
+  }
+  msg.style.color = '#94a3b8'; msg.textContent = 'Guardando...';
+  inp.disabled = true;
+  fetch(APPS_SCRIPT + '?action=actualizarWhatsappAlumnoCE&idAlumno=' + encodeURIComponent(idAlumno)
+      + '&whatsapp=' + encodeURIComponent(numero)
+      + '&idAsistente=' + encodeURIComponent((typeof asistente !== 'undefined' && asistente) ? asistente.id : ''))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d || !d.ok) throw new Error((d && d.error) || 'No se pudo guardar.');
+      // Actualiza el dato en pantalla: detalle, nombre del alumno y botón de WhatsApp de su renglón
+      cancelarTelAlumno(idAlumno, numero);
+      document.querySelectorAll('.alumno-nombre-row[data-id="'+idAlumno+'"]').forEach(function(sp){
+        sp.dataset.whatsapp = numero;
+        var row = sp.closest('.alumno-row');
+        var wa = row ? row.querySelector('a.btn-wa-mini[href*="wa.me/"]') : null;
+        if (wa) wa.href = wa.href.replace(/wa\.me\/\d*/, 'wa.me/' + cleanWA(numero));
+      });
+      var m2 = document.getElementById('tel-msg-'+idAlumno);
+      var fila = document.getElementById('tel-row-'+idAlumno);
+      if (fila) fila.insertAdjacentHTML('beforeend', ' <span style="font-size:11px;color:#22c55e;">✅ Guardado</span>');
+    })
+    .catch(function(err){
+      inp.disabled = false;
+      msg.style.color = '#ef4444'; msg.textContent = 'Error: ' + err.message;
+    });
+}
+
 function toggleInfoAlumno(el, e) {
   e.stopPropagation();
   var row = el.closest('.alumno-row');
@@ -3831,12 +3890,14 @@ function toggleInfoAlumno(el, e) {
   var correoHtml = correo ? '<div class="det-row">✉️ '+correo+'</div>' : '';
   var urlHtml    = url ? '<div class="det-row">🔗 <a href="'+url+'" target="_blank">Ver comprobante</a></div>' : '';
   var comentHtml = coment ? '<div class="det-row">💬 '+coment+'</div>' : '';
+  var whatsapp   = el.dataset.whatsapp || '';
+  var telHtml    = '<div class="det-row" id="tel-row-'+idAlumno+'">'+_telAlumnoVistaHtml_(idAlumno, whatsapp)+'</div>';
   var vencHtml   = vencimiento ? '<div class="det-row">⏳ Vigencia hasta: <strong>'+vencimiento+'</strong></div>' : '<div class="det-row" style="color:#ef4444;">⚠️ Sin vigencia registrada</div>';
   var idPagoHtml = idPago ? '<div class="det-row">🆔 ID pago: <strong style="font-family:\'JetBrains Mono\',monospace;color:#818cf8;">'+idPago+'</strong></div>' : '';
   var histHtml   = construirHistorialPagosHtml_(idAlumno);
   var div = document.createElement('div');
   div.className = 'alumno-detalle open';
-  div.innerHTML = correoHtml+'<div class="det-row">📅 Último pago: <strong>'+fecha+montoStr+'</strong></div>'+idPagoHtml+vencHtml+urlHtml+comentHtml+histHtml;
+  div.innerHTML = correoHtml+telHtml+'<div class="det-row">📅 Último pago: <strong>'+fecha+montoStr+'</strong></div>'+idPagoHtml+vencHtml+urlHtml+comentHtml+histHtml;
   row.parentNode.insertBefore(div, row.nextSibling);
 }
 
