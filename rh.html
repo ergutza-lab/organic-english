@@ -639,30 +639,49 @@ function onArchivoSeleccionado(input, tipo){
 }
 
 function subirArchivoADrive(file, nombreFinal){
+  // dic-2026: Drive solo acepta archivos chicos (5 MB) con la subida "multipart".
+  // Los videos casi siempre pesan más, por eso a partir de 5 MB se usa la subida
+  // "reanudable", que acepta archivos grandes. Si algo falla, se muestra el error.
+  var LIMITE_MULTIPART = 5 * 1024 * 1024;
   return fetch(APPS_SCRIPT + '?action=getUploadToken')
     .then(function(r){ return r.json(); })
     .then(function(res){
       if(!res.token) throw new Error('No se obtuvo token de subida (revisa que getUploadToken siga funcionando).');
-      var metadata = JSON.stringify({ name: nombreFinal, parents: [CARPETA_DRIVE_RH] });
-      var form = new FormData();
-      form.append('metadata', new Blob([metadata], { type: 'application/json' }));
-      form.append('file', file);
-      return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink', {
+      var token = res.token;
+      var metadata = { name: nombreFinal, parents: [CARPETA_DRIVE_RH] };
+      if (file.size <= LIMITE_MULTIPART) {
+        var form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', file);
+        return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: form
+        });
+      }
+      // Subida reanudable (archivos grandes): 1) se pide la dirección de subida, 2) se manda el archivo
+      return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + res.token },
-        body: form
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': file.type || 'application/octet-stream',
+          'X-Upload-Content-Length': String(file.size)
+        },
+        body: JSON.stringify(metadata)
+      }).then(function(r1){
+        if(!r1.ok) return r1.text().then(function(t){ throw new Error('Drive rechazó la subida (HTTP '+r1.status+'): '+t.slice(0,150)); });
+        var destino = r1.headers.get('Location');
+        if(!destino) throw new Error('Drive no dio la dirección para subir el archivo grande.');
+        return fetch(destino, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
       });
     })
     .then(function(r){
-      // Antes se hacía r.json() directo sin revisar r.ok -- si Drive
-      // respondía 403 (p.ej. la carpeta compartida sin permiso de Editor
-      // para esta cuenta) el error quedaba enterrado dentro del JSON de
-      // error de Google y el .then de abajo lo intentaba leer como si
-      // fuera una respuesta válida. Ahora se revisa el status primero.
+      // Se revisa el status primero: si Drive responde con error, se muestra el motivo.
       if(!r.ok) return r.json().then(function(errBody){
         throw new Error('Drive rechazó la subida (HTTP '+r.status+'): '+
           (errBody && errBody.error && errBody.error.message ? errBody.error.message : 'sin detalle'));
-      });
+      }, function(){ throw new Error('Drive rechazó la subida (HTTP '+r.status+').'); });
       return r.json();
     })
     .then(function(driveResp){
@@ -1331,6 +1350,55 @@ function reactivarMaestroRH(idMaestro, nombreMaestro){
 // ═══════════════════════════════════════════════════════════════════════
 var _mdcCandidatoActual = null;
 
+// dic-2026: en el detalle del candidato se puede subir o reemplazar el CV y el video
+function _mdcPintarArchivos(c){
+  var h = '';
+  if (c.cvUrl) h += '<a class="link-archivo" href="'+c.cvUrl+'" target="_blank">📄 Ver CV</a>';
+  if (c.videoUrl) h += '<a class="link-archivo" href="'+c.videoUrl+'" target="_blank">🎥 Ver video</a>';
+  if (!h) h = '<span style="font-size:12px;color:var(--muted);align-self:center;">Sin archivos subidos</span>';
+  h += '<div style="flex-basis:100%;height:0"></div>';
+  h += '<button type="button" class="link-archivo" style="cursor:pointer;" onclick="document.getElementById(\'mdcInputCV\').click()">📤 ' + (c.cvUrl ? 'Reemplazar CV' : 'Subir CV') + '</button>';
+  h += '<button type="button" class="link-archivo" style="cursor:pointer;" onclick="document.getElementById(\'mdcInputVideo\').click()">📤 ' + (c.videoUrl ? 'Reemplazar video' : 'Subir video') + '</button>';
+  h += '<input type="file" id="mdcInputCV" accept=".pdf,.doc,.docx" style="display:none" onchange="mdcSubirArchivo(this,\'cv\')">';
+  h += '<input type="file" id="mdcInputVideo" accept="video/*" style="display:none" onchange="mdcSubirArchivo(this,\'video\')">';
+  h += '<div id="mdcArchivosStatus" style="flex-basis:100%;font-size:12px;min-height:16px;"></div>';
+  document.getElementById('mdcArchivos').innerHTML = h;
+}
+
+function mdcSubirArchivo(input, tipo){
+  var file = input.files && input.files[0];
+  var c = _mdcCandidatoActual;
+  if (!file || !c) return;
+  var st = document.getElementById('mdcArchivosStatus');
+  var nombreTipo = tipo === 'cv' ? 'CV' : 'video';
+  st.style.color = '#94a3b8';
+  st.textContent = 'Subiendo ' + nombreTipo + ' (' + (file.size/1024/1024).toFixed(1) + ' MB)... no cierres esta ventana.';
+  input.disabled = true;
+  subirArchivoADrive(file, c.id + '_' + (tipo === 'cv' ? 'CV' : 'VIDEO') + '_' + file.name)
+    .then(function(url){
+      return fetch(APPS_SCRIPT + '?action=registrarArchivoCandidatoRH&idCandidato=' + encodeURIComponent(c.id) + '&tipo=' + tipo + '&url=' + encodeURIComponent(url))
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if (!d || d.success === false) throw new Error('No se pudo guardar el ' + nombreTipo + ' en el candidato: ' + (d && d.error ? d.error : 'respuesta inesperada del servidor'));
+          return url;
+        });
+    })
+    .then(function(url){
+      if (tipo === 'cv') c.cvUrl = url; else c.videoUrl = url;
+      _mdcPintarArchivos(c);
+      var st2 = document.getElementById('mdcArchivosStatus');
+      st2.style.color = '#4ade80';
+      st2.textContent = '✅ ' + (tipo === 'cv' ? 'CV guardado.' : 'Video guardado.');
+      if (typeof cargarCandidatos === 'function') cargarCandidatos();
+    })
+    .catch(function(err){
+      st.style.color = '#f87171';
+      st.textContent = 'Error: ' + err.message;
+      input.disabled = false;
+      input.value = '';
+    });
+}
+
 function abrirModalDetalleCandidato(idCandidato){
   var c = candidatosData.filter(function(x){ return x.id === idCandidato; })[0];
   if (!c) { alert('No se encontró el candidato.'); return; }
@@ -1359,11 +1427,7 @@ function abrirModalDetalleCandidato(idCandidato){
   _mdcLlenarSelect('mdcEstatus', estatusDisponibles, c.estatus);
   _mdcLlenarSelect('mdcResolucion', ['','Aceptado','En capacitación','Rechazado'], c.resolucion);
 
-  var archivosHtml = '';
-  if (c.cvUrl) archivosHtml += '<a class="link-archivo" href="'+c.cvUrl+'" target="_blank">📄 Ver CV</a>';
-  if (c.videoUrl) archivosHtml += '<a class="link-archivo" href="'+c.videoUrl+'" target="_blank">🎥 Ver video</a>';
-  if (!archivosHtml) archivosHtml = '<span style="font-size:12px;color:var(--muted);">Sin archivos subidos</span>';
-  document.getElementById('mdcArchivos').innerHTML = archivosHtml;
+  _mdcPintarArchivos(c);
 
   var extras = document.getElementById('mdcBotonesExtra');
   var htmlExtras = '';
