@@ -2595,9 +2595,11 @@ function _detalleTabla_(st, g){
   if (ini && ini > hoy) { lunesRef = calLunesDe(ini); lecRef = 1; }
   var lecSemRef = Math.floor((lecRef - 1) / 4) * 4 + 1;   // 1a lección de esa semana
 
-  var paso = 7 * 24 * 60 * 60 * 1000;
+  var paso = 7 * 24 * 60 * 60 * 1000, saltados = 0;
   for (var d = new Date(st.inicio); d <= st.fin; d = new Date(d.getTime() + paso)) {
-    var k = Math.round((calLunesDe(d) - lunesRef) / paso);
+    // dic-2026: los sábados sin clase (26 dic, 2 ene) no se cobran ni cuentan como sábado del pago
+    if (st.sabatino && d.getDay() === 6 && _calSinClase_(d)) { saltados++; continue; }
+    var k = Math.round((calLunesDe(d) - lunesRef) / paso) - saltados;
     var lec = lecSemRef + 4 * k, ni = nivelIdx, bl = bloque;
     while (lec > 32) { lec -= 32; if (bl === 1) bl = 2; else if (ni < NIVELES_ORDEN.length - 1) { ni++; bl = 1; } }
     while (lec < 1)  { lec += 32; if (bl === 2) bl = 1; else if (ni > 0) { ni--; bl = 2; } }
