@@ -440,8 +440,17 @@
   <div class="modal-rh-box">
     <div style="font-size:19px;font-weight:800;color:#f1f5f9;">🎬 Clases de práctica</div>
     <div id="apNombre" style="font-size:13px;color:var(--muted);margin:4px 0 14px;">—</div>
-    <div style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:14px;">El candidato recibe un link personal para practicar las clases <b>A1.1 Lessons 2 a 6</b>, sin descargar ningún archivo. El link deja de funcionar al vencer o si le quitas el acceso.</div>
+    <div style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:14px;">El candidato recibe un link personal para practicar las clases que elijas (<b>A1.1 Lessons 2 a 6</b>), sin descargar ningún archivo. El link deja de funcionar al vencer o si le quitas el acceso.</div>
     <div id="apEstado" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:14px;">Cargando…</div>
+    <div class="field"><label>¿Qué clases puede ver?</label>
+      <div id="apLecciones" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;"><input type="checkbox" value="2"> Lesson 2</label>
+        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;"><input type="checkbox" value="3"> Lesson 3</label>
+        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;"><input type="checkbox" value="4"> Lesson 4</label>
+        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;"><input type="checkbox" value="5"> Lesson 5</label>
+        <label style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;"><input type="checkbox" value="6"> Lesson 6</label>
+      </div>
+    </div>
     <div class="field"><label>Días de acceso</label>
       <select id="apDias"><option value="3">3 días</option><option value="7" selected>7 días</option><option value="15">15 días</option><option value="30">30 días</option></select>
     </div>
@@ -1474,6 +1483,7 @@ function abrirAccesoPractica(){
   document.getElementById('apNombre').textContent = c.nombre + ' · ' + c.id;
   document.getElementById('apStatus').textContent = '';
   document.getElementById('apEstado').textContent = 'Cargando…';
+  document.querySelectorAll('#apLecciones input').forEach(function(x){ x.checked = false; });
   document.getElementById('modalAccesoPractica').classList.add('visible');
   _apLlamar('ver');
 }
@@ -1484,7 +1494,8 @@ function _apLlamar(op){
   if (op !== 'ver') { st.style.color = '#cbd5e1'; st.textContent = 'Guardando…'; btn.disabled = true; }
   var url = APPS_SCRIPT + '?action=rhAccesoPractica&op=' + op + '&idCandidato=' + encodeURIComponent(c.id) +
     '&nombre=' + encodeURIComponent(c.nombre || '') + '&whatsapp=' + encodeURIComponent(c.whatsapp || '') +
-    '&dias=' + encodeURIComponent(document.getElementById('apDias').value) + '&idRH=' + encodeURIComponent(miId || '');
+    '&dias=' + encodeURIComponent(document.getElementById('apDias').value) + '&idRH=' + encodeURIComponent(miId || '') +
+    '&lecciones=' + encodeURIComponent(_apLeccionesSel().join(','));
   fetch(url).then(function(r){ return r.json(); }).then(function(d){
     btn.disabled = false;
     if (!d.success) { st.style.color = '#f87171'; st.textContent = d.error || 'No se pudo.'; return; }
@@ -1493,14 +1504,19 @@ function _apLlamar(op){
     _apPintar(d.acceso);
   }).catch(function(){ btn.disabled = false; st.style.color = '#f87171'; st.textContent = 'Error de conexión.'; });
 }
+function _apLeccionesSel(){
+  return Array.prototype.map.call(document.querySelectorAll('#apLecciones input:checked'), function(x){ return x.value; });
+}
 function apDar(){
-  if (_apAcceso && _apAcceso.activo && !confirm('Este candidato ya tiene un acceso vigente. ¿Le doy uno nuevo? El link anterior dejará de funcionar.')) return;
+  if (!_apLeccionesSel().length) { var st = document.getElementById('apStatus'); st.style.color = '#f87171'; st.textContent = 'Elige al menos una clase.'; return; }
+  if (_apAcceso && _apAcceso.activo && !confirm('Este candidato ya tiene un acceso vigente. ¿Le doy uno nuevo con las clases que marcaste? El link anterior dejará de funcionar.')) return;
   _apLlamar('dar');
 }
 function apQuitar(){ if (confirm('¿Quitarle el acceso a las clases de práctica? Su link dejará de funcionar.')) _apLlamar('quitar'); }
 function _apMensaje(){
   var c = _mdcCandidatoActual || {};
-  return 'Hola ' + String(c.nombre || '').split(' ')[0] + ', te comparto tus clases de práctica de la capacitación de Organic English (A1.1 Lessons 2 a 6).\n\n' +
+  var lec = (_apAcceso.lecciones || []), txtLec = lec.length === 1 ? 'A1.1 Lesson ' + lec[0] : 'A1.1 Lessons ' + lec.slice(0, -1).join(', ') + ' y ' + lec[lec.length - 1];
+  return 'Hola ' + String(c.nombre || '').split(' ')[0] + ', te comparto ' + (lec.length === 1 ? 'tu clase' : 'tus clases') + ' de práctica de la capacitación de Organic English (' + txtLec + ').\n\n' +
     'Entra aquí: ' + _apAcceso.link + '\n\nTu acceso vence el ' + _apAcceso.vence + '. Te recomiendo abrirlas en computadora y en pantalla completa. ' +
     'El link es personal, por favor no lo compartas.\n\nCoordinación Académica';
 }
@@ -1518,10 +1534,12 @@ function _apPintar(a){
   _apAcceso = a;
   var box = document.getElementById('apEstado'), btn = document.getElementById('apBtnDar');
   if (!a) { box.innerHTML = 'Todavía no tiene acceso a las clases de práctica.'; btn.textContent = '🔑 Dar acceso'; return; }
+  if (a.activo) document.querySelectorAll('#apLecciones input').forEach(function(x){ x.checked = (a.lecciones || []).indexOf(Number(x.value)) !== -1; });
+  var lecTxt = '<div style="color:#e2e8f0;margin-bottom:6px;">Clases: <b>' + (a.lecciones || []).map(function(n){ return 'L' + n; }).join(', ') + '</b></div>';
   var uso = a.accesos ? ('Ha entrado <b>' + a.accesos + '</b> ' + (a.accesos === 1 ? 'vez' : 'veces') + ' · última: ' + esc(a.ultimoAcceso)) : 'Todavía no ha entrado.';
   if (a.activo) {
     box.innerHTML = '<div style="color:#86efac;font-weight:800;margin-bottom:6px;">🟢 Acceso vigente hasta el ' + esc(a.vence) + '</div>' +
-      '<div style="color:#cbd5e1;margin-bottom:10px;">' + uso + '</div>' +
+      lecTxt + '<div style="color:#cbd5e1;margin-bottom:10px;">' + uso + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '<button class="btn-rh-primario" style="padding:8px 12px;font-size:12px;" onclick="apWhats()">💬 Enviar por WhatsApp</button>' +
       '<button class="btn-rh-cancelar" style="padding:8px 12px;font-size:12px;" onclick="apCopiar()">📋 Copiar mensaje</button>' +
