@@ -435,6 +435,24 @@
   </div>
 </div>
   
+<!-- ═══ Modal: Clases de práctica para candidatos (dic-2026) ═══ -->
+<div id="modalAccesoPractica" class="modal-rh-overlay" onclick="if(event.target===this)cerrarAccesoPractica()">
+  <div class="modal-rh-box">
+    <div style="font-size:19px;font-weight:800;color:#f1f5f9;">🎬 Clases de práctica</div>
+    <div id="apNombre" style="font-size:13px;color:var(--muted);margin:4px 0 14px;">—</div>
+    <div style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:14px;">El candidato recibe un link personal para practicar las clases <b>A1.1 Lessons 2 a 6</b>, sin descargar ningún archivo. El link deja de funcionar al vencer o si le quitas el acceso.</div>
+    <div id="apEstado" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:14px;">Cargando…</div>
+    <div class="field"><label>Días de acceso</label>
+      <select id="apDias"><option value="3">3 días</option><option value="7" selected>7 días</option><option value="15">15 días</option><option value="30">30 días</option></select>
+    </div>
+    <div id="apStatus" style="font-size:12px;text-align:center;min-height:18px;margin:8px 0;"></div>
+    <div class="modal-rh-acciones">
+      <button class="btn-rh-cancelar" onclick="cerrarAccesoPractica()">Cerrar</button>
+      <button class="btn-rh-primario" id="apBtnDar" onclick="apDar()">🔑 Dar acceso</button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ Modal: Promover candidato a maestro activo ═══ -->
 <div id="modalPromoverRH" class="modal-rh-overlay" onclick="if(event.target===this)cerrarModalPromoverRH()">
   <div class="modal-rh-box">
@@ -1431,6 +1449,10 @@ function abrirModalDetalleCandidato(idCandidato){
 
   var extras = document.getElementById('mdcBotonesExtra');
   var htmlExtras = '';
+  // dic-2026: clases de práctica para candidatos en capacitación
+  if (c.resolucion === 'En capacitación' || c.resolucion === 'Aceptado') {
+    htmlExtras += '<button class="btn-rh-primario" style="flex:1;padding:12px;font-size:13px;" onclick="abrirAccesoPractica()">🎬 Clases de práctica</button>';
+  }
   if (c.resolucion === 'Aceptado') {
     htmlExtras += '<button class="btn-rh-promover" style="flex:1;padding:12px;font-size:13px;" onclick="promoverDesdeModalDetalle()">🎓 Promover a activo</button>';
   }
@@ -1443,6 +1465,73 @@ function abrirModalDetalleCandidato(idCandidato){
   btnG.textContent = '💾 Guardar cambios';
 
   document.getElementById('modalDetalleCandidato').classList.add('visible');
+}
+
+// ── Clases de práctica para candidatos (dic-2026) ──
+var _apAcceso = null;
+function abrirAccesoPractica(){
+  var c = _mdcCandidatoActual; if (!c) return;
+  document.getElementById('apNombre').textContent = c.nombre + ' · ' + c.id;
+  document.getElementById('apStatus').textContent = '';
+  document.getElementById('apEstado').textContent = 'Cargando…';
+  document.getElementById('modalAccesoPractica').classList.add('visible');
+  _apLlamar('ver');
+}
+function cerrarAccesoPractica(){ document.getElementById('modalAccesoPractica').classList.remove('visible'); }
+function _apLlamar(op){
+  var c = _mdcCandidatoActual; if (!c) return;
+  var st = document.getElementById('apStatus'), btn = document.getElementById('apBtnDar');
+  if (op !== 'ver') { st.style.color = '#cbd5e1'; st.textContent = 'Guardando…'; btn.disabled = true; }
+  var url = APPS_SCRIPT + '?action=rhAccesoPractica&op=' + op + '&idCandidato=' + encodeURIComponent(c.id) +
+    '&nombre=' + encodeURIComponent(c.nombre || '') + '&whatsapp=' + encodeURIComponent(c.whatsapp || '') +
+    '&dias=' + encodeURIComponent(document.getElementById('apDias').value) + '&idRH=' + encodeURIComponent(miId || '');
+  fetch(url).then(function(r){ return r.json(); }).then(function(d){
+    btn.disabled = false;
+    if (!d.success) { st.style.color = '#f87171'; st.textContent = d.error || 'No se pudo.'; return; }
+    st.textContent = op === 'dar' ? '✅ Acceso listo. Ya puedes enviárselo.' : (op === 'quitar' ? 'Acceso quitado.' : '');
+    st.style.color = '#86efac';
+    _apPintar(d.acceso);
+  }).catch(function(){ btn.disabled = false; st.style.color = '#f87171'; st.textContent = 'Error de conexión.'; });
+}
+function apDar(){
+  if (_apAcceso && _apAcceso.activo && !confirm('Este candidato ya tiene un acceso vigente. ¿Le doy uno nuevo? El link anterior dejará de funcionar.')) return;
+  _apLlamar('dar');
+}
+function apQuitar(){ if (confirm('¿Quitarle el acceso a las clases de práctica? Su link dejará de funcionar.')) _apLlamar('quitar'); }
+function _apMensaje(){
+  var c = _mdcCandidatoActual || {};
+  return 'Hola ' + String(c.nombre || '').split(' ')[0] + ', te comparto tus clases de práctica de la capacitación de Organic English (A1.1 Lessons 2 a 6).\n\n' +
+    'Entra aquí: ' + _apAcceso.link + '\n\nTu acceso vence el ' + _apAcceso.vence + '. Te recomiendo abrirlas en computadora y en pantalla completa. ' +
+    'El link es personal, por favor no lo compartas.\n\nCoordinación Académica';
+}
+function apWhats(){
+  var c = _mdcCandidatoActual || {}, tel = String(c.whatsapp || '').replace(/\D/g, '');
+  if (tel.length === 10) tel = '52' + tel;
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(_apMensaje()), '_blank');
+}
+function apCopiar(){
+  navigator.clipboard.writeText(_apMensaje()).then(function(){
+    var st = document.getElementById('apStatus'); st.style.color = '#86efac'; st.textContent = 'Mensaje copiado. Pégalo en WhatsApp.';
+  });
+}
+function _apPintar(a){
+  _apAcceso = a;
+  var box = document.getElementById('apEstado'), btn = document.getElementById('apBtnDar');
+  if (!a) { box.innerHTML = 'Todavía no tiene acceso a las clases de práctica.'; btn.textContent = '🔑 Dar acceso'; return; }
+  var uso = a.accesos ? ('Ha entrado <b>' + a.accesos + '</b> ' + (a.accesos === 1 ? 'vez' : 'veces') + ' · última: ' + esc(a.ultimoAcceso)) : 'Todavía no ha entrado.';
+  if (a.activo) {
+    box.innerHTML = '<div style="color:#86efac;font-weight:800;margin-bottom:6px;">🟢 Acceso vigente hasta el ' + esc(a.vence) + '</div>' +
+      '<div style="color:#cbd5e1;margin-bottom:10px;">' + uso + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button class="btn-rh-primario" style="padding:8px 12px;font-size:12px;" onclick="apWhats()">💬 Enviar por WhatsApp</button>' +
+      '<button class="btn-rh-cancelar" style="padding:8px 12px;font-size:12px;" onclick="apCopiar()">📋 Copiar mensaje</button>' +
+      '<button class="btn-rh-baja" style="padding:8px 12px;font-size:12px;" onclick="apQuitar()">⛔ Quitar acceso</button></div>';
+    btn.textContent = '🔄 Dar acceso nuevo';
+  } else {
+    box.innerHTML = '<div style="color:#fca5a5;font-weight:800;margin-bottom:6px;">' + (a.estado === 'QUITADO' ? '⛔ Acceso quitado' : '⌛ Acceso vencido el ' + esc(a.vence)) + '</div>' +
+      '<div style="color:#cbd5e1;">' + uso + '</div>';
+    btn.textContent = '🔑 Dar acceso';
+  }
 }
 
 function _mdcLlenarSelect(id, opciones, valorActual){
