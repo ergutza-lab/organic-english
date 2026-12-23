@@ -591,6 +591,7 @@
         </div>
         <div id="listaAlumnosRegistro"></div>
         <button class="btn-guardar" id="btnGuardar" onclick="guardarRegistro()">Guardar registro del día</button>
+        <button id="btnClaseResumen" onclick="registrarClaseResumen()" style="width:100%;margin-top:10px;background:rgba(255,255,255,0.06);border:1px dashed rgba(255,255,255,0.35);color:#e2e8f0;border-radius:12px;padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;">🚫 Nadie se conectó (clase resumen)</button>
       </div>
 
       <!-- TAB EVALUACIÓN GRUPO -->
@@ -1038,6 +1039,8 @@ var _linksVideo = {1:{},2:{}};
     var r = _revisarLeccionFecha_(fecha);
     var btnG = document.getElementById('btnGuardar');
     if (btnG) { btnG.disabled = !!r.error; btnG.style.opacity = r.error ? '0.45' : '1'; }
+    var btnRz = document.getElementById('btnClaseResumen');
+    if (btnRz) { btnRz.disabled = !!r.error; btnRz.style.opacity = r.error ? '0.45' : '1'; }
     if (!fecha) { av.innerHTML = ''; return; }
     if (r.pendientes.length) {
       var p0 = r.pendientes[0], f0 = _fechaDePosLeccion_(p0);
@@ -2012,48 +2015,136 @@ function _matSelectHTML(contId, campo, etiqueta, opciones, valor) {
   '</select>';
 }
 
-/* Dibuja la lista con los 3 filtros. pre = selección sugerida (por ejemplo, la del grupo abierto). */
+function _matCambia(contId, campo, valor) {
+  var st = _matSel[contId];
+  if (!st) return;
+  st[campo] = valor;
+  if (campo === 'nivel') { st.tipo = ''; st.bloque = ''; }
+  if (campo === 'tipo') { st.bloque = ''; }
+  renderMaterialFiltrado(contId, _matData[contId] || [], null, st.llave);
+}
+
+/* ═══════════════ MATERIAL POR NIVEL (dic-2026): botones de color por nivel ═══════════════
+   - En el grupo: solo el material del nivel que lleva ESE grupo, con la clase de hoy arriba.
+   - En "Mi material": un botón por nivel y, debajo, para cuáles de tus grupos es. */
+var MAT_ORDEN_NIVELES = ['A1.1','A1.2','A2.1','A2.2','B1.1','B1.2','B2.1','B2.2','KIDS A1.1','KIDS A1.2','KIDS A2.1','KIDS A2.2','STARTER'];
+function _matNivelDeItem_(m) {
+  var p = _matPartes(m);
+  var nv = (p.nivel.match(/^([ABC]\d)/) || [])[1];
+  var bl = (p.bloque.match(/(\d)/) || [])[1];
+  if (p.nivel === 'STARTER') return 'STARTER';
+  if (nv && bl) return (p.tipo === 'KIDS' ? 'KIDS ' : '') + nv + '.' + bl;
+  return (p.nivel + (p.tipo ? ' ' + p.tipo : '')).trim();
+}
+function _matNivelDeGrupo_(g) {
+  if (!g) return '';
+  var base = String(g.nivel || '').toUpperCase().replace(/^NIVEL\s+/, '');
+  var nv = (base.match(/^([ABC]\d)/) || [])[1];
+  if (/STARTER/.test(base)) return 'STARTER';
+  if (!nv) return '';
+  var bl = parseInt(g.bloqueActual, 10) || ((base.match(/BLOQUE\s*(\d)/) || [])[1]) || 1;
+  var kids = /KIDS/.test(String(g.nombre || '').toUpperCase() + ' ' + base);
+  return (kids ? 'KIDS ' : '') + nv + '.' + bl;
+}
+function _matEtqNivel_(code) { return code.indexOf('KIDS ') === 0 ? '🌱 Kids ' + code.slice(5) : (code === 'STARTER' ? 'Starter' : code); }
+var MAT_COLORES_OFICIALES = { 'PRE-A1':'#fdd835', 'A1':'#1e3a6e', 'A2':'#1a6b8a', 'B1':'#2e7d52', 'B2':'#e8520a', 'C1':'#6b3fa0', 'KIDS':'#1aab52' };
+function _matTextoNivel_(code) { return code === 'STARTER' ? '#3a2a00' : '#fff'; }
+function _matColorNivel_(code) {
+  var base = code.indexOf('KIDS') === 0 ? 'KIDS' : ((code.match(/([ABC]\d)/) || [])[1] || (code === 'STARTER' ? 'PRE-A1' : ''));
+  var c = MAT_COLORES_OFICIALES[base] || colorPorNivel(base);
+  if (/\.2$/.test(code)) {   // bloque 2: un tono más claro del mismo grado
+    var rgb = hexARgb_(c).split(',').map(Number);
+    c = 'rgb(' + rgb.map(function (v) { return Math.round(v + (255 - v) * 0.22); }).join(',') + ')';
+  }
+  return c;
+}
+function _matGruposEnNivel_(code) {
+  var gs = (panelData && panelData.grupos) || [];
+  return gs.filter(function (g) { return String(g.estado || '').toUpperCase() !== 'CANCELADO' && _matNivelDeGrupo_(g) === code; })
+           .map(function (g) { return g.id; });
+}
+function _matLeccionHoy_(g) {
+  var lec = parseInt(g && g.leccionActual, 10) || 0;
+  return lec ? ((lec - 1) % 32) + 1 : 0;
+}
+function _matOrdenar_(arr) {
+  return arr.sort(function (a, b) {
+    var d = _matClave(a) - _matClave(b);
+    return d !== 0 ? d : String(a.descripcion).localeCompare(String(b.descripcion), 'es', { numeric: true });
+  });
+}
+function _matBotonNivelHTML_(contId, code, sel, debajo, alerta) {
+  var c = _matColorNivel_(code);
+  return '<div style="display:flex;flex-direction:column;gap:4px;min-width:120px;flex:1;">' +
+    '<button onclick="_matElegirNivel_(\'' + contId + '\',\'' + code + '\')" style="background:' + c + ';color:' + _matTextoNivel_(code) + ';border:' + (sel ? '3px solid #fff' : '3px solid transparent') + ';box-shadow:' + (sel ? '0 0 0 3px ' + c + ',0 6px 16px rgba(0,0,0,.35)' : '0 4px 10px rgba(0,0,0,.25)') + ';border-radius:14px;padding:12px 10px;font-size:18px;font-weight:900;cursor:pointer;letter-spacing:.5px;">' + _matEtqNivel_(code) + '</button>' +
+    '<div style="font-size:11px;line-height:1.35;text-align:center;color:' + (alerta ? '#fbbf24' : 'var(--gris)') + ';">' + debajo + '</div></div>';
+}
+function _matElegirNivel_(contId, code) {
+  var st = _matSel[contId] || (_matSel[contId] = {});
+  st.code = code;
+  renderMaterialFiltrado(contId, _matData[contId] || [], null, st.llave);
+}
+
+/* Reemplaza a la versión con 3 listas desplegables */
 function renderMaterialFiltrado(contId, lista, pre, llave) {
   var cont = document.getElementById(contId);
   if (!cont) return;
   _matData[contId] = lista;
   var st = _matSel[contId];
-  if (!st || (llave !== undefined && st.llave !== llave)) {
-    st = _matSel[contId] = { nivel: (pre && pre.nivel) || '', tipo: (pre && pre.tipo) || '', bloque: (pre && pre.bloque) || '', llave: llave };
-  }
+  if (!st || (llave !== undefined && st.llave !== llave)) st = _matSel[contId] = { code: '', llave: llave };
 
   var generales = lista.filter(function (m) { return String(m.nivel || '').trim().toUpperCase() === 'TODOS'; });
   var clases = lista.filter(function (m) { return String(m.nivel || '').trim().toUpperCase() !== 'TODOS'; });
-
-  // Nivel
-  var niveles = _matUnicos(clases.map(function (m) { return _matPartes(m).nivel; }));
-  if (niveles.indexOf(st.nivel) < 0) st.nivel = niveles.length === 1 ? niveles[0] : '';
-  var porNivel = clases.filter(function (m) { return _matPartes(m).nivel === st.nivel; });
-  // Tipo
-  var tipos = _matUnicos(porNivel.map(function (m) { return _matPartes(m).tipo; }));
-  if (tipos.indexOf(st.tipo) < 0) st.tipo = tipos.length === 1 ? tipos[0] : '';
-  var porTipo = porNivel.filter(function (m) { return !tipos.length || _matPartes(m).tipo === st.tipo; });
-  // Bloque
-  var bloques = _matUnicos(porTipo.map(function (m) { return _matPartes(m).bloque; }));
-  if (bloques.indexOf(st.bloque) < 0) st.bloque = bloques.length === 1 ? bloques[0] : '';
-  var finales = porTipo.filter(function (m) { return !bloques.length || _matPartes(m).bloque === st.bloque; });
-
   var html = '';
-  if (clases.length) {
-    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
-      _matSelectHTML(contId, 'nivel', 'Nivel', niveles, st.nivel) +
-      (st.nivel && tipos.length ? _matSelectHTML(contId, 'tipo', 'Tipo', tipos, st.tipo) : '') +
-      (st.nivel && st.tipo && bloques.length ? _matSelectHTML(contId, 'bloque', 'Bloque', bloques, st.bloque) : '') +
-    '</div>';
-    var falta = !st.nivel ? 'el nivel' : (tipos.length && !st.tipo) ? 'el tipo (Adults, Kids…)' : (bloques.length && !st.bloque) ? 'el bloque' : '';
-    if (falta) {
-      html += '<div class="loading">Elige ' + falta + ' para ver sus clases.</div>';
+  var enGrupo = (contId === 'listaMaterial' && grupoActual);
+
+  if (enGrupo) {
+    // ── Dentro de un grupo: SOLO el nivel que lleva este grupo ──
+    var code = _matNivelDeGrupo_(grupoActual);
+    var c = _matColorNivel_(code || 'A1.1');
+    var hoyN = _matLeccionHoy_(grupoActual);
+    var delNivel = _matOrdenar_(clases.filter(function (m) { return _matNivelDeItem_(m) === code; }));
+    var deHoy = delNivel.filter(function (m) { var i = _matInfo(m); return hoyN && Number((i.etiqueta.match(/\d+/) || [])[0]) === hoyN; });
+    html += '<div style="background:' + c + ';border-radius:16px;padding:14px 16px;margin-bottom:12px;color:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
+      '<div style="background:rgba(255,255,255,.18);border-radius:12px;padding:8px 14px;font-size:22px;font-weight:900;">' + (code ? _matEtqNivel_(code) : '¿?') + '</div>' +
+      '<div style="flex:1;min-width:180px;font-size:13px;line-height:1.45;"><b>' + grupoActual.id + '</b> va en <b>' + (code ? _matEtqNivel_(code) : 'un nivel sin identificar') + '</b>' +
+      (hoyN ? '<br>Clase de hoy: <b>' + (code.indexOf('KIDS') === 0 ? 'Mission ' : 'Lesson ') + hoyN + '</b>' : '') +
+      '<br><span style="opacity:.85;">Aquí solo aparece el material de este nivel. No uses clases de otro nivel con este grupo.</span></div></div>';
+    if (!delNivel.length) {
+      html += '<div class="loading">No tienes activado el material de ' + _matEtqNivel_(code) + '. Pide a Coordinación Académica que te lo active.</div>';
     } else {
-      finales.sort(function (a, b) {
-        var d = _matClave(a) - _matClave(b);
-        return d !== 0 ? d : String(a.descripcion).localeCompare(String(b.descripcion), 'es', { numeric: true });
-      });
-      html += finales.map(_matItemHTML).join('') || '<div class="loading">No hay clases en esta selección.</div>';
+      if (deHoy.length) {
+        html += '<div style="font-size:11px;font-weight:800;color:#fbbf24;margin:4px 0 6px;letter-spacing:.5px;">▶ CLASE DE HOY</div>' +
+          '<div style="border:2px solid #fbbf24;border-radius:14px;padding:6px 6px 0;margin-bottom:14px;">' + deHoy.map(_matItemHTML).join('') + '</div>';
+      }
+      html += '<div style="font-size:11px;font-weight:700;color:var(--gris2);margin:4px 0 8px;letter-spacing:.5px;">TODAS LAS CLASES DE ' + _matEtqNivel_(code).toUpperCase() + '</div>' +
+        delNivel.map(_matItemHTML).join('');
+    }
+  } else if (clases.length) {
+    // ── Mi material: un botón de color por nivel ──
+    var codes = {};
+    clases.forEach(function (m) { codes[_matNivelDeItem_(m)] = true; });
+    var lista_codes = Object.keys(codes).sort(function (a, b) {
+      var ia = MAT_ORDEN_NIVELES.indexOf(a), ib = MAT_ORDEN_NIVELES.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+    });
+    if (lista_codes.indexOf(st.code) < 0) st.code = lista_codes.length === 1 ? lista_codes[0] : '';
+    html += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
+      lista_codes.map(function (code) {
+        var gs = _matGruposEnNivel_(code);
+        var deb = gs.length ? 'Para tus grupos:<br><b>' + gs.join(', ') + '</b>' : '⚠️ Ninguno de tus grupos va en este nivel';
+        return _matBotonNivelHTML_(contId, code, code === st.code, deb, !gs.length);
+      }).join('') + '</div>';
+    if (!st.code) {
+      html += '<div class="loading">Elige un nivel para ver sus clases.</div>';
+    } else {
+      var gsSel = _matGruposEnNivel_(st.code);
+      if (!gsSel.length) {
+        html += '<div style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#fde68a;line-height:1.5;">⚠️ <b>Ninguno de tus grupos va en ' + _matEtqNivel_(st.code) + '.</b> Puedes revisarlo, pero no lo des en clase. Para dar tu clase entra a tu grupo y abre su pestaña de Material.</div>';
+      } else {
+        html += '<div style="font-size:12px;color:var(--gris);margin-bottom:10px;">Material de <b style="color:#fff;">' + _matEtqNivel_(st.code) + '</b> · solo para: <b style="color:#fff;">' + gsSel.join(', ') + '</b></div>';
+      }
+      html += _matOrdenar_(clases.filter(function (m) { return _matNivelDeItem_(m) === st.code; })).map(_matItemHTML).join('');
     }
   }
   if (generales.length) {
@@ -2063,13 +2154,18 @@ function renderMaterialFiltrado(contId, lista, pre, llave) {
   cont.innerHTML = html || '<div class="loading">Aún no hay material.</div>';
 }
 
-function _matCambia(contId, campo, valor) {
-  var st = _matSel[contId];
-  if (!st) return;
-  st[campo] = valor;
-  if (campo === 'nivel') { st.tipo = ''; st.bloque = ''; }
-  if (campo === 'tipo') { st.bloque = ''; }
-  renderMaterialFiltrado(contId, _matData[contId] || [], null, st.llave);
+/* ═══ CLASE RESUMEN (dic-2026): nadie se conectó ═══ */
+var OBS_CLASE_RESUMEN = 'Clase resumen: ningún alumno se conectó.';
+function registrarClaseResumen() {
+  if (!grupoActual) return;
+  var alumnos = grupoActual.alumnos || [];
+  if (!confirm('¿Ningún alumno se conectó a la clase?\n\nSe registrará a TODOS como Ausente con la nota "' + OBS_CLASE_RESUMEN + '".\nRecuerda subir la grabación del resumen de la clase: con eso se te cuenta como clase impartida.')) return;
+  alumnos.forEach(function (a) {
+    [1, 2, 3, 4].forEach(function (v) { var b = document.getElementById('eval-' + v + '-' + a.id); if (b) b.className = 'sem-btn'; });
+    var h = document.getElementById('obs-' + a.id); if (h) h.value = OBS_CLASE_RESUMEN;
+    var n = document.getElementById('obs-' + a.id + '-nota'); if (n) n.value = '';
+  });
+  guardarRegistro();
 }
 
 /* Selección sugerida a partir del grupo abierto (nivel, Adults/Kids y bloque) */
@@ -2328,6 +2424,7 @@ function actualizarEstadoFecha(fechaStr) {
           '<div class="empty-state"><p>Selecciona un sábado para evaluar.</p></div>';
         var btnGIni = document.getElementById('btnGuardar');
         if (btnGIni) btnGIni.style.display = 'none';
+        var btnRzI = document.getElementById('btnClaseResumen'); if (btnRzI) btnRzI.style.display = 'none';
         return;
       }
 
@@ -2497,6 +2594,7 @@ function actualizarEstadoFecha(fechaStr) {
   var btnG = document.getElementById('btnGuardar');
   if (btnG) {
     btnG.style.display = 'block';
+    var btnRzN = document.getElementById('btnClaseResumen'); if (btnRzN) btnRzN.style.display = (grupoActual && grupoActual.tipoHorario === 'sabado') ? 'none' : 'block';
     btnG.textContent = 'Guardar registro del día';
     btnG.disabled = false;
   }
@@ -2648,6 +2746,7 @@ function renderRegistroSabatinoMasivo() {
     btnG.disabled = false;
     btnG.textContent = '✅ Aplicar las 4 clases de hoy';
   }
+  var btnRzS = document.getElementById('btnClaseResumen'); if (btnRzS) btnRzS.style.display = 'none';
 
   if (!alumnos.length) {
     lista.innerHTML = '<div class="empty-state"><p>No hay alumnos en este grupo.</p></div>';
