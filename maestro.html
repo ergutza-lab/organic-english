@@ -891,13 +891,21 @@ var _linksVideo = {1:{},2:{}};
     var h = new Date();
     return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
   }
+  // Jueves festivo (dic-2026): su clase se da el miércoles anterior y se registra
+  // con la fecha del jueves, así que ese miércoles se permite elegir el jueves.
+  function _maxEvalISO_() {
+    var h = new Date(), m = new Date(h.getFullYear(), h.getMonth(), h.getDate() + 1);
+    var iso = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0') + '-' + String(m.getDate()).padStart(2, '0');
+    if (h.getDay() === 3 && m.getDay() === 4 && (_esFestivoJS_(m) || FESTIVOS_FECHAS_MAE_JS.indexOf(iso) !== -1)) return iso;
+    return _hoyISO_();
+  }
   // Revisa si en la fecha elegida se puede evaluar. Devuelve { pos, error, pendientes }
   function _revisarLeccionFecha_(fecha) {
     var r = { pos: 0, error: '', pendientes: [] };
     if (!fecha) { r.error = 'Selecciona la fecha de la clase.'; return r; }
     var p = fecha.split('-'), f = new Date(+p[0], +p[1] - 1, +p[2]), w = f.getDay();
     if (w < 1 || w > 4) { r.error = 'Las clases son de lunes a jueves. Si diste la clase el viernes, registra la fecha del programa (el día que le tocaba).'; return r; }
-    if (fecha > _hoyISO_()) { r.error = 'No puedes evaluar una fecha futura.'; return r; }
+    if (fecha > _maxEvalISO_()) { r.error = 'No puedes evaluar una fecha futura.'; return r; }
     r.pos = _posCalendarioFecha_(fecha);
     if (!r.pos) { r.error = 'Esta fecha es anterior al inicio del grupo.'; return r; }
     if (r.pos > 64) { r.error = 'Tu grupo ya terminó las 64 lecciones de su nivel. Pide a Coordinación Académica que haga el cambio de nivel para poder evaluar.'; r.pos = 0; return r; }
@@ -950,7 +958,7 @@ var _linksVideo = {1:{},2:{}};
     var reg = leccionesPorFecha[iso] || [];
     if (reg.length) return { cls: reg.indexOf(pos) !== -1 ? 'ok' : 'mal', pos: pos, reg: reg };
     if (pendSet[iso]) return { cls: 'debe', pos: pos, reg: [] };
-    return { cls: iso > _hoyISO_() ? 'futuro' : 'nada', pos: pos, reg: [] };
+    return { cls: iso > _maxEvalISO_() ? 'futuro' : 'nada', pos: pos, reg: [] };
   }
   function calEvMover(delta) { calEvMes.setMonth(calEvMes.getMonth() + delta); renderCalEval(); }
   function calEvClick(iso) {
@@ -2166,7 +2174,7 @@ function renderPatronMaestro(patron) {
     var hoy=new Date();
     var hoyStr=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
     var esSabAbierto = grupoActual.tipoHorario === 'sabado';
-    document.getElementById('fechaClase').max = hoyStr;
+    document.getElementById('fechaClase').max = esSabAbierto ? hoyStr : _maxEvalISO_();
     document.getElementById('fechaClase').value = esSabAbierto ? _ultimoSabado_(hoyStr) : hoyStr;
     fechasRegistradas=[];
     leccionesEvaluadas={}; leccionesPorFecha={};
