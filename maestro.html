@@ -773,6 +773,17 @@ var _linksVideo = {1:{},2:{}};
     else l.setDate(l.getDate() - (w - 1));
     return l;
   }
+  // ── AJUSTE DE LECCIÓN POR GRUPO (dic-2026) — reposición de clases ──
+  // Desde "desde", la lección del calendario del grupo se recorre "delta".
+  // Debe coincidir con AJUSTE_LECCION_GRUPO de Académico (Apps Script).
+  var AJUSTE_LECCION_GRUPO = [
+    { grupo: 'J03', desde: '2026-12-23', delta: -6 }
+  ];
+  function _deltaLeccionGrupo_(idGrupo, iso) {
+    var d = 0; idGrupo = String(idGrupo || '').trim(); iso = String(iso || '').substring(0, 10);
+    AJUSTE_LECCION_GRUPO.forEach(function (a) { if (a.grupo === idGrupo && iso >= a.desde) d += a.delta; });
+    return d;
+  }
   function _posCalendarioFecha_(fechaIso) {
     if (!grupoActual || !grupoActual.fechaInicio || !fechaIso) return 0;
     var ini = _parseFechaLocal_(grupoActual.fechaInicio);
@@ -783,6 +794,7 @@ var _linksVideo = {1:{},2:{}};
     if (f < lun0) return 0;
     var n = 0, e = new Date(lun0);
     while (e <= f) { var w = e.getDay(); if (w >= 1 && w <= 4) n++; e.setDate(e.getDate() + 1); }
+    if (n > 0) n = Math.max(1, n + _deltaLeccionGrupo_(grupoActual.id, fechaIso));   // dic-2026: reposición
     return n;   // > 64 = el grupo ya terminó su nivel (falta el cambio de nivel)
   }
   function _fechaRegistroSel_() {
@@ -863,6 +875,22 @@ var _linksVideo = {1:{},2:{}};
     var ini = _parseFechaLocal_(grupoActual.fechaInicio);
     if (!ini || isNaN(ini.getTime())) return '';
     var d = _lunesInicioGrupo_(ini);
+    // dic-2026: si el grupo tiene ajuste de lección, se busca el ÚLTIMO día del
+    // calendario que marca esa lección (la reposición, no la fecha original).
+    var idG = grupoActual.id;
+    if (AJUSTE_LECCION_GRUPO.some(function (a) { return a.grupo === String(idG || '').trim(); })) {
+      var ult = '', raw = 0, e = new Date(d);
+      while (raw < 90) {
+        var w = e.getDay();
+        if (w >= 1 && w <= 4) {
+          raw++;
+          var iso = _isoDe_(e);
+          if (raw + _deltaLeccionGrupo_(idG, iso) === p) ult = iso;
+        }
+        e.setDate(e.getDate() + 1);
+      }
+      if (ult) return ult;
+    }
     d.setDate(d.getDate() + Math.floor((p - 1) / 4) * 7 + ((p - 1) % 4));
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -1166,6 +1194,12 @@ var _linksVideo = {1:{},2:{}};
           panelData.grupos = (panelData.grupos || []).filter(function(g){
             var estado = String(g.estado || g.Estado || g.status || '').trim().toLowerCase();
             return estado !== 'cancelado';
+          });
+          // dic-2026: ajuste de lección por reposición (ej. J03): la "clase de hoy" se recorre
+          panelData.grupos.forEach(function (g) {
+            var dl = _deltaLeccionGrupo_(g.id, _hoyISO_());
+            var tH = String(g.tipoHorario || '').toLowerCase();
+            if (dl && g.leccionActual && tH !== 'sabado' && tH !== 'personalizado') g.leccionActual = Math.max(1, (parseInt(g.leccionActual, 10) || 1) + dl);
           });
                 renderGrupos(panelData.grupos);
                 cargarBadgeRecuperaciones();
