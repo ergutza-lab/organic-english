@@ -633,8 +633,9 @@ select.hm-in option{padding:5px 6px}
     <div id="tab-material" class="tab-content">
       <div class="card" style="margin-bottom:16px;">
         <div class="card-header"><span class="card-title">Material de clases por nivel</span></div>
-        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Elige un nivel y marca la casilla de cada maestro para darle acceso a esa lección.</p>
-        <select id="materialNivelSelect" onchange="cargarGrillaMaterial()" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;min-width:200px;">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:6px;">Elige un nivel y marca la casilla de cada maestro para darle acceso a esa lección. Debajo de cada nivel ves qué grupos van en él: dale acceso solo a los maestros de esos grupos.</p>
+        <div id="materialNivelBotones"><div class="empty-state">Cargando niveles...</div></div>
+        <select id="materialNivelSelect" onchange="cargarGrillaMaterial()" style="display:none;">
           <option value="">Selecciona un nivel...</option>
         </select>
       </div>
@@ -3602,19 +3603,95 @@ function agregarMaestroMaterial(){
   cargarGrillaMaterial();
 }
 
+// ═══ MATERIAL POR NIVEL (dic-2026): botones de color por nivel en lugar de la lista ═══
+var _nivelesMaterialData = [];
+var MAT_CA_FILAS = [
+  { titulo: 'Adultos y Teens', codes: ['A1.1','A1.2','A2.1','A2.2','B1.1','B1.2','B2.1','B2.2'] },
+  { titulo: 'Kids',            codes: ['KIDS A1.1','KIDS A1.2','KIDS A2.1','KIDS A2.2'] },
+  { titulo: 'Otros',           codes: [] }
+];
+var MAT_CA_COLOR = { 'PRE-A1':'#fdd835', 'A1':'#1e3a6e', 'A2':'#1a6b8a', 'B1':'#2e7d52', 'B2':'#e8520a', 'C1':'#6b3fa0', 'KIDS':'#1aab52' };
+function _matCaCodigoRuta_(path) {
+  var p = String(path || '').split('/');           // Clases / A1 / ADULTS / BLOQUE 1
+  var nv = String(p[1] || '').toUpperCase(), tipo = String(p[2] || '').toUpperCase(), bl = (String(p[3] || '').match(/(\d)/) || [])[1];
+  if (/^[ABC]\d$/.test(nv) && bl) return (tipo === 'KIDS' ? 'KIDS ' : '') + nv + '.' + bl;
+  return '';
+}
+function _matCaCodigoGrupo_(g) {
+  var base = String(g.nivel || '').toUpperCase().replace(/^NIVEL\s+/, '');
+  var nv = (base.match(/^([ABC]\d)/) || [])[1];
+  if (!nv) return '';
+  var bl = parseInt(g.bloqueActual, 10) || ((base.match(/BLOQUE\s*(\d)/) || [])[1]) || 1;
+  return (/KIDS/.test(String(g.nombre || '').toUpperCase() + ' ' + base) ? 'KIDS ' : '') + nv + '.' + bl;
+}
+function _matCaColor_(code) {
+  var base = code.indexOf('KIDS') === 0 ? 'KIDS' : ((code.match(/([ABC]\d)/) || [])[1] || 'PRE-A1');
+  var c = MAT_CA_COLOR[base] || '#64748b';
+  if (/\.2$/.test(code)) {
+    var h = c.replace('#', ''), rgb = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); });
+    c = 'rgb(' + rgb.map(function (v) { return Math.round(v + (255 - v) * 0.22); }).join(',') + ')';
+  }
+  return c;
+}
+function _matCaEtq_(code) { return code.indexOf('KIDS ') === 0 ? '🌱 Kids ' + code.slice(5) : code; }
+function renderBotonesNivelMaterial() {
+  var wrap = document.getElementById('materialNivelBotones');
+  if (!wrap) return;
+  var sel = document.getElementById('materialNivelSelect').value;
+  var porCode = {}, otros = [];
+  _nivelesMaterialData.forEach(function (n) {
+    var c = _matCaCodigoRuta_(n.path);
+    if (c) porCode[c] = n; else otros.push(n);
+  });
+  var grupos = {};
+  (gruposData || []).forEach(function (g) {
+    if (String(g.estado || '').toUpperCase() === 'CANCELADO' || String(g.demo || '').toUpperCase() === 'DEMO') return;
+    var c = _matCaCodigoGrupo_(g);
+    if (c) (grupos[c] = grupos[c] || []).push(g.id);
+  });
+  function boton(code, n, etq, color) {
+    var activo = !!n, esSel = n && n.path === sel;
+    var gs = grupos[code] || [];
+    var deb = !activo ? 'Próximamente' : (gs.length ? 'Grupos: <b>' + (gs.length > 10 ? gs.slice(0, 10).join(', ') + ' +' + (gs.length - 10) : gs.join(', ')) + '</b>' : 'Sin grupos ahora');
+    return '<div style="display:flex;flex-direction:column;gap:4px;width:150px;">' +
+      '<button ' + (activo ? 'onclick="elegirNivelMaterial(\'' + n.path.replace(/'/g, "\\'") + '\')"' : 'disabled') +
+      ' style="background:' + color + ';color:' + (code === 'STARTER' ? '#3a2a00' : '#fff') + ';border:3px solid ' + (esSel ? '#fff' : 'transparent') + ';box-shadow:' + (esSel ? '0 0 0 3px ' + color + ',0 6px 16px rgba(0,0,0,.3)' : '0 3px 8px rgba(0,0,0,.2)') +
+      ';border-radius:14px;padding:12px 8px;font-size:18px;font-weight:900;cursor:' + (activo ? 'pointer' : 'not-allowed') + ';opacity:' + (activo ? 1 : .35) + ';">' + etq + '</button>' +
+      '<div style="font-size:11px;line-height:1.35;text-align:center;color:var(--muted);">' + deb + '</div></div>';
+  }
+  var html = '';
+  MAT_CA_FILAS.forEach(function (f) {
+    var items = f.codes.map(function (code) { return boton(code, porCode[code], _matCaEtq_(code), _matCaColor_(code)); });
+    if (f.titulo === 'Otros') items = otros.map(function (n) { var st = /STARTER/i.test(n.path); return boton(st ? 'STARTER' : '', n, st ? 'Starter' : n.etiqueta, st ? MAT_CA_COLOR['PRE-A1'] : '#475569'); });
+    if (!items.length) return;
+    html += '<div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.5px;margin:12px 0 6px;">' + f.titulo.toUpperCase() + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;">' + items.join('') + '</div>';
+  });
+  wrap.innerHTML = html;
+}
+function elegirNivelMaterial(path) {
+  var s = document.getElementById('materialNivelSelect');
+  s.value = path;
+  renderBotonesNivelMaterial();
+  cargarGrillaMaterial();
+}
+
 function cargarNivelesMaterial(){
-  if (_nivelesMaterialCargados) return;
+  if (_nivelesMaterialCargados) { renderBotonesNivelMaterial(); return; }
   fetch(APPS_SCRIPT+'?action=getNivelesGitHub',{redirect:'follow'})
     .then(function(r){return r.json();})
     .then(function(data){
       var sel=document.getElementById('materialNivelSelect');
       if(!data.success||!data.niveles||!data.niveles.length){
         sel.innerHTML='<option value="">No se encontraron niveles con material disponible</option>';
+        document.getElementById('materialNivelBotones').innerHTML='<div class="empty-state">No se encontraron niveles con material disponible.</div>';
         return;
       }
       _nivelesMaterialCargados=true;
       sel.innerHTML='<option value="">Selecciona un nivel...</option>'+
         data.niveles.map(function(n){return '<option value="'+n.path.replace(/"/g,'&quot;')+'">'+n.etiqueta+'</option>';}).join('');
+      _nivelesMaterialData=data.niveles;
+      renderBotonesNivelMaterial();
     })
     .catch(function(){
       document.getElementById('materialNivelSelect').innerHTML='<option value="">Error al cargar niveles</option>';
