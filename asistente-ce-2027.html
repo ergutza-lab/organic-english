@@ -413,6 +413,26 @@
     .section .empty-state h3{color:#ffffff}
     .section .empty-state p{color:#9fb0d8}
     .section > p{color:#aebcde!important;font-size:14px!important}
+
+    /* ── Pagos por validar: lista + revisión lado a lado (computadora) ── */
+    #oe-pagos-split{display:flex;gap:20px;align-items:flex-start}
+    #oe-pagos-split .oe-col-lista{flex:0 0 380px;min-width:0}
+    #oe-pago-detalle{flex:1;min-width:0;position:sticky;top:80px}
+    #oe-pago-vacio{border:2px dashed rgba(255,255,255,.18);border-radius:22px;padding:60px 24px;text-align:center;color:#9fb0d8;font-size:15px;font-weight:600;line-height:1.6}
+    #oe-pago-detalle .modal-comp-box{display:none;max-width:none;max-height:none;overflow:visible;background:#f7e7b4;border:2px solid #c2410c;border-radius:22px;padding:24px;animation:none}
+    #oe-pago-detalle.oe-activo .modal-comp-box{display:block}
+    #oe-pago-detalle.oe-activo #oe-pago-vacio{display:none}
+    #oe-pago-detalle .modal-alumno-data,#oe-pago-detalle .modal-visor{background:#fffaf0}
+    #oe-pago-detalle .modal-comp-titulo{font-size:20px;font-weight:800}
+    #oe-pago-detalle .btn-validar,#oe-pago-detalle .btn-rechazar{min-height:50px;font-size:16px!important;font-weight:800!important;border-radius:14px!important}
+    #modal-comprobante.oe-inline{display:none!important}
+    .pago-card.oe-sel{outline:4px solid rgba(251,146,60,.6);outline-offset:0}
+    @media(max-width:979px){#oe-pagos-split{display:block}#oe-pagos-split .oe-col-lista{flex:none}#oe-pago-detalle{display:none}}
+
+    /* ── Trámites: formulario e historial lado a lado (computadora) ── */
+    @media(min-width:980px){#sec-tramites.active{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);column-gap:20px;align-items:start}
+      #sec-tramites>div:nth-child(2){grid-row:span 2}}
+    #tram-historial{background:#f7e7b4;border-radius:18px;padding:16px 18px;color:#1c2b5e!important;min-height:80px}
     @media(max-width:600px){.oe-hola{font-size:26px}.oe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.oe-tile{min-height:130px;padding:14px}.oe-tile .ic{width:44px;height:44px}.oe-tile .num{font-size:30px}.oe-tile .t{font-size:16px}.oe-tile .d{display:none}#oe-secbar h1{font-size:22px}}
     @media (prefers-reduced-motion: reduce){.oe-tile,.oe-hero,.oe-tip{transition:none}.oe-tile:hover,.oe-hero:hover{transform:none}}
   </style>
@@ -5085,8 +5105,9 @@ function oePintarInicio(){
     g.ids.forEach(function(id){
       var s = OE_SEC[id], n = oeNum(id);
       if (s.urg && n) urg += n;
-      var borde = n ? s.o : 'rgba(249,224,183,.35)';
-      html += '<button class="oe-tile" onclick="oeIr(\''+id+'\')" style="border-color:'+borde+'">'+
+      var borde = n ? s.o : 'rgba(255,255,255,.6)';
+      var fondo = n ? '#f7e7b4' : '#ffffff';
+      html += '<button class="oe-tile" onclick="oeIr(\''+id+'\')" style="border-color:'+borde+';background:'+fondo+'">'+
         '<div class="top"><div class="ic" style="background:'+s.f+';color:'+s.o+'">'+oeIcono(id,30,s.c)+'</div>'+
         (n !== null ? '<div class="num" style="color:'+s.o+'">'+n+'</div>' : '')+'</div>'+
         '<div><div class="t">'+s.t+'</div><div class="d">'+s.d+'</div></div>'+
@@ -5138,6 +5159,65 @@ window.addEventListener('popstate', function(e){
   var id = e.state && e.state.oeSec;
   if (id) oeMostrarSeccion(id); else oeMostrarInicio();
 });
+
+// ── Pagos por validar: en computadora la revisión se abre a la derecha de la lista, sin ventana encima ──
+var OE_SPLIT_MIN = 980;
+(function(){
+  var sec = document.getElementById('sec-pagos'), lista = document.getElementById('lista-pagos');
+  if (!sec || !lista) return;
+  var split = document.createElement('div'); split.id = 'oe-pagos-split';
+  var colL = document.createElement('div'); colL.className = 'oe-col-lista';
+  var det = document.createElement('div'); det.id = 'oe-pago-detalle';
+  det.innerHTML = '<div id="oe-pago-vacio">Toca un comprobante de la lista<br>y aquí lo revisas y lo validas.</div>';
+  lista.parentNode.insertBefore(split, lista);
+  colL.appendChild(lista); split.appendChild(colL); split.appendChild(det);
+})();
+function oeEsCompu(){ return window.innerWidth >= OE_SPLIT_MIN; }
+function oeAcomodarRevision(){
+  var ov = document.getElementById('modal-comprobante'), det = document.getElementById('oe-pago-detalle');
+  if (!ov || !det) return;
+  var box = document.querySelector('#modal-comprobante .modal-comp-box') || document.querySelector('#oe-pago-detalle .modal-comp-box');
+  if (!box) return;
+  if (oeEsCompu()) { if (box.parentNode !== det) det.appendChild(box); ov.classList.add('oe-inline'); }
+  else { if (box.parentNode !== ov) ov.appendChild(box); ov.classList.remove('oe-inline'); det.classList.remove('oe-activo'); }
+}
+(function(){
+  var _abrir = abrirModalComp;
+  abrirModalComp = function(idAlumno, fechaPago, nombre, monto, grupo, cUrl, fila){
+    oeAcomodarRevision();
+    _abrir.apply(this, arguments);
+    if (oeEsCompu()) {
+      document.body.style.overflow = '';
+      document.getElementById('oe-pago-detalle').classList.add('oe-activo');
+      document.querySelectorAll('#lista-pagos .pago-card').forEach(function(c){ c.classList.toggle('oe-sel', String(c.getAttribute('data-fila')) === String(fila)); });
+    }
+  };
+  var _cerrar = cerrarModalComp;
+  cerrarModalComp = function(){
+    _cerrar.apply(this, arguments);
+    var det = document.getElementById('oe-pago-detalle'); if (det) det.classList.remove('oe-activo');
+    document.querySelectorAll('#lista-pagos .pago-card.oe-sel').forEach(function(c){ c.classList.remove('oe-sel'); });
+  };
+  var _render = renderPagos;
+  renderPagos = function(){
+    _render.apply(this, arguments);
+    var pagos = (datosPanel && datosPanel.pagos_pendientes) || [];
+    document.querySelectorAll('#lista-pagos .pago-card').forEach(function(c, i){ if (pagos[i]) c.setAttribute('data-fila', pagos[i].fila); });
+  };
+  window.addEventListener('resize', function(){ clearTimeout(window._oeRz); window._oeRz = setTimeout(oeAcomodarRevision, 150); });
+})();
+// Al entrar a Pagos en computadora se abre solo el primer comprobante.
+(function(){
+  var _mostrar = oeMostrarSeccion;
+  oeMostrarSeccion = function(id){
+    _mostrar.apply(this, arguments);
+    if (id === 'pagos' && oeEsCompu()) {
+      var det = document.getElementById('oe-pago-detalle');
+      if (det && !det.classList.contains('oe-activo')) { var b = document.querySelector('#lista-pagos .pago-card .btn-validar'); if (b) b.click(); }
+    }
+  };
+})();
+
 // Al entrar al panel siempre se arranca en el inicio.
 (function(){
   var _mp = mostrarPanel;
