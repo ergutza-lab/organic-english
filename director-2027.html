@@ -274,6 +274,7 @@
   #dv-grupos .filtro-btn{height:46px;padding:0 18px;font-size:14px;font-weight:800;border-radius:14px;border:2px solid rgba(255,255,255,.18);color:#e8ecf8;font-family:'Plus Jakarta Sans',sans-serif}
   #dv-grupos .filtro-btn.active{background:#4338ca;border-color:#818cf8;color:#fff}
   .dv-view .tabla-wrap{border-radius:18px}
+  @media(max-width:700px){.dv-areas{gap:8px}.dv-area{padding:10px;gap:8px;border-radius:14px}.dv-area .ic{width:34px;height:34px;border-radius:10px}.dv-area .ic svg{width:18px;height:18px}.dv-area .t{font-size:13.5px;line-height:1.2}.dv-area .n{font-size:12px}}
   @media(max-width:900px){#dv-inicio .resumen-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#dv-inicio .resumen-card:first-child{grid-row:auto;grid-column:span 2}#dv-inicio .fin-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-grid,.dv-areas{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-hola{font-size:28px}}
   @media(max-width:560px){.dv-tile{min-height:130px;padding:14px}.dv-tile .d{display:none}.dv-tile .num{font-size:28px}.dv-tile .t{font-size:16px}#dv-inicio .fin-item-val{font-size:22px}}
   @media (prefers-reduced-motion: reduce){.dv-tile,.dv-tip,.dv-area,#dv-inicio .fin-item{transition:none}.dv-tile:hover{transform:none}}
@@ -346,6 +347,7 @@
 
     <div id="dv-personal" class="dv-view">
       <div class="dv-areas" id="dv-areas"></div>
+      <div class="dv-tit" id="dv-area-tit" style="margin-top:4px"><i id="dv-area-dot" style="background:#38bdf8"></i><h2 id="dv-area-nom">Dirección</h2><span id="dv-area-n"></span></div>
       <div class="tabs">
       <button class="tab" onclick="switchTab('direccion',this)">Direccion</button>
       <button class="tab" onclick="switchTab('ca',this)">Coord. Academico</button>
@@ -3091,14 +3093,25 @@ function dvPintarAreas(){
       '<div class="ic" style="color:'+a.o+'">'+dvIcono(a.k,24,a.c)+'</div><div><div class="t">'+a.t+'</div><div class="n" style="color:'+a.c+'">'+(n!==''?n+(n===1?' persona':' personas'):'')+'</div></div></button>';
   });
   document.getElementById('dv-areas').innerHTML = h;
+  var a = DV_AREAS.filter(function(x){ return x.tab === dvAreaSel; })[0];
+  if (a) {
+    var arr = (typeof directorCache !== 'undefined' && directorCache) ? directorCache[a.key] : null;
+    document.getElementById('dv-area-nom').textContent = a.t;
+    document.getElementById('dv-area-dot').style.background = a.c;
+    document.getElementById('dv-area-n').textContent = arr ? (arr.length + (arr.length === 1 ? ' persona' : ' personas')) : '';
+  }
 }
 function dvSwitch(tab){
   var btn = null;
   document.querySelectorAll('.tabs .tab').forEach(function(b){ if ((b.getAttribute('onclick')||'').indexOf("'"+tab+"'") !== -1) btn = b; });
   if (btn) switchTab(tab, btn);
 }
-function dvArea(tab){ dvAreaSel = tab; dvSwitch(tab); dvPintarAreas(); }
+function dvArea(tab){
+  dvAreaSel = tab; dvSwitch(tab); dvPintarAreas();
+  if (window.innerWidth < 900) { var t = document.getElementById('dv-area-tit'); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); }
+}
 function dvMostrar(id){
+  try { sessionStorage.setItem('oe_dir_vista', id || 'inicio'); } catch(e) {}
   document.querySelectorAll('.dv-view').forEach(function(v){ v.classList.remove('active'); });
   var v = document.getElementById('dv-' + id); if (v) v.classList.add('active');
   var s = DV_SEC[id];
@@ -3124,12 +3137,44 @@ window.addEventListener('popstate', function(e){
   var _mp = mostrarPanel;
   mostrarPanel = function(){ _mp.apply(this, arguments); try { history.replaceState({dvSec:null}, '', location.pathname + location.search); } catch(e) {} dvMostrar('inicio'); };
   var _cf = construirFiltros;
-  construirFiltros = function(){ _cf.apply(this, arguments); if (document.getElementById('dv-inicio').classList.contains('active')) dvPintarInicio(); if (document.getElementById('dv-personal').classList.contains('active')) dvPintarAreas(); };
+  construirFiltros = function(){
+    _cf.apply(this, arguments);
+    if (window._dvVistaPendiente) { var vp = window._dvVistaPendiente; window._dvVistaPendiente = null; dvIr(vp); return; }
+    var act = document.querySelector('.dv-view.active'), id = act ? act.id.replace('dv-','') : 'inicio';
+    if (id === 'inicio') dvPintarInicio();
+    else if (id === 'personal') { dvSwitch(dvAreaSel); dvPintarAreas(); }
+    else if (DV_SEC[id] && DV_SEC[id].tab) dvSwitch(DV_SEC[id].tab);
+  };
   var fe = document.getElementById('dv-fecha');
   if (fe) { try { fe.textContent = new Date().toLocaleDateString('es-MX', {weekday:'long', day:'numeric', month:'long'}); } catch(e) {} }
   var w = function(id,k,c){ var el = document.getElementById(id); if (el) el.innerHTML = dvIcono(k,20,c); };
   w('dv-ic-pla','cal','#ffffff'); w('dv-ic-esp','mas','#ffffff'); w('dv-ic-can','cancel','#94a3b8');
   dvPintarInicio();
+})();
+
+// ── Sesión guardada: al cambiar de app o recargar, el director no tiene que volver a entrar ──
+(function(){
+  var KEY = 'oe_director_sesion', DIAS = 7;
+  var _mp2 = mostrarPanel;
+  mostrarPanel = function(){
+    try { if (directorData) localStorage.setItem(KEY, JSON.stringify({director: directorData, ts: Date.now()})); } catch(e) {}
+    return _mp2.apply(this, arguments);
+  };
+  var _lo = logout;
+  logout = function(){
+    try { localStorage.removeItem(KEY); sessionStorage.removeItem('oe_dir_vista'); } catch(e) {}
+    try { history.replaceState({dvSec:null}, '', location.pathname + location.search); } catch(e) {}
+    return _lo.apply(this, arguments);
+  };
+  try {
+    var g = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (g && g.director && (!g.ts || Date.now() - g.ts < DIAS * 864e5)) {
+      var vista = null; try { vista = sessionStorage.getItem('oe_dir_vista'); } catch(e) {}
+      directorData = g.director;
+      mostrarPanel();
+      if (vista && vista !== 'inicio' && DV_SEC[vista]) window._dvVistaPendiente = vista;
+    } else if (g) localStorage.removeItem(KEY);
+  } catch(e) {}
 })();
 </script>
 </body>
