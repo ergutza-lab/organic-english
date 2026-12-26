@@ -433,6 +433,15 @@
     @media(min-width:980px){#sec-tramites.active{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);column-gap:20px;align-items:start}
       #sec-tramites>div:nth-child(2){grid-row:span 2}}
     #tram-historial{background:#f7e7b4;border-radius:18px;padding:16px 18px;color:#1c2b5e!important;min-height:80px}
+
+    /* ── Buscador (Sin pago y Bajas) ── */
+    .oe-buscar{position:relative;margin:0 0 16px}
+    .oe-buscar input{width:100%;box-sizing:border-box;height:52px;border-radius:16px;border:2px solid rgba(255,255,255,.18);background:#13204a;color:#fff;font:600 16px 'Plus Jakarta Sans','Segoe UI',sans-serif;padding:0 48px 0 50px;outline:none}
+    .oe-buscar input:focus{border-color:#fb923c}
+    .oe-buscar input::placeholder{color:#8fa0c8}
+    .oe-buscar .lupa{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#9fb0d8;pointer-events:none}
+    .oe-buscar .limpiar{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:10px;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer;display:none}
+    .oe-buscar .res{margin-top:8px;font-size:13px;color:#9fb0d8;font-weight:600;min-height:16px}
     @media(max-width:600px){.oe-hola{font-size:26px}.oe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.oe-tile{min-height:130px;padding:14px}.oe-tile .ic{width:44px;height:44px}.oe-tile .num{font-size:30px}.oe-tile .t{font-size:16px}.oe-tile .d{display:none}#oe-secbar h1{font-size:22px}}
     @media (prefers-reduced-motion: reduce){.oe-tile,.oe-hero,.oe-tip{transition:none}.oe-tile:hover,.oe-hero:hover{transform:none}}
   </style>
@@ -5217,6 +5226,30 @@ function oeAcomodarRevision(){
     }
   };
 })();
+
+
+// ── Buscador en Sin pago y Bajas: filtra por nombre, ID, grupo o teléfono ──
+function oeNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function oeBuscador(listId, placeholder){
+  var lista = document.getElementById(listId); if (!lista) return;
+  var caja = document.createElement('div'); caja.className = 'oe-buscar';
+  caja.innerHTML = '<svg class="lupa" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>'+
+    '<input type="search" aria-label="'+placeholder+'" placeholder="'+placeholder+'" autocomplete="off">'+
+    '<button class="limpiar" type="button" aria-label="Borrar búsqueda">×</button><div class="res"></div>';
+  lista.parentNode.insertBefore(caja, lista);
+  var inp = caja.querySelector('input'), btn = caja.querySelector('.limpiar'), res = caja.querySelector('.res');
+  function filtrar(){
+    var q = oeNorm(inp.value.trim()), cards = lista.querySelectorAll('.alerta-card'), vis = 0;
+    btn.style.display = q ? 'block' : 'none';
+    cards.forEach(function(c){ var ok = !q || oeNorm(c.textContent).indexOf(q) !== -1; c.style.display = ok ? '' : 'none'; if (ok) vis++; });
+    res.textContent = q ? (vis ? vis + (vis === 1 ? ' alumno encontrado' : ' alumnos encontrados') : 'Ningún alumno coincide con "' + inp.value.trim() + '"') : '';
+  }
+  inp.addEventListener('input', filtrar);
+  btn.addEventListener('click', function(){ inp.value = ''; filtrar(); inp.focus(); });
+  new MutationObserver(function(){ if (inp.value) filtrar(); }).observe(lista, {childList:true, subtree:false});
+}
+oeBuscador('lista-alertas', 'Buscar alumno por nombre, ID o grupo…');
+oeBuscador('lista-bajas', 'Buscar alumno dado de baja por nombre, ID o grupo…');
 
 // Al entrar al panel siempre se arranca en el inicio.
 (function(){
