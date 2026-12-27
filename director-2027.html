@@ -342,7 +342,11 @@
   .tb-am{background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.45)}.tb-rj{background:rgba(239,68,68,.12);border:1px solid rgba(248,113,113,.45)}.tb-vd{background:rgba(34,197,94,.12);border:1px solid rgba(74,222,128,.45)}
   .tb-lista{max-height:180px;overflow:auto;margin-top:6px;font-size:11px;color:#e8ecf8;line-height:1.6}
   .tb-cargando{padding:60px;text-align:center;color:#9fb0d8;font:600 15px Fredoka,sans-serif}
-  .tb-mas{display:flex;align-items:center;gap:10px;margin:30px 0 4px}.tb-mas h2{font:700 20px Fredoka,sans-serif;color:#fff;margin:0}.tb-mas span{color:#9fb0d8;font-size:13px}
+  #dv-inicio.tb-cerrado>*:not(#tb-wrap){display:none!important}
+  .tb-mas{display:flex;align-items:center;gap:14px;width:100%;margin:22px 0 4px;padding:16px 20px;background:#13204a;border:1px solid rgba(255,255,255,.08);border-radius:18px;cursor:pointer;text-align:left;font-family:Sora,sans-serif}
+  .tb-mas:hover{background:#18275c}
+  .tb-mas h2{font:700 19px Fredoka,sans-serif;color:#fff;margin:0}.tb-mas span{color:#9fb0d8;font-size:13px;flex:1}
+  .tb-mas b{font:700 14px Fredoka,sans-serif;color:#1c1206;background:#f97316;border-radius:12px;padding:9px 16px;white-space:nowrap}
   @media(max-width:1250px){.tb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.tb-r2,.tb-r3{grid-template-columns:1fr 1fr}}
   @media(max-width:900px){.tb{grid-template-columns:1fr}.tb-side{position:static;flex-direction:row;flex-wrap:wrap}.tb-nv{width:auto}.tb-proy{display:none}.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-r2,.tb-r3{grid-template-columns:1fr}}
   @media print{body{background:#0b1430!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.panel-header,.tb-side,.tb-tr,#dv-inicio>*:not(#tb-wrap){display:none!important}.tb{grid-template-columns:1fr}}
@@ -3386,7 +3390,14 @@ function tbCargar(mes){
     .then(function(j){ TB.cargando = false; TB.data = j && j.success ? j : null; if (!TB.data) console.log('Tablero', j); tbPintar(); })
     .catch(function(e){ TB.cargando = false; console.log('Tablero', e); tbPintar(); });
 }
-function tbIrA(sel){ var el = document.querySelector(sel); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }
+function tbAbrirMas(abrir){
+  var ini = document.getElementById('dv-inicio'); if (!ini) return;
+  var cerrado = abrir === undefined ? !ini.classList.contains('tb-cerrado') : !abrir;
+  ini.classList.toggle('tb-cerrado', cerrado);
+  var b = document.getElementById('tb-mas-btn'); if (b) b.textContent = cerrado ? 'Mostrar ▾' : 'Ocultar ▴';
+  try { sessionStorage.setItem('oe_tb_mas', cerrado ? '0' : '1'); } catch(e) {}
+}
+function tbIrA(sel){ tbAbrirMas(true); setTimeout(function(){ var el = document.querySelector(sel); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 50); }
 function tbMontar(){
   var ini = document.getElementById('dv-inicio'); if (!ini || document.getElementById('tb-wrap')) return;
   var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -3398,8 +3409,10 @@ function tbMontar(){
     '<div class="tb-proy" id="tb-proy"><small>Proyección del mes</small><b>…</b></div></aside>' +
     '<div><div class="tb-top"><div><h1>Tablero de Dirección</h1><p id="tb-subt">Organic English</p></div><div class="tb-tr"><select class="tb-sel" id="tb-mes" onchange="tbCargar(this.value)">' + ops + '</select><button class="tb-btn" onclick="window.print()">Exportar PDF</button></div></div>' +
     '<div id="tb-main"></div></div></div>' +
-    '<div class="tb-mas"><h2>Semana y herramientas</h2><span>Finanzas de la catorcena, reportes, personal y grupos</span></div>';
+    '<button class="tb-mas" onclick="tbAbrirMas()"><h2>Semana y herramientas</h2><span>Finanzas de la catorcena, reportes, personal y grupos</span><b id="tb-mas-btn">Mostrar ▾</b></button>';
   ini.insertBefore(w, ini.firstChild);
+  var abierto = false; try { abierto = sessionStorage.getItem('oe_tb_mas') === '1'; } catch(e) {}
+  tbAbrirMas(abierto);
   tbPintar();
 }
 (function(){
