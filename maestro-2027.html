@@ -370,6 +370,19 @@
   .md-btn.aviso{background:#f7e7b4;color:#5a3d00;border-color:#e5c77a}
   .md-btn.falta{background:#fde2e2;color:#7f1d1d;border-color:#f87171}
   .md-btn.hecho{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.4)}
+  .md-btn.wa{background:#16a34a;border-color:#16a34a;color:#fff}
+  .md-btn.wa:hover{background:#15803d}
+  .md-btn.zoomlink{background:#f97316;border-color:#f97316;color:#fff}
+  .md-btn.zoomlink:hover{background:#ea580c}
+  .md-btn.zoom{background:#0891b2;border-color:#0891b2;color:#fff}
+  .md-btn.zoom:hover{background:#0e7490}
+  .md-btn.grab{background:#7c1d6f;border-color:#7c1d6f;color:#fff}
+  .md-btn.grab:hover{background:#5b0f52}
+  .md-btn.opc{min-height:36px;font-size:13px;font-weight:600;background:transparent;border-style:dashed;color:#cbd5f5}
+  .md-fila{display:flex;align-items:stretch;gap:8px;margin-top:6px}
+  .md-fila .md-btn{margin-top:0}
+  .md-chk{flex:0 0 44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#0b1430;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .md-chk[aria-pressed="true"]{background:#4ade80;border-color:#4ade80}
   .md-nota{font-size:12.5px;color:#9fb0d8;margin-top:6px;line-height:1.4}
   .md-bajo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin-top:4px}
   .md-caja{border-radius:20px;padding:16px 18px}
@@ -7031,6 +7044,12 @@ function mdMaterial(g){
   return c[0] || null;
 }
 function mdBtn(ico, txt, on, cls, ok){ return '<button class="md-btn ' + (cls || '') + '" onclick="' + on + '"><span aria-hidden="true">' + ico + '</span><span>' + txt + '</span>' + (ok ? '<span class="ok" aria-label="hecho">✓</span>' : '') + '</button>'; }
+function mdMarcasKey(){ return 'oe_md_' + (window.maestroData && maestroData.id || '') + '_' + _hoyISO_(); }
+function mdMarcas(){ try { return JSON.parse(localStorage.getItem(mdMarcasKey()) || '{}'); } catch(e) { return {}; } }
+function mdMarcar(id, paso){ var m = mdMarcas(); m[id + '|' + paso] = !m[id + '|' + paso]; try { localStorage.setItem(mdMarcasKey(), JSON.stringify(m)); } catch(e) {} mdPintar(); }
+function mdChkFila(id, paso, hecho, etq, btnHtml){
+  return '<div class="md-fila"><button class="md-chk" aria-pressed="' + (hecho ? 'true' : 'false') + '" aria-label="Marcar: ' + etq + '" onclick="mdMarcar(\'' + id + '\',\'' + paso + '\')">' + (hecho ? '✓' : '') + '</button>' + btnHtml + '</div>';
+}
 function mdPintar(){
   var cont = document.getElementById('md-dia');
   if (!cont || !window.panelData || !panelData.grupos) return;
@@ -7053,7 +7072,9 @@ function mdPintar(){
     if (sem === 4) tags += '<span class="md-tag" style="background:#fef3c7;color:#92400e">Semana de Mini Challenge</span>';
     if (sem === 8) tags += '<span class="md-tag" style="background:#ede9fe;color:#5b21b6">Semana de Grand Challenge</span>';
     if (t === 'semana' && d.getDay() === 3) { var jue = new Date(d); jue.setDate(d.getDate() + 1); if (mdFestivo(mdIsoDe(jue))) tags += '<span class="md-tag" style="background:#e0f2fe;color:#075985">Hoy das 2 lecciones (mañana es festivo)</span>'; }
-    if (reg === true) tags += '<span class="md-tag" style="background:rgba(74,222,128,.15);color:#86efac">Registrada ✓</span>';
+    var mk0 = mdMarcas(), completa = (reg === true || mk0[g.id + '|eval']) && mk0[g.id + '|grab'];
+    if (completa) tags += '<span class="md-tag" style="background:rgba(74,222,128,.15);color:#86efac">Clase completa ✓</span>';
+    else if (reg === true) tags += '<span class="md-tag" style="background:rgba(74,222,128,.15);color:#86efac">Registrada ✓ · falta grabación</span>';
     else if (!abierto) tags += '<span class="md-tag" style="background:' + (z.ok ? 'rgba(74,222,128,.15);color:#86efac' : '#f7e7b4;color:#5a3d00') + '">' + mdEsc(z.txt) + '</span>';
     var id = mdEsc(g.id).replace(/'/g, '');
     html += '<div class="md-clase' + (g.id === sigId ? ' sig' : '') + (reg === true ? ' hecha' : '') + '">' +
@@ -7063,21 +7084,23 @@ function mdPintar(){
       '<div class="md-tags">' + tags + '</div></div>';
     if (abierto) {
       var mat = t !== 'club' ? mdMaterial(g) : null, juegos = t !== 'club' && typeof juegosPracticaVisibles_ === 'function' && juegosPracticaVisibles_() && _urlJuegosClase_(g);
+      var mk = mdMarcas(), evalOk = reg === true || !!mk[g.id + '|eval'], grabOk = !!mk[g.id + '|grab'];
       html += '<div class="md-pasos">' +
         '<div class="md-paso"><h4>1 · Antes</h4>' +
-          mdBtn('🔗', mdEsc(z.txt), "mdZoom('" + id + "')", z.cls, z.ok) +
-          mdBtn('💬', 'Invitar al grupo', "mdInvitar('" + id + "')", g.linkWhats ? '' : '', false) +
+          mdBtn('🔗', mdEsc(z.txt), "mdZoom('" + id + "')", z.cls || 'zoomlink', z.ok) +
+          mdBtn('💬', 'Invitar al grupo', "mdInvitar('" + id + "')", 'wa', false) +
           (z.cls === 'aviso' ? '<div class="md-nota">Lleva varios días con el mismo link. Si ya venció, actualízalo antes de la clase.</div>' : '') +
         '</div>' +
         '<div class="md-paso"><h4>2 · En clase</h4>' +
-          mdBtn('🖥️', 'Entrar a Zoom', "mdEntrarZoom('" + id + "')", '', false) +
           (t === 'club' ? mdBtn('💬', 'Abrir el Chat Club', "abrirClub('" + id + "')", '', false)
-                        : mdBtn('📖', mat ? 'Abrir ' + mdEsc(mdLeccionTxt(g)) : 'Material de la clase', "mdLeccion('" + id + "')", '', false)) +
-          (juegos ? mdBtn('🎮', 'Juegos de la lección', "mdJuegos('" + id + "')", '', false) : '') +
+                        : mdBtn('📖', mat ? 'Material: ' + mdEsc(mdLeccionTxt(g)) : 'Material de la clase', "mdLeccion('" + id + "')", '', false)) +
+          mdBtn('🖥️', 'Entrar a Zoom', "mdEntrarZoom('" + id + "')", 'zoom', false) +
+          (juegos ? mdBtn('🎮', 'Opcional: juegos de la lección', "mdJuegos('" + id + "')", 'opc', false) : '') +
         '</div>' +
         '<div class="md-paso"><h4>3 · Después</h4>' +
-          mdBtn('✅', reg === true ? 'Evaluación registrada' : 'Registrar evaluación', "mdRegistrar('" + id + "')", reg === true ? 'hecho' : '', reg === true) +
-          mdBtn('🎥', 'Subir grabación', "mdGrabacion('" + id + "')", '', false) +
+          mdChkFila(id, 'eval', evalOk, 'evaluación registrada', mdBtn('✅', evalOk ? 'Evaluación registrada' : 'Registrar evaluación', "mdRegistrar('" + id + "')", evalOk ? 'hecho' : '', false)) +
+          mdChkFila(id, 'grab', grabOk, 'grabación subida', mdBtn('🎥', grabOk ? 'Grabación subida' : 'Subir grabación', "mdGrabacion('" + id + "')", 'grab', false)) +
+          (evalOk && grabOk ? '<div class="md-nota" style="color:#86efac;font-weight:700">Clase completa ✓</div>' : '<div class="md-nota">Palomea cada paso cuando lo termines.</div>') +
         '</div></div>';
     }
     html += '</div>';
@@ -7198,7 +7221,7 @@ function mdGrabacion(id){
   var t = mdTipo(g);
   if (t === 'club') { grupoActual = g; abrirModalGrabacionClub(); return; }
   if (t === 'personalizado' && typeof abrirModalGrabacionPersonalizado === 'function') { grupoActual = g; abrirModalGrabacionPersonalizado(); return; }
-  abrirModalGrabacion(id);
+  abrirGrupo(id); setTimeout(function () { if (typeof abrirGrabacionesSemana === 'function') abrirGrabacionesSemana(); }, 80);
 }
 (function(){
   var _rg = window.renderGrupos;
