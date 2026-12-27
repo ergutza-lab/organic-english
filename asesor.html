@@ -4697,7 +4697,13 @@ function ktNombreArchivo(x, blob) {
 function ktObtener(x) {
   if (ktBlobs[x.id]) return Promise.resolve(ktBlobs[x.id]);
   return fetch(x.url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
-    .then(function (b) { var f = new File([b], ktNombreArchivo(x, b), { type: b.type || 'application/octet-stream' }); ktBlobs[x.id] = f; return f; });
+    .then(function (b) {
+      // GitHub entrega los videos como "octet-stream": se pone el tipo real para poder compartirlos a WhatsApp/Facebook
+      var nom = ktNombreArchivo(x, b), ext = (nom.split('.').pop() || '').toLowerCase();
+      var TIPOS = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+      var tipo = (b.type && b.type !== 'application/octet-stream') ? b.type : (TIPOS[ext] || 'application/octet-stream');
+      var f = new File([b], nom, { type: tipo }); ktBlobs[x.id] = f; return f;
+    });
 }
 
 function ktGuardarArchivo(f) {
