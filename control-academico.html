@@ -4295,7 +4295,8 @@ function atrCargar(){
       'Clase del día: <b>' + (d.leccion ? hmEsc_(d.leccion) : '—') + '</b><br>' +
       'Se registra a nombre de: <b>' + hmEsc_(dio.nombre || 'Sin maestro') + '</b>' + (d.yaCubierta ? ' (cobertura)' : '') + '<br>' +
       '<span style="color:#94a3b8">Quedará como "Evaluado por: Coordinación Académica, a nombre de ' + hmEsc_(dio.nombre || '') + '".</span>' +
-      (d.tipoHorario === 'sabado' ? '<br><span style="color:#fde68a">Sabatino: la misma evaluación se guarda para las 4 clases del sábado.</span>' : '');
+      (d.tipoHorario === 'sabado' ? '<br><span style="color:#fde68a">Sabatino: la misma evaluación se guarda para las 4 clases del sábado.</span>' : '') +
+      (d.aviso ? '<div style="margin-top:10px;background:rgba(250,204,21,.14);border:1.5px solid rgba(250,204,21,.6);border-radius:10px;padding:10px 12px;color:#fde68a;font-weight:600;line-height:1.45">⚠️ ' + hmEsc_(d.aviso) + '</div>' : '');
     atrAlumnos = a.alumnos || [];
     if (!atrAlumnos.length) { lista.innerHTML = '<div class="hm-vacio" style="margin-bottom:12px">Este grupo no tiene alumnos activos.</div>'; return; }
     lista.innerHTML = '<label class="hm-lbl">Evaluación de cada alumno</label>' + atrAlumnos.map(function(al){
@@ -4339,6 +4340,10 @@ function guardarAtrasada(){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (!d.success && !/ya (fue registrada|tiene evaluación|están registradas)/i.test(d.error || '')) throw new Error(d.error || 'No se pudo guardar la evaluación.');
+      // dic-2026: si esa fecha ya tenía evaluación, NO se guarda otra clase; solo se cambiaría la grabación de ese día
+      if (!d.success && !confirm('Esta fecha (' + fecha + ') YA tenía evaluación registrada, así que no se guarda una clase nueva.\n\n' +
+          'Si esta es la clase del jueves festivo, cancela y elige la fecha del JUEVES.\n\n' +
+          '¿Quieres solo reemplazar la grabación de ese día por este link?')) throw new Error('No se guardó nada. Revisa la fecha.');
       btn.textContent = 'Guardando grabación...';
       return fetch(APPS_SCRIPT + '?action=guardarGrabacionClase&idGrupo=' + encodeURIComponent(idGrupo) + '&fecha=' + encodeURIComponent(fecha) +
         '&claseNum=1&link=' + encodeURIComponent(link) + '&origen=CA&idMaestro=' + encodeURIComponent(caData ? (caData.id || 'CA') : 'CA'), { redirect:'follow' })
