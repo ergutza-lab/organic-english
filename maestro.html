@@ -773,19 +773,44 @@ var _linksVideo = {1:{},2:{}};
     else l.setDate(l.getDate() - (w - 1));
     return l;
   }
-  // ── AJUSTE DE LECCIÓN POR GRUPO (dic-2026) — reposición de clases ──
-  // Desde "desde", la lección del calendario del grupo se recorre "delta".
-  // Debe coincidir con AJUSTE_LECCION_GRUPO de Académico (Apps Script).
-  var AJUSTE_LECCION_GRUPO = [
-    { grupo: 'J03', desde: '2026-12-23', delta: -6 }
-  ];
-  function _deltaLeccionGrupo_(idGrupo, iso) {
-    var d = 0; idGrupo = String(idGrupo || '').trim(); iso = String(iso || '').substring(0, 10);
-    AJUSTE_LECCION_GRUPO.forEach(function (a) { if (a.grupo === idGrupo && iso >= a.desde) d += a.delta; });
-    return d;
+  // ── LECCIÓN FIJA POR FECHA (dic-2026) — reposición de clases ──
+  // Para un grupo desfasado, cada fecha de clase marca una lección fija (1-64),
+  // incluidos los viernes extra. Debe coincidir con LECCION_FIJA_GRUPO de Académico.
+  var LECCION_FIJA_GRUPO = {
+    'J03': {
+      '2026-11-23': 1, '2026-11-24': 2, '2026-11-25': 3, '2026-11-26': 4, '2026-11-30': 5, '2026-12-01': 6,
+      '2026-12-02': 7, '2026-12-03': 8, '2026-12-07': 9, '2026-12-08': 10, '2026-12-09': 11, '2026-12-10': 12,
+      
+      '2026-12-23': 13, '2026-12-24': 14, '2026-12-28': 15, '2026-12-29': 16, '2026-12-30': 17, '2026-12-31': 18,
+      '2027-01-04': 19, '2027-01-05': 20, '2027-01-06': 21, '2027-01-07': 22, '2027-01-08': 23, '2027-01-11': 24,
+      '2027-01-12': 25, '2027-01-13': 26, '2027-01-14': 27, '2027-01-15': 28, '2027-01-18': 29, '2027-01-19': 30,
+      '2027-01-20': 31, '2027-01-21': 32
+    }
+  };
+  // Días anulados (clase de otro nivel por error, evaluaciones eliminadas): no se registran.
+  var DIAS_ANULADOS_GRUPO = { 'J03': ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-21', '2026-12-22'] };
+  function _diaAnuladoGrupo_(idGrupo, iso) {
+    var l = DIAS_ANULADOS_GRUPO[String(idGrupo || '').trim()];
+    return !!l && l.indexOf(String(iso || '').substring(0, 10)) !== -1;
+  }
+  function _leccionFijaGrupo_(idGrupo, iso) {
+    var m = LECCION_FIJA_GRUPO[String(idGrupo || '').trim()];
+    return (m && m[String(iso || '').substring(0, 10)]) || 0;
+  }
+  // Lección del grupo en la última fecha de su tabla igual o anterior a "iso" (0 si no aplica).
+  function _leccionFijaHasta_(idGrupo, iso) {
+    var m = LECCION_FIJA_GRUPO[String(idGrupo || '').trim()];
+    if (!m) return 0;
+    var fechas = Object.keys(m).sort();
+    if (!fechas.length || iso < fechas[0] || iso > fechas[fechas.length - 1]) return 0;
+    var v = 0;
+    fechas.forEach(function (k) { if (k <= iso) v = m[k]; });
+    return v;
   }
   function _posCalendarioFecha_(fechaIso) {
     if (!grupoActual || !grupoActual.fechaInicio || !fechaIso) return 0;
+    var fija = _leccionFijaGrupo_(grupoActual.id, fechaIso);   // dic-2026: reposición
+    if (fija) return fija;
     var ini = _parseFechaLocal_(grupoActual.fechaInicio);
     var p = String(fechaIso).substring(0, 10).split('-');
     var f = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -794,7 +819,6 @@ var _linksVideo = {1:{},2:{}};
     if (f < lun0) return 0;
     var n = 0, e = new Date(lun0);
     while (e <= f) { var w = e.getDay(); if (w >= 1 && w <= 4) n++; e.setDate(e.getDate() + 1); }
-    if (n > 0) n = Math.max(1, n + _deltaLeccionGrupo_(grupoActual.id, fechaIso));   // dic-2026: reposición
     return n;   // > 64 = el grupo ya terminó su nivel (falta el cambio de nivel)
   }
   function _fechaRegistroSel_() {
@@ -875,20 +899,12 @@ var _linksVideo = {1:{},2:{}};
     var ini = _parseFechaLocal_(grupoActual.fechaInicio);
     if (!ini || isNaN(ini.getTime())) return '';
     var d = _lunesInicioGrupo_(ini);
-    // dic-2026: si el grupo tiene ajuste de lección, se busca el ÚLTIMO día del
-    // calendario que marca esa lección (la reposición, no la fecha original).
-    var idG = grupoActual.id;
-    if (AJUSTE_LECCION_GRUPO.some(function (a) { return a.grupo === String(idG || '').trim(); })) {
-      var ult = '', raw = 0, e = new Date(d);
-      while (raw < 90) {
-        var w = e.getDay();
-        if (w >= 1 && w <= 4) {
-          raw++;
-          var iso = _isoDe_(e);
-          if (raw + _deltaLeccionGrupo_(idG, iso) === p) ult = iso;
-        }
-        e.setDate(e.getDate() + 1);
-      }
+    // dic-2026: si el grupo tiene lección fija por fecha, se usa el ÚLTIMO día
+    // de su tabla con esa lección (la reposición, no la fecha original).
+    var tabla = LECCION_FIJA_GRUPO[String(grupoActual.id || '').trim()];
+    if (tabla) {
+      var ult = '';
+      Object.keys(tabla).sort().forEach(function (k) { if (tabla[k] === p) ult = k; });
       if (ult) return ult;
     }
     d.setDate(d.getDate() + Math.floor((p - 1) / 4) * 7 + ((p - 1) % 4));
@@ -907,9 +923,9 @@ var _linksVideo = {1:{},2:{}};
     var q = fecha.split('-'), hasta = new Date(+q[0], +q[1] - 1, +q[2]);
     var faltan = [];
     for (var d = new Date(desde); d < hasta; d.setDate(d.getDate() + 1)) {
-      var w = d.getDay(); if (w < 1 || w > 4) continue;
       var iso = _isoDe_(d);
-      if ((leccionesPorFecha[iso] || []).length) continue;
+      var w = d.getDay(); if ((w < 1 || w > 4) && !_leccionFijaGrupo_(grupoActual.id, iso)) continue;
+      if ((leccionesPorFecha[iso] || []).length || _diaAnuladoGrupo_(grupoActual.id, iso)) continue;
       var pp = _posCalendarioFecha_(iso);
       if (!pp || pp > 64) break;
       faltan.push(pp);
@@ -933,8 +949,9 @@ var _linksVideo = {1:{},2:{}};
     var r = { pos: 0, error: '', pendientes: [] };
     if (!fecha) { r.error = 'Selecciona la fecha de la clase.'; return r; }
     var p = fecha.split('-'), f = new Date(+p[0], +p[1] - 1, +p[2]), w = f.getDay();
-    if (w < 1 || w > 4) { r.error = 'Las clases son de lunes a jueves. Si diste la clase el viernes, registra la fecha del programa (el día que le tocaba).'; return r; }
+    if ((w < 1 || w > 4) && !_leccionFijaGrupo_(grupoActual && grupoActual.id, fecha)) { r.error = 'Las clases son de lunes a jueves. Si diste la clase el viernes, registra la fecha del programa (el día que le tocaba).'; return r; }
     if (fecha > _maxEvalISO_()) { r.error = 'No puedes evaluar una fecha futura.'; return r; }
+    if (_diaAnuladoGrupo_(grupoActual && grupoActual.id, fecha)) { r.error = 'Ese día se dio una lección de otro nivel por error. Sus evaluaciones se eliminaron y no se registra; esas lecciones se reponen en otra fecha.'; return r; }
     r.pos = _posCalendarioFecha_(fecha);
     if (!r.pos) { r.error = 'Esta fecha es anterior al inicio del grupo.'; return r; }
     if (r.pos > 64) { r.error = 'Tu grupo ya terminó las 64 lecciones de su nivel. Pide a Coordinación Académica que haga el cambio de nivel para poder evaluar.'; r.pos = 0; return r; }
@@ -1197,9 +1214,8 @@ var _linksVideo = {1:{},2:{}};
           });
           // dic-2026: ajuste de lección por reposición (ej. J03): la "clase de hoy" se recorre
           panelData.grupos.forEach(function (g) {
-            var dl = _deltaLeccionGrupo_(g.id, _hoyISO_());
-            var tH = String(g.tipoHorario || '').toLowerCase();
-            if (dl && g.leccionActual && tH !== 'sabado' && tH !== 'personalizado') g.leccionActual = Math.max(1, (parseInt(g.leccionActual, 10) || 1) + dl);
+            var lf = _leccionFijaHasta_(g.id, _hoyISO_());
+            if (lf) g.leccionActual = lf > 32 ? lf - 32 : lf;
           });
                 renderGrupos(panelData.grupos);
                 cargarBadgeRecuperaciones();
