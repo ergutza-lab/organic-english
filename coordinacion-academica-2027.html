@@ -472,8 +472,10 @@ select.hm-in option{padding:5px 6px}
           <span><i style="background:#ea580c"></i>Le tocaba clase y no está registrada (⚠ no suma)</span>
           <span><i style="background:#fb923c;outline:2px dashed #fff;outline-offset:-3px"></i>Registrada tarde o por CA (sí suma)</span>
           <span><i style="background:#334155"></i>Hoy / próxima</span>
+          <span><i style="background:#22d3ee"></i>✏️ Corregida a mano</span>
         </div>
-        <div class="hm-ro">🔒 Solo lectura. Las horas salen solas cuando el maestro evalúa y sube la grabación de su clase. Pasa el puntero sobre un cuadrito para ver el detalle.</div>
+        <div class="hm-ro">Las horas salen solas cuando el maestro evalúa y sube la grabación. Toca un cuadrito para ver el detalle. Si hay un error que no se arregla así, ahí mismo lo corriges: pide el motivo y le avisa a Dirección.</div>
+        <div id="hcLista"></div>
         <div class="hm-det" id="hmDet"></div>
       </div>
       <div id="hmTip"></div>
@@ -3962,9 +3964,10 @@ function cargarHorasSemana(){
 // Estado de un cuadrito (varias clases en el mismo día)
 function hmCelda_(cl){
   var h = 0, est = 'ok';
-  cl.forEach(function(c){ if (c.st==='ok'||c.st==='cobertura'||c.st==='tardia'||c.st==='ca') h += c.h; });
+  cl.forEach(function(c){ if (c.st==='ok'||c.st==='cobertura'||c.st==='tardia'||c.st==='ca'||c.st==='corr') h += c.h; });
   var tiene = function(s){ return cl.some(function(c){ return c.st===s; }); };
   if (tiene('pendiente')) est = 'pe';
+  else if (tiene('corr')) est = 'cr';
   else if (tiene('tardia') || tiene('ca')) est = 'ta';
   else if (tiene('cubierta') && !tiene('ok') && !tiene('cobertura')) est = 'cu';
   else if (tiene('cobertura')) est = 'cb';
@@ -3976,9 +3979,9 @@ function hmCelda_(cl){
 }
 
 function hmLinea_(c){
-  var col = { ok:'#86efac', cobertura:'#93c5fd', cubierta:'#fde047', pendiente:'#fdba74', tardia:'#fdba74', ca:'#fdba74', hoy:'#cbd5e1', futura:'#94a3b8' }[c.st] || '#cbd5e1';
-  var suma = (c.st==='ok'||c.st==='cobertura'||c.st==='tardia'||c.st==='ca') ? (c.h + ' h') : (c.st==='cubierta' ? 'no suma' : (c.st==='pendiente' ? c.h+' h · no suma' : c.h+' h'));
-  var etq = { ok:'Registrada', cobertura:'Cobertura', cubierta:'Cubierta', pendiente:'⚠ Sin registro', tardia:'Tardía', ca:'Registrada por CA (fuera de tiempo)', hoy:'Hoy', futura:'Próxima' }[c.st] || c.st;
+  var col = { ok:'#86efac', cobertura:'#93c5fd', cubierta:'#fde047', pendiente:'#fdba74', tardia:'#fdba74', ca:'#fdba74', corr:'#67e8f9', hoy:'#cbd5e1', futura:'#94a3b8' }[c.st] || '#cbd5e1';
+  var suma = (c.st==='ok'||c.st==='cobertura'||c.st==='tardia'||c.st==='ca'||c.st==='corr') ? (c.h + ' h') : (c.st==='cubierta' ? 'no suma' : (c.st==='pendiente' ? c.h+' h · no suma' : c.h+' h'));
+  var etq = { ok:'Registrada', cobertura:'Cobertura', cubierta:'Cubierta', pendiente:'⚠ Sin registro', tardia:'Tardía', ca:'Registrada por CA (fuera de tiempo)', corr:'✏️ Corregida a mano', hoy:'Hoy', futura:'Próxima' }[c.st] || c.st;
   return '<b style="color:#fff">' + hmEsc_(c.g) + '</b> — ' + suma + ' · <span style="color:' + col + '">' + etq + '</span>' + (c.nota ? '<br><span style="color:#94a3b8">' + hmEsc_(c.nota) + '</span>' : '');
 }
 
@@ -4003,7 +4006,7 @@ function hmRender(){
     var t = 0;
     h += '<tr><td class="m"><small>' + hmEsc_(m.id) + '</small>' + hmEsc_(m.nombre) + '</td>';
     m.dias.forEach(function(cl, di){
-      if (!cl || !cl.length){ h += '<td class="vac">–</td>'; return; }
+      if (!cl || !cl.length){ h += dias[di] <= d.hoy ? '<td class="vac hc" title="Agregar o corregir" onclick="hmVer(' + mi + ',' + di + ')">–</td>' : '<td class="vac">–</td>'; return; }
       var c = hmCelda_(cl);
       cl.forEach(function(x){ if (x.st==='pendiente') pen++; if (x.st==='cobertura') cob += x.h; });
       t += c.h; colT[di] += c.h;
@@ -4016,7 +4019,7 @@ function hmRender(){
       } else if (c.est === 'fu') {
         txt = c.prox + ' h';
       } else {
-        txt = (c.est==='cu' ? '↷ ' : '') + c.h;
+        txt = (c.est==='cu' ? '↷ ' : c.est==='cr' ? '✏️ ' : '') + c.h;
       }
       h += '<td class="h ' + c.est + '" onmouseenter="hmTip(event,' + mi + ',' + di + ')" onmousemove="hmMv(event)" onmouseleave="hmOut()" onclick="hmVer(' + mi + ',' + di + ')">' + txt + '</td>';
     });
@@ -4030,6 +4033,7 @@ function hmRender(){
   document.getElementById('hmCob').textContent = cob;
   document.getElementById('hmPen').textContent = pen;
   document.getElementById('hmDet').style.display = 'none';
+  hcLista_();
 }
 
 function hmTexto_(mi, di){
@@ -4046,7 +4050,73 @@ function hmMv(e){
   el.style.left = x + 'px'; el.style.top = (e.pageY + 14) + 'px';
 }
 function hmOut(){ document.getElementById('hmTip').style.display = 'none'; }
-function hmVer(mi, di){ var el = document.getElementById('hmDet'); el.innerHTML = hmTexto_(mi, di); el.style.display = 'block'; }
+function hmVer(mi, di){ hmOut(); hcAbre(hmDatos.maestros[mi].id, di); }
+
+
+/* ═══ Corregir horas a mano (28-dic-2026): motivo obligatorio, clave y aviso a Dirección ═══ */
+var HC = null, hcClave = '';
+function hcQ(i){ return document.getElementById(i); }
+function hcLista_(){
+  var el = hcQ('hcLista'), L = hmDatos && hmDatos.correcciones || []; if (!el) return;
+  el.innerHTML = L.length ? '<h4>✏️ Correcciones de esta semana <span>' + L.length + '</span></h4>' + L.map(function(c){
+    return '<div class="hcl"><div><b>' + hmEsc_(c.maestro) + '</b> · ' + hmEsc_(c.idGrupo) + ' · ' + hmCorta_(c.fecha) + '<br><span>' + hmEsc_(c.motivo) + '</span></div><div class="r"><b>' + hmEsc_(c.antes) + ' → ' + hmEsc_(c.despues) + '</b><br><span>' + hmEsc_(c.quien) + ' · ' + hmCorta_(c.cuando.substring(0, 10)) + '</span></div></div>'; }).join('') : '';
+}
+function hcCaja_(h){
+  var m = hcQ('hcMod');
+  if (!m){ m = document.createElement('div'); m.id = 'hcMod'; m.onclick = function(e){ if (e.target === m) hcCierra(); }; document.body.appendChild(m); document.addEventListener('keydown', function(e){ if (e.key === 'Escape') hcCierra(); }); }
+  m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Horas del maestro">' + h + '</div>'; m.style.display = 'flex';
+}
+function hcCierra(){ if (HC && HC.oc) return; var m = hcQ('hcMod'); if (m) m.style.display = 'none'; }
+function hcCab_(t){ return '<header><div><h3>' + hmEsc_(HC.m.nombre) + '</h3><small>' + t + '</small></div><button onclick="hcCierra()" aria-label="Cerrar">✕</button></header>'; }
+function hcSe_(f){ return f && (f <= hmDatos.hoy || hmDatos.dias[HC.di] <= hmDatos.hoy); }
+function hcAbre(id, di){
+  var m = hmDatos.maestros.filter(function(x){ return x.id === id; })[0]; if (!m) return;
+  HC = { m: m, di: di }; var dia = hmDatos.dias[di], cl = m.dias[di] || [];
+  hcCaja_(hcCab_(HM_DIAS[di] + ' ' + hmCorta_(dia)) + (cl.length ? cl.map(function(x, i){
+    return '<div class="hcc"><div>' + hmLinea_(x) + '</div>' + (x.st !== 'cubierta' && hcSe_(x.f) ? '<button onclick="hcForma(' + i + ')">✏️ Corregir</button>' : '') + '</div>'; }).join('') : '<p class="hcn">Este maestro no tiene clases ese día.</p>') +
+    (dia <= hmDatos.hoy ? '<button class="hca" onclick="hcForma(-1)">＋ Agregar una clase que no aparece</button>' : '<p class="hcn">Se podrá corregir cuando pase la clase.</p>'));
+}
+function hcForma(i){
+  var x = i < 0 ? null : HC.m.dias[HC.di][i], cuenta = x && /^(ok|cobertura|tardia|ca|corr)$/.test(x.st);
+  HC.x = x; HC.f = x ? x.f : hmDatos.dias[HC.di]; HC.antes = cuenta ? x.h : 0; HC.h = cuenta ? x.h : (x ? x.h || 1 : 1); HC.a = 'horas'; HC.oc = 0;
+  // Semana de nómina: de viernes a jueves
+  var h = hmFecha_(hmDatos.hoy); h.setDate(h.getDate() - (h.getDay() + 2) % 7);
+  var gs = x ? [] : gruposData.filter(function(g){ return String(g.estado || '').toUpperCase() !== 'CANCELADO' && String(g.demo || '').toUpperCase() !== 'DEMO'; }).map(function(g){ return String(g.id); }).sort();
+  hcCaja_(hcCab_((x ? hmEsc_(x.g) + ' · ' : '') + HM_DIAS[HC.di] + ' ' + hmCorta_(hmDatos.dias[HC.di])) +
+    (hmFecha_(HC.f) < h ? '<div class="hcw">Esta clase es de una semana de nómina anterior. Si ya se pagó, el ajuste hay que verlo con Recursos Humanos.</div>' : '') +
+    (x ? '<div class="hct" id="hcT"><button data-a="horas" onclick="hcAcc(\'horas\')">Cambiar horas</button><button data-a="pasar" onclick="hcAcc(\'pasar\')">La dio otro maestro</button>' + (x.st === 'corr' ? '<button data-a="auto" onclick="hcAcc(\'auto\')">Regresar a automático</button>' : '') + '</div>'
+       : '<label for="hcG">Grupo</label><select id="hcG"><option value="">Elige el grupo</option>' + gs.map(function(g){ return '<option>' + hmEsc_(g) + '</option>'; }).join('') + '</select>') +
+    '<div id="hcB"></div><label for="hcM">Motivo del cambio *</label><textarea id="hcM" rows="3" maxlength="400" placeholder="Qué pasó y por qué se corrige"></textarea>' +
+    '<label for="hcK">Tu clave *</label><input id="hcK" type="password" autocomplete="off" placeholder="La misma con la que entras">' +
+    '<div class="hcd">📣 <span><b>Dirección recibirá un correo</b> con tu nombre, el cambio y el motivo. Este cambio modifica el pago del maestro.</span></div>' +
+    '<div class="hce" id="hcE" role="alert"></div><button class="hcg" id="hcS" onclick="hcGuarda()">Guardar y avisar a Dirección</button>');
+  hcQ('hcK').value = hcClave; hcAcc('horas');
+}
+function hcAcc(a){
+  HC.a = a; Array.prototype.forEach.call(document.querySelectorAll('#hcT button'), function(b){ b.className = b.getAttribute('data-a') === a ? 'on' : ''; });
+  hcQ('hcB').innerHTML = a === 'horas' ? '<label>Horas que se le cuentan' + (HC.x ? ' <small>(ahora: ' + HC.antes + ')</small>' : '') + '</label><div class="hcs"><button onclick="hcMas(-1)" aria-label="Menos">−</button><b id="hcH">' + HC.h + '</b><button onclick="hcMas(1)" aria-label="Más">＋</button><span id="hcHt"></span></div>'
+    : a === 'pasar' ? '<label for="hcN">¿Quién dio la clase?</label><select id="hcN"><option value="">Elige al maestro</option>' + maestrosData.filter(function(m){ return m.activo && m.id !== HC.m.id && m.id !== 'VID'; }).sort(function(p, q){ return String(p.nombre).localeCompare(String(q.nombre), 'es'); }).map(function(m){ return '<option value="' + hmEsc_(m.id) + '">' + hmEsc_(m.nombre) + '</option>'; }).join('') + '</select><label for="hcP">Pago de la cobertura <small>(opcional; vacío = su pago normal por clase)</small></label><input id="hcP" type="number" min="0" inputmode="numeric" placeholder="$">'
+    : '<p class="hcn">Se quita la corrección y la clase vuelve a contar sola, según su evaluación y su grabación.</p>';
+  if (a === 'horas') hcMas(0);
+}
+function hcMas(n){ HC.h = Math.max(0, Math.min(8, HC.h + n)); hcQ('hcH').textContent = HC.h; hcQ('hcHt').textContent = HC.h === 0 ? 'No se le paga esa clase' : ''; }
+function hcGuarda(){
+  if (HC.oc) return;
+  var e = hcQ('hcE'), mo = hcQ('hcM').value.trim(), k = hcQ('hcK').value.trim(), g = HC.x ? HC.x.g : hcQ('hcG').value, n = HC.a === 'pasar' ? hcQ('hcN').value : '', t = '';
+  if (!g) t = 'Elige el grupo.'; else if (HC.a === 'pasar' && !n) t = 'Elige al maestro que dio la clase.';
+  else if (HC.a === 'horas' && !HC.x && !HC.h) t = 'Pon por lo menos 1 hora.';
+  else if (HC.a === 'horas' && HC.x && HC.h === HC.antes && /^(ok|cobertura|tardia|ca|corr)$/.test(HC.x.st)) t = 'No cambiaste las horas.';
+  else if (mo.length < 10) t = 'Escribe el motivo del cambio (mínimo 10 letras).'; else if (!k) t = 'Escribe tu clave.';
+  e.textContent = t; if (t) return;
+  HC.oc = 1; var b = hcQ('hcS'); b.disabled = true; b.textContent = 'Guardando…';
+  fetch(APPS_SCRIPT + '?action=corregirHoraMaestro&idMaestro=' + encodeURIComponent(HC.m.id) + '&idGrupo=' + encodeURIComponent(g) + '&fecha=' + HC.f + '&accion=' + HC.a + '&horas=' + HC.h + (n ? '&idNuevo=' + encodeURIComponent(n) + '&monto=' + (Number(hcQ('hcP').value) || 0) : '') + '&motivo=' + encodeURIComponent(mo) + '&idCA=' + encodeURIComponent(caData.id) + '&clave=' + encodeURIComponent(k), { redirect:'follow' })
+    .then(function(r){ return r.json(); }).then(function(d){
+      HC.oc = 0; if (!d.success) throw new Error(d.error || 'No se guardó.');
+      hcClave = k; hcCaja_(hcCab_('Corrección guardada') + '<div class="hcok">✓</div>' + d.cambios.map(function(c){ return '<div class="hcc"><div><b>' + hmEsc_(c.nombre) + '</b></div><div>' + hmEsc_(c.antes) + ' → <b>' + hmEsc_(c.despues) + '</b></div></div>'; }).join('') +
+        '<p class="hcn">' + (d.avisado ? 'Ya se le avisó a Dirección por correo.' : 'El cambio quedó guardado, pero el correo a Dirección no se pudo enviar. Avísale directamente.') + '</p><button class="hcg" onclick="hcCierra()">Listo</button>');
+      cargarHorasSemana();
+    }).catch(function(x){ HC.oc = 0; var s = hcQ('hcS'); if (!s) return; s.disabled = false; s.textContent = 'Guardar y avisar a Dirección'; hcQ('hcE').textContent = /fetch/i.test(x.message) ? 'Se cortó la conexión. Revisa en el cuadro si se guardó antes de intentar otra vez.' : x.message; });
+}
 
 // ── Excel de la semana (2 hojas: resumen por día y detalle por clase) ──
 function hmDescargarExcel(){
@@ -4055,14 +4125,14 @@ function hmDescargarExcel(){
     var d = hmDatos;
     var resumen = [['ID', 'Maestro', 'Grupos'].concat(d.dias.map(function(x,i){ return HM_DIAS[i] + ' ' + hmCorta_(x); })).concat(['Total horas'])];
     var detalle = [['Fecha', 'ID maestro', 'Maestro', 'Grupo', 'Horas que suman', 'Estado', 'Detalle']];
-    var etq = { ok:'Registrada', cobertura:'Cobertura', cubierta:'Cubierta por otro', pendiente:'Sin registro', tardia:'Registrada tarde', ca:'Registrada por CA', hoy:'Hoy', futura:'Próxima' };
+    var etq = { ok:'Registrada', cobertura:'Cobertura', cubierta:'Cubierta por otro', pendiente:'Sin registro', tardia:'Registrada tarde', ca:'Registrada por CA', corr:'Corregida a mano', hoy:'Hoy', futura:'Próxima' };
     d.maestros.forEach(function(m){
       var fila = [m.id, m.nombre, hmGr(m.id)], t = 0;
       m.dias.forEach(function(cl, di){
         var c = (cl && cl.length) ? hmCelda_(cl) : { h:0 };
         fila.push(c.h); t += c.h;
         (cl || []).forEach(function(x){
-          var suma = (x.st==='ok'||x.st==='cobertura'||x.st==='tardia'||x.st==='ca') ? x.h : 0;
+          var suma = (x.st==='ok'||x.st==='cobertura'||x.st==='tardia'||x.st==='ca'||x.st==='corr') ? x.h : 0;
           detalle.push([d.dias[di], m.id, m.nombre, x.g, suma, etq[x.st] || x.st, x.nota || '']);
         });
       });
@@ -4073,6 +4143,8 @@ function hmDescargarExcel(){
     var h2 = XLSX.utils.aoa_to_sheet(detalle); h2['!cols'] = [{wch:12},{wch:10},{wch:26},{wch:10},{wch:14},{wch:18},{wch:60}];
     XLSX.utils.book_append_sheet(wb, h1, 'Horas por día');
     XLSX.utils.book_append_sheet(wb, h2, 'Detalle por clase');
+    var h3 = XLSX.utils.aoa_to_sheet([['Fecha del cambio','Quién lo cambió','Maestro','Grupo','Fecha de la clase','Antes','Ahora','Motivo']].concat((d.correcciones || []).map(function(c){ return [c.cuando, c.quien, c.maestro, c.idGrupo, c.fecha, c.antes, c.despues, c.motivo]; }))); h3['!cols'] = [{wch:18},{wch:24},{wch:26},{wch:10},{wch:16},{wch:10},{wch:18},{wch:60}];
+    XLSX.utils.book_append_sheet(wb, h3, 'Correcciones');
     XLSX.writeFile(wb, 'Horas maestros ' + d.dias[0] + ' al ' + d.dias[5] + '.xlsx');
   }
   if (window.XLSX) return armar();
@@ -6915,6 +6987,15 @@ body.ca .tb-side{max-height:none;overflow:visible;top:118px}}
 @media(max-width:900px){.giI s{padding:2px 7px;font-size:10px}}
 .clb.gr::after{content:"Ver grupos ▾"}
 #x-porini .clh{cursor:default}#x-porini .giG{grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}@media(max-width:900px){#x-porini .giG{grid-template-columns:1fr 1fr}}
+/* Corregir horas */
+.sec .hm-xl td.cr{background:rgba(34,211,238,.24)!important;color:#cffafe}.hm-xl td.hc{cursor:pointer}.hm-xl td.hc:hover{color:#fff}
+#hcLista h4{font:600 17px Fredoka,sans-serif;color:#fff;margin:20px 0 6px}#hcLista h4 span{background:#0e7490;border-radius:99px;padding:2px 10px;font-size:13px}.hcl{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid rgba(255,255,255,.1);font-size:14px;color:#fff;line-height:1.45}.hcl span{color:#b8c4e6;font-size:13px}.hcl .r{text-align:right;flex:none;max-width:45%}
+#hcMod{display:none;position:fixed;inset:0;z-index:10060;background:rgba(5,10,28,.78);align-items:center;justify-content:center;padding:14px}#hcMod>div{background:#13204a;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:20px;width:min(500px,100%);max-height:92vh;overflow-y:auto;color:#e8ecf8;font:15px/1.45 Sora,sans-serif;box-sizing:border-box}
+#hcMod header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin:0 0 12px;padding:0;background:none;border:0;height:auto;position:static}#hcMod h3{font:700 21px Fredoka,sans-serif;color:#fff;margin:0}#hcMod header small{color:#b8c4e6;font-size:14px}#hcMod header button{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}
+.hcc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px}.hcc button{flex:none;background:#f97316;color:#1c1206;border:0;border-radius:99px;padding:10px 16px;font:600 14px Fredoka,sans-serif;cursor:pointer}.hca{width:100%;margin-top:12px;background:none;border:1.5px dashed rgba(255,255,255,.35);color:#dbe5ff;border-radius:14px;padding:12px;font:600 14.5px Fredoka,sans-serif;cursor:pointer}.hcn{color:#b8c4e6;font-size:14px;margin:12px 0}
+#hcMod label{display:block;font:600 14px Fredoka,sans-serif;color:#dbe5ff;margin:14px 0 6px}#hcMod label small{font-weight:400;color:#b8c4e6}#hcMod select,#hcMod textarea,#hcMod input{width:100%;box-sizing:border-box;background:#0c1638;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:11px 12px;font:15px Sora,sans-serif;margin:0;resize:vertical}
+.hct{display:flex;flex-wrap:wrap;gap:8px}.hct button{flex:1 1 auto;background:rgba(255,255,255,.08);color:#dbe5ff;border:0;border-radius:99px;padding:11px 14px;font:600 14px Fredoka,sans-serif;cursor:pointer}.hct button.on{background:#f97316;color:#1c1206}.hcs{display:flex;align-items:center;gap:16px}.hcs button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}.hcs b{font:700 30px Fredoka,sans-serif;min-width:26px;text-align:center}.hcs span{color:#fca5a5;font-size:14px}
+.hcd{display:flex;gap:10px;background:#fcd34d;color:#3a2a00;border-radius:14px;padding:12px 14px;font-size:14px;margin-top:16px}.hcw{background:rgba(251,113,133,.18);color:#fecdd3;border-radius:14px;padding:11px 14px;font-size:14px;margin-bottom:12px}.hce{color:#fda4af;font-size:14px;min-height:20px;margin:10px 0 6px}.hcg{width:100%;background:#f97316;color:#1c1206;border:0;border-radius:99px;padding:14px;font:700 16px Fredoka,sans-serif;cursor:pointer}.hcg:disabled{opacity:.5}.hcok{width:60px;height:60px;border-radius:50%;background:#16a34a;color:#fff;font-size:30px;display:grid;place-items:center;margin:4px auto 14px}
 #giMod{display:none;position:fixed;inset:0;z-index:9000;background:rgba(5,10,28,.78);align-items:center;justify-content:center;padding:16px}#giMod>div{background:#13204a;border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:20px;width:min(460px,100%);max-height:86vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.6);color:#e8ecf8;font-family:Sora,sans-serif}#giMod header{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;background:none;border:0;padding:0;height:auto}#giMod header>div{flex:1;min-width:0}#giMod h2{font:700 24px/1.1 Fredoka,sans-serif;color:#fff;margin:0}#giMod p{font-size:13px;line-height:1.5;color:#9fb0d8;margin:4px 0 0}#giMod p b{color:#fff}#giMod .x{border:0;border-radius:13px;background:rgba(255,255,255,.12);color:#fff;width:42px;height:42px;font-size:16px;cursor:pointer;flex:none}#giMod li{list-style:none;display:flex;justify-content:space-between;gap:10px;background:#0e1a3d;border-radius:14px;padding:11px 14px;margin-bottom:7px;font:600 15px Fredoka,sans-serif;color:#fff}#giMod li small{font:12px Sora,sans-serif;color:#9fb0d8;white-space:nowrap;align-self:center}#giMod ul{margin:0;padding:0}
 </style>
 <script>
@@ -7056,7 +7137,7 @@ function caClases(D){
  var L=[],esHoy=D.iso===CA.h0.hoy,ah=new Date(),now=ah.getHours()*60+ah.getMinutes();
  D.H.maestros.forEach(function(m){(m.dias[D.i]||[]).forEach(function(x){
   if(x.st==='cubierta')return;var g=caGr(x.g)||{},ini=caMin(g.horario),dur=g.tipoHorario==='sabado'?240:60,cob=x.st==='cobertura'||/^Cobertura de/.test(x.nota||''),e;
-  if(x.st==='ok'||x.st==='tardia'||x.st==='ca')e='ok';else if(cob)e='co';
+  if(x.st==='ok'||x.st==='tardia'||x.st==='ca'||x.st==='corr')e='ok';else if(cob)e='co';
   else if(!esHoy||ini==null)e=esHoy?'fa':'px';else e=now<ini?'px':(now<ini+dur?'vi':'fa');
   L.push({g:x.g,m:m.id,nom:m.nombre,ini:ini,e:e,nota:x.nota||'',lec:g.leccionActual,al:g.inscritos,reg:x.st!=='hoy'&&x.st!=='futura'&&x.st!=='pendiente'})})});
  var dow=caF(D.iso).getDay();
@@ -7070,7 +7151,7 @@ function caPintar(){
  var act=maestrosData.filter(function(m){return m.activo&&m.id!=='VID'}),gr=caActivos(),sin=caSinMae(),h='',es='…';
  var D=CA.h0?(caDia(CA.h0)||caDia(CA.hs)):null,L=D?caClases(D):[],esHoy=D&&D.iso===CA.h0.hoy;
  var cn=function(e){return L.filter(function(x){return x.e===e}).length},reg=L.filter(function(x){return x.e==='ok'||(x.e==='co'&&x.reg)}).length,nd=D?(esHoy?'hoy':CA_DIAS[caF(D.iso).getDay()]):'hoy';
- var hrs=0,prog=0,cob=0,dan={};if(CA.h0)CA.h0.maestros.forEach(function(m){m.dias.forEach(function(c){c.forEach(function(x){if(x.st==='cubierta')return;dan[m.id]=1;prog+=x.h;if(/^(ok|cobertura|tardia|ca)$/.test(x.st)){hrs+=x.h;if(x.st==='cobertura')cob+=x.h}})})});
+ var hrs=0,prog=0,cob=0,dan={};if(CA.h0)CA.h0.maestros.forEach(function(m){m.dias.forEach(function(c){c.forEach(function(x){if(x.st==='cubierta')return;dan[m.id]=1;prog+=x.h;if(/^(ok|cobertura|tardia|ca|corr)$/.test(x.st)){hrs+=x.h;if(x.st==='cobertura')cob+=x.h}})})});
  var pen=caPendientes(),bajo=CA.bajo?(CA.bajo.grupos||[]).reduce(function(a,g){return a+(g.alumnos||[]).length},0):null;
  var pe=act.map(function(m){return Number(mapaEval[m.id])||75}),prom=pe.length?Math.round(pe.reduce(function(a,b){return a+b},0)/pe.length):0,R=CA.res;
  var alT=0,pr=R&&R.promedios||{};for(var k0 in pr)alT++;
@@ -7103,7 +7184,7 @@ function caPintar(){
  var atend='<div class="tb-card ga-a">'+caCh('Para atender','lo más urgente primero')+A.join('')+'</div>';
  // Registro por día
  var tiene=function(H){return H&&H.maestros.some(function(m){return m.dias.some(function(c,i){return H.dias[i]<H.hoy&&c.some(function(x){return /^(ok|cobertura|tardia|ca|pendiente)$/.test(x.st)})})})},W=tiene(CA.h0)?CA.h0:CA.h1,rg='';
- if(W){var cols=[0,1,2,3,4,5].map(function(i){var o={ok:0,ta:0,co:0,pe:0};W.maestros.forEach(function(m){(m.dias[i]||[]).forEach(function(x){if(x.st==='ok')o.ok++;else if(x.st==='tardia'||x.st==='ca')o.ta++;else if(x.st==='cobertura')o.co++;else if(x.st==='pendiente')o.pe++})});o.t=o.ok+o.ta+o.co+o.pe;o.d=HM_DIAS[i];return o}).filter(function(o){return o.t});
+ if(W){var cols=[0,1,2,3,4,5].map(function(i){var o={ok:0,ta:0,co:0,pe:0};W.maestros.forEach(function(m){(m.dias[i]||[]).forEach(function(x){if(x.st==='ok')o.ok++;else if(x.st==='tardia'||x.st==='ca'||(x.st==='corr'&&x.h))o.ta++;else if(x.st==='cobertura')o.co++;else if(x.st==='pendiente')o.pe++})});o.t=o.ok+o.ta+o.co+o.pe;o.d=HM_DIAS[i];return o}).filter(function(o){return o.t});
   var sg=function(v,t,c,l){return v?'<div style="height:'+(v*100/t)+'%;background:'+c+'" title="'+v+'">'+(l||'')+'</div>':''};
   rg='<div class="tb-stk" style="height:150px">'+cols.map(function(o){return '<div class="tb-sc"><div class="tb-sb">'+sg(o.pe,o.t,'#f87171')+sg(o.co,o.t,'#c084fc')+sg(o.ta,o.t,'#f97316')+sg(o.ok,o.t,'#4ade80',o.ok/o.t>.2?Math.round(o.ok*100/o.t)+'%':'')+'</div><span>'+o.d+'</span></div>'}).join('')+'</div><div class="tb-sleg"><span><i style="background:#4ade80"></i>A tiempo</span><span><i style="background:#f97316"></i>Tarde</span><span><i style="background:#c084fc"></i>Cobertura</span><span><i style="background:#f87171"></i>Falta</span></div>'}
  var G=[['Excelente',0,'#3b82f6'],['Bien',0,'#4ade80'],['Regular',0,'#facc15'],['En riesgo',0,'#f87171']];for(var a in pr){var v=Number(pr[a]);G[v>=90?0:v>=80?1:v>=70?2:3][1]++}
