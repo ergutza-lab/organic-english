@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prueba de subida</title><pre id="o">probando…</pre>
+<script>
+var A='https://script.google.com/macros/s/AKfycbwZm4Yl1u_Qm-FSyS6FGA84wV8cp6flpHggXnslzg-PxlUD7LVD-1Iftr3NHBJwHFYO/exec?action=pruebaSubidaTemporal',o=document.getElementById('o'),L=function(t){o.textContent+='\n'+t};
+function put(u,h,b){return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open('PUT',u,true);Object.keys(h).forEach(function(k){x.setRequestHeader(k,h[k])});x.onload=function(){ok(x)};x.onerror=function(){no(new Error('red/CORS'))};x.send(b)})}
+fetch(A).then(function(r){return r.json()}).then(function(d){L('sesión: '+d.success+' '+(d.codigo||'')+' '+(d.error||'')+(d.success?'':d.texto||''));if(!d.success)return;
+ var T=614400,B=new Blob([new Uint8Array(T)]);
+ return put(d.url,{'Content-Range':'bytes 0-262143/'+T},B.slice(0,262144)).then(function(x){L('parte 1: '+x.status+' Range='+x.getResponseHeader('Range'));return put(d.url,{'Content-Range':'bytes */'+T},null)})
+ .then(function(x){L('consulta: '+x.status+' Range='+x.getResponseHeader('Range'));return put(d.url,{'Content-Range':'bytes 262144-614399/'+T},B.slice(262144))})
+ .then(function(x){L('parte 2: '+x.status+' '+x.responseText);var id=JSON.parse(x.responseText).id;return fetch(A+'&borrar='+id).then(function(r){return r.text()}).then(function(t){L('limpieza: '+t)})})}).catch(function(e){L('ERROR '+e.message)}).then(function(){L('FIN')});
+</script>
