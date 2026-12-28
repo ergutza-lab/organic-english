@@ -682,44 +682,12 @@ function onArchivoSeleccionado(input, tipo){
 }
 
 function subirArchivoADrive(file, nombreFinal){
-  // dic-2026: Drive solo acepta archivos chicos (5 MB) con la subida "multipart".
-  // Los videos casi siempre pesan más, por eso a partir de 5 MB se usa la subida
-  // "reanudable", que acepta archivos grandes. Si algo falla, se muestra el error.
-  var LIMITE_MULTIPART = 5 * 1024 * 1024;
+  // El servidor revisa la sesión y da una dirección que solo sirve para este archivo (crearSubidaDrive)
   return fetch(APPS_SCRIPT + '?action=crearSubidaDrive&de=RH&nombre=' + encodeURIComponent(nombreFinal) + '&mime=' + encodeURIComponent(file.type || '') + '&tam=' + file.size)
-    .then(function(r){ return r.json(); }).catch(function(){ return {}; })
-    .then(function(d){ return d.success && d.url ? { url: d.url } : fetch(APPS_SCRIPT + '?action=getUploadToken').then(function(r){ return r.json(); }); })
-    .then(function(res){
-      if(res.url) return fetch(res.url, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
-      if(!res.token) throw new Error('No se obtuvo token de subida (revisa que getUploadToken siga funcionando).');
-      var token = res.token;
-      var metadata = { name: nombreFinal, parents: [CARPETA_DRIVE_RH] };
-      if (file.size <= LIMITE_MULTIPART) {
-        var form = new FormData();
-        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-        form.append('file', file);
-        return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token },
-          body: form
-        });
-      }
-      // Subida reanudable (archivos grandes): 1) se pide la dirección de subida, 2) se manda el archivo
-      return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + token,
-          'Content-Type': 'application/json; charset=UTF-8',
-          'X-Upload-Content-Type': file.type || 'application/octet-stream',
-          'X-Upload-Content-Length': String(file.size)
-        },
-        body: JSON.stringify(metadata)
-      }).then(function(r1){
-        if(!r1.ok) return r1.text().then(function(t){ throw new Error('Drive rechazó la subida (HTTP '+r1.status+'): '+t.slice(0,150)); });
-        var destino = r1.headers.get('Location');
-        if(!destino) throw new Error('Drive no dio la dirección para subir el archivo grande.');
-        return fetch(destino, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
-      });
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d.success || !d.url) throw new Error(d.error || 'No se pudo preparar la subida.');
+      return fetch(d.url, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
     })
     .then(function(r){
       // Se revisa el status primero: si Drive responde con error, se muestra el motivo.
