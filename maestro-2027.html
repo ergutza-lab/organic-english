@@ -1675,6 +1675,7 @@ function abrirModalZoomClub() {
   grupoZoomActual = grupoActual.id;
   document.getElementById('zoomGrupoLabel').textContent = 'Chat Club · ' + grupoActual.nombre;
   document.getElementById('zoomInput').value = grupoActual.linkClub || '';
+  maZVig(grupoActual);
   document.getElementById('zoomStatus').textContent = '';
   document.getElementById('modalZoom').style.display = 'flex';
 }
@@ -1686,6 +1687,7 @@ function entrarZoomClub() {
     mostrarToast('No hay enlace de Zoom configurado todavía. Presiona "🔗 Enlace Zoom" para agregarlo.','error');
     return;
   }
+  if (maZBloquea(grupoActual)) return;
   window.open(link, '_blank');
 }
 
@@ -4369,6 +4371,7 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
     document.getElementById('zoomGrupoLabel').textContent = 'Grupo '+idGrupo+' · '+g.horario;
     document.getElementById('zoomInput').value = g.linkZoom || '';
     document.getElementById('zoomStatus').textContent = '';
+    maZVig(g);
     document.getElementById('modalZoom').style.display = 'flex';
   }
     function cerrarModalZoom() {
@@ -4396,7 +4399,8 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
         .then(d=>{
           if (d.success) {
             var g = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; });
-            if (g) g.linkClub = link;
+            if (d.mismo) { document.getElementById('zoomStatus').innerHTML = '<b style="color:#fdba74;font-size:14px">⚠️ Es la misma reunión de antes, así que su fecha no cambia. Crea una reunión nueva en Zoom y pega ese enlace.</b>'; return; }
+            if (g) { g.linkClub = link; g.linkZoomDesde = d.desde || mxHoy(); try { mxPintar(); } catch (e) {} }
             document.getElementById('zoomStatus').textContent = '✅ Guardado y propagado a los grupos del nivel';
             setTimeout(function(){
               cerrarModalZoom();
@@ -4419,7 +4423,8 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
       .then(d=>{
         if (d.success) {
           var g = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; });
-          if (g) g.linkZoom = d.link || link;
+            if (d.mismo) { document.getElementById('zoomStatus').innerHTML = '<b style="color:#fdba74;font-size:14px">⚠️ Es la misma reunión de antes, así que su fecha no cambia. Crea una reunión nueva en Zoom y pega ese enlace.</b>'; return; }
+          if (g) { g.linkZoom = d.link || link; g.linkZoomDesde = d.desde || mxHoy(); }
           if (grupoActual && grupoActual.id === grupoZoomActual) grupoActual.linkZoom = d.link || link;
           document.getElementById('zoomStatus').textContent = '✅ Guardado';
           setTimeout(cerrarModalZoom, 1500);
@@ -4601,6 +4606,7 @@ var OBS_OPCIONES = {
       mostrarToast('No hay enlace Zoom configurado para este grupo','error');
       return;
     }
+    if (maZBloquea(grupoActual)) return;
     window.open(limpiarLinkZoom(grupoActual.linkZoom) || grupoActual.linkZoom, '_blank');
   }
 
@@ -4907,7 +4913,8 @@ function cerrarModalMiniChallengeA21(){
   <div style="background:#1a2540;border-radius:20px;padding:28px 24px;width:100%;max-width:420px;border:1px solid rgba(249,115,22,0.4);">
     <div style="font-size:32px;text-align:center;margin-bottom:12px;">🔗</div>
     <div style="font-size:18px;font-weight:700;color:#f1f5f9;text-align:center;margin-bottom:6px;">Enlace de Zoom</div>
-    <div style="font-size:12px;color:#64748b;text-align:center;margin-bottom:20px;" id="zoomGrupoLabel">Grupo —</div>
+    <div style="font-size:14px;color:#c9d5f3;text-align:center;margin-bottom:12px;" id="zoomGrupoLabel">Grupo —</div>
+    <div id="zoomVig" class="zvig"></div>
     <input type="text" id="zoomInput" placeholder="https://zoom.us/j/..." style="width:100%;background:#0f172a;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 16px;color:#f1f5f9;font-size:14px;outline:none;margin-bottom:14px;" />
     <button onclick="guardarZoom()" style="width:100%;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;border-radius:100px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;">Guardar enlace</button>
     <div id="zoomStatus" style="font-size:12px;text-align:center;color:#64748b;margin-bottom:8px;"></div>
@@ -5956,6 +5963,7 @@ function abrirModalZoomPersonalizado() {
   grupoZoomActual = grupoActual.id;
   document.getElementById('zoomGrupoLabel').textContent = 'Grupo ' + grupoActual.id + ' · ' + (grupoActual.horario || '');
   document.getElementById('zoomInput').value = grupoActual.linkZoom || '';
+  maZVig(grupoActual);
   document.getElementById('zoomStatus').textContent = '';
   document.getElementById('modalZoom').style.display = 'flex';
 }
@@ -5965,6 +5973,7 @@ function entrarZoomMaestroPersonalizado() {
     mostrarToast('No hay enlace Zoom configurado para este grupo','error');
     return;
   }
+  if (maZBloquea(grupoActual)) return;
   window.open(limpiarLinkZoom(grupoActual.linkZoom) || grupoActual.linkZoom, '_blank');
 }
 
@@ -7197,12 +7206,25 @@ function mxRegistrado(g, iso){ var r = MX.reg[g.id]; if (!r) return null; return
 function mxGrabada(g, iso){ var e = (MX.grab[g.id] || []).filter(function (x) { return x.fecha === iso; }); if (!MX.grab[g.id]) return null; return e.length ? e.some(function (x) { return !!x.link; }) : null; }
 function mxMarcas(){ try { return JSON.parse(localStorage.getItem('oe_mx_' + (maestroData && maestroData.id) + '_' + mxHoy()) || '{}'); } catch(e) { return {}; } }
 function mxMarcar(k){ var m = mxMarcas(); m[k] = !m[k]; try { localStorage.setItem('oe_mx_' + (maestroData && maestroData.id) + '_' + mxHoy(), JSON.stringify(m)); } catch(e) {} mxFichaChk(); mxPintar(); }
+/* Enlace de Zoom: vale 7 días desde que se cambió (el día del cambio cuenta) */
+function maZProx(g){for(var k=0;k<=14;k++){var i=mxMas(mxHoy(),k);if(mxClase(g,i))return i}return ''}
+function maZSub(g){var z=mxZoom(g);return !(g.linkZoom||g.linkClub)&&!z.ok?'falta el link':z.venc?'venció · cámbialo':z.sinF?'sin fecha · cámbialo':z.av?'cámbialo pronto':'desde '+mxCorta(g.linkZoomDesde)}
+function maZCol(g){var z=mxZoom(g);return z.venc||(!z.ok&&z.dias===null)?'#dc2626':'#f97316'}
+function maZBloquea(g){if(!g||!mxZoom(g).venc)return false;mostrarToast('Tu enlace de Zoom ya venció. Pega uno nuevo para entrar a tu clase.','error');maZoom(g.id);return true}
+function maZVig(g){var e=cq('zoomVig'),i=cq('zoomInput');if(!e||!g)return;var z=mxZoom(g),hay=mxTipo(g)==='club'?g.linkClub:g.linkZoom;
+ e.className='zvig '+(z.venc||!hay?'r':z.av||z.sinF?'a':'g');
+ e.innerHTML=!hay?'<b>Este grupo todavía no tiene enlace</b>':z.sinF?'<b>No tenemos la fecha de tu enlace</b>Pega uno nuevo para empezar a contar su semana.':'<b>'+(z.venc?'⛔ Tu enlace ya venció':z.av?'⏰ Ya toca cambiarlo':'✓ Enlace vigente')+'</b>Último cambio: <u>'+mxLarga(g.linkZoomDesde)+'</u> ('+(z.dias===0?'hoy':z.dias===1?'ayer':'hace '+z.dias+' días')+')<br>'+(z.venc?'Venció el: ':'Vigente hasta: ')+'<u>'+mxLarga(z.hasta)+'</u>';
+ if(z.venc&&i){i.value='';i.placeholder='Pega aquí tu enlace nuevo'}}
+function maZAviso(){
+ var L=mxGrupos().map(function(g){var z=mxZoom(g),px=maZProx(g);return {g:g,z:z,px:px}}).filter(function(x){return x.px&&(x.z.venc||x.z.av||x.z.sinF||!x.z.ok)}).sort(function(a,b){return a.px<b.px?-1:a.px>b.px?1:mxMin(a.g.horario)-mxMin(b.g.horario)});
+ if(!L.length)return '';var v=L.some(function(x){return x.z.venc||!x.z.ok});
+ return '<div class="zav '+(v?'r':'a')+'"><div class="zt"><i>'+(v?'⛔':'⏰')+'</i><div><b>'+(v?'Cambia tu enlace de Zoom':'Ya toca cambiar tu enlace de Zoom')+'</b><p>Cada enlace dura una semana. Si no lo cambias, deja de funcionar.</p></div></div>'+L.slice(0,MA.zt?99:4).map(function(x){var g=x.g,z=x.z;return '<div class="zf"><b>'+ce(g.id)+'</b><span>'+(z.dias===null?(z.sinF?'Sin fecha registrada':'Sin enlace'):'Último cambio: <u>'+mxCorta(g.linkZoomDesde)+'</u> · '+(z.venc?'venció el '+mxCorta(z.hasta):'vence el '+mxCorta(z.hasta)))+'<small>Próxima clase: '+(x.px===mxHoy()?'hoy':mxCorta(x.px))+' · '+maHr(g)+'</small></span><button onclick="maZoom(\''+ce(g.id)+'\')">'+(z.dias===null&&!z.sinF?'Poner enlace':'Cambiar')+'</button></div>'}).join('')+(L.length>4&&!MA.zt?'<button class="vtd" onclick="MA.zt=1;mxPintar()">Ver los '+L.length+' grupos ›</button>':'')+'</div>'}
 function mxZoom(g){
   var link = mxTipo(g) === 'club' ? g.linkClub : g.linkZoom;
   if (!link) return { ok: false, txt: 'Falta el link de Zoom', dias: null };
-  if (!g.linkZoomDesde) return { ok: true, txt: 'Zoom guardado', dias: null };
-  var d = Math.max(0, Math.round((mxF(mxHoy()) - mxF(g.linkZoomDesde)) / 864e5));
-  return { ok: d < MX_ZOOM_AVISO, dias: d, txt: d === 0 ? 'Zoom de hoy' : (d === 1 ? 'Zoom: desde ayer' : 'Zoom: ' + d + ' días') };
+  if (!g.linkZoomDesde) return { ok: true, sinF: true, txt: 'Zoom guardado', dias: null };
+  var d = Math.max(0, Math.round((mxF(mxHoy()) - mxF(g.linkZoomDesde)) / 864e5)), px = maZProx(g);
+  return { ok: d < MX_ZOOM_AVISO, venc: d >= MX_ZOOM_AVISO, av: d < MX_ZOOM_AVISO && (d >= 5 || (d >= 3 && !!px && px >= mxMas(g.linkZoomDesde, 7))), hasta: mxMas(g.linkZoomDesde, 6), dias: d, txt: d === 0 ? 'Zoom de hoy' : (d === 1 ? 'Zoom: desde ayer' : 'Zoom: ' + d + ' días') };
 }
 function mxSemBloque(g){
   var ini = mxIni(g); if (!ini || mxTipo(g) !== 'semana') return 0;
@@ -7414,6 +7436,7 @@ function mxTemporal(g){ grupoActual = g; clearTimeout(window._mxTmp); window._mx
 function mxInvitar(id){ var g = mxG(id); if (!g) return; mxTemporal(g); var m = mxMarcas(); m[id + '|inv'] = true; try { localStorage.setItem('oe_mx_' + maestroData.id + '_' + mxHoy(), JSON.stringify(m)); } catch(e) {} if (mxTipo(g) === 'club') invitarClaseClub(); else if (mxTipo(g) === 'personalizado' && typeof invitarClasePersonalizado === 'function') invitarClasePersonalizado(); else invitarClase(); }
 function mxEntrarZoom(id){
   var g = mxG(id); if (!g) return;
+  if (maZBloquea(g)) return;
   var link = mxTipo(g) === 'club' ? g.linkClub : g.linkZoom;
   if (!link) { mostrarToast('Este grupo todavía no tiene link de Zoom.', 'error'); return; }
   var l = (typeof limpiarLinkZoom === 'function' ? limpiarLinkZoom(link) : '') || link;
@@ -7462,7 +7485,7 @@ function mxFicha(){
   var juegos = typeof juegosPracticaVisibles_ === 'function' && juegosPracticaVisibles_() && _urlJuegosClase_(g);
   document.getElementById('mx-fizq').innerHTML = '<div class="mx-acts">' +
     '<button class="mx-ac" style="background:#13204a;border:2px solid rgba(255,255,255,.18)" onclick="mxMaterialAbrir(\'' + g.id + '\')"><i>📖</i>Material<small>' + mxEsc(lec.txt || 'del nivel') + '</small></button>' +
-    '<button class="mx-ac" style="background:' + (z.ok ? '#f97316' : (z.dias === null && !g.linkZoom ? '#b91c1c' : '#f97316')) + '" onclick="abrirModalZoom(grupoActual.id)"><i>🔗</i>Enlace Zoom<small>' + (g.linkZoom ? (z.dias !== null ? z.dias + (z.dias === 1 ? ' día activo' : ' días activo') : 'guardado') : 'falta el link') + '</small></button>' +
+    '<button class="mx-ac" style="background:' + maZCol(g) + '" onclick="abrirModalZoom(grupoActual.id)"><i>🔗</i>Enlace Zoom<small>' + maZSub(g) + '</small></button>' +
     '<button class="mx-ac" style="background:#16a34a" onclick="mxInvitar(grupoActual.id)"><i>💬</i>Invitar<small>WhatsApp</small></button>' +
     '<button class="mx-ac" style="background:#0891b2" onclick="entrarZoomMaestro()"><i>🖥️</i>Entrar a Zoom</button>' +
     '<button class="mx-ac" style="background:#7c1d6f" onclick="abrirGrabacionesSemana()"><i>🎥</i>Grabaciones<small id="mx-grabsub"></small></button>' +
@@ -7480,7 +7503,7 @@ function mxFichaChk(){
   var item = function (ok, txt, sub, k) { return '<button onclick="' + (k ? "mxMarcar('" + g.id + '|' + k + "')" : '') + '"' + (k ? '' : ' style="cursor:default"') + '><s class="' + (ok ? 'y' : '') + '">' + (ok ? '✓' : '') + '</s><span>' + txt + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>'; };
   if (!mxClase(g, hoy)) { c.innerHTML = '<h4>Tu clase de hoy</h4><div class="mx-nota">Este grupo no tiene clase hoy.</div>'; return; }
   c.innerHTML = '<h4>Tu clase de hoy</h4>' +
-    item(z.ok && !!g.linkZoom, 'Enlace de Zoom listo', g.linkZoom && !z.ok ? 'lleva ' + z.dias + ' días: revisa que siga activo' : '', null) +
+    item(z.ok && !!g.linkZoom, 'Enlace de Zoom listo', g.linkZoom && !z.ok ? 'venció el ' + mxCorta(z.hasta) + ': cámbialo' : '', null) +
     item(!!mk[g.id + '|inv'], 'Invitación enviada', '', 'inv') +
     item(reg, 'Registro del día', reg ? '' : 'se palomea solo al guardar', null) +
     item(grab || !!mk[g.id + '|grab'], 'Grabación subida', grab ? '' : 'se palomea sola al subirla', grab ? null : 'grab');
@@ -8006,6 +8029,9 @@ body.ma .challenge-aprobado .apr-btn.sel-si{background:#15803d!important;border-
 #mx-chres .mx-chip{font:600 13px Fredoka,sans-serif;padding:7px 13px}
 .tb-nv.urg:not(.on){background:rgba(220,38,38,.22);box-shadow:inset 0 0 0 1.5px #ef4444;color:#fff}.tb-nv.urg span{display:inline-block;animation:urg 1.3s ease-in-out infinite}.tb-nv.urg small{background:#dc2626!important;color:#fff!important}@keyframes urg{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}@media(prefers-reduced-motion:reduce){.tb-nv.urg span{animation:none}}
 .mcn{background:#fff3bf;color:#13204a;border-radius:16px;padding:13px 18px;font:600 15.5px Fredoka,sans-serif;margin-bottom:14px}.mcn.ok{background:rgba(74,222,128,.13);color:#86efac}.mcd{gap:12px}.mcd.nu{border:2px solid #f97316}.mci{width:52px;height:62px;border-radius:9px 18px 9px 9px;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font:700 15px Fredoka,sans-serif;flex:none}.mcd h3{overflow-wrap:anywhere}.mcd p{font-size:13.5px;line-height:1.5;color:#cbd5f5;margin:0}.mcf{display:flex;justify-content:space-between;align-items:center;margin-top:auto}.mcf u{text-decoration:none;font:600 12.5px Fredoka,sans-serif;border-radius:99px;padding:5px 11px;background:rgba(74,222,128,.16);color:#86efac}.mcf u.o{background:rgba(249,115,22,.2);color:#fdba74}.mcv{background:#13204a;border-radius:22px;padding:42px 20px;text-align:center;color:#9fb0d8}.mcv i{font-style:normal;font-size:46px;display:block}.mcv b{font:700 20px Fredoka,sans-serif;color:#fff;display:block;margin:8px 0}.mcv p{margin:0;font-size:14px}
+.mst{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.mst .tb-card{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;padding:14px}.mst img{width:100%;max-width:150px;aspect-ratio:1}.mst b{font:600 15px Fredoka,sans-serif;flex:1}.mst button{width:100%;min-height:42px}
+.zvig{border-radius:14px;padding:12px 15px;margin-bottom:14px;font-size:14px;line-height:1.5;background:#14532d;color:#dcfce7}.zvig b{display:block;font:700 16px Fredoka,sans-serif}.zvig u{text-decoration:none;font-weight:700}.zvig.a{background:#facc15;color:#2b1f00}.zvig.r{background:#b91c1c;color:#fff}
+.zav{border-radius:20px;padding:15px 18px;margin-bottom:14px;background:#facc15;color:#2b1f00}.zav.r{background:#b91c1c;color:#fff}.zt{display:flex;gap:12px;align-items:center;margin-bottom:8px}.zt i{font-style:normal;font-size:30px}.zt b{font:700 19px Fredoka,sans-serif}.zt p{margin:0;font-size:14px}.zf{display:flex;align-items:center;gap:13px;padding:9px 0;border-top:1px solid rgba(0,0,0,.18)}.zav.r .zf{border-color:rgba(255,255,255,.25)}.zf>b{font:700 17px Fredoka,sans-serif;min-width:52px}.zf span{flex:1;min-width:0;font-size:14.5px}.zf u{text-decoration:none;font-weight:700}.zf small{display:block;font-size:13px}.zf button{background:#13204a;color:#fff;border:0;border-radius:99px;padding:10px 18px;font:600 14.5px Fredoka,sans-serif;cursor:pointer}.zav.r .zf button{background:#fff;color:#991b1b}.zav .vtd{color:inherit}
 .ma-listo{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4);border-radius:16px;padding:20px;color:#86efac;font:700 18px Fredoka,sans-serif;text-align:center}
 .cl{display:flex;flex-direction:column;justify-content:flex-start}.cl>span{width:100%}
 body.ma .mx-rr-al>div:last-child{min-width:0;overflow:hidden}body.ma .mx-rr-al b{overflow:hidden;text-overflow:ellipsis}.gn{white-space:nowrap}
@@ -8108,14 +8134,14 @@ function maNav(){
  n.innerHTML='<button class="yo" onclick="abrirModalDesempeno()" title="Ver mi desempeño"><span class="f">'+(maFoto()?'<img src="'+ce(maFoto())+'" alt="">':ce(ini))+'</span><span><b>'+ce(nom)+'</b><small>'+(MX.eva?(nv?ce(nv)+' · ':'')+Math.round(MX.eva.pct)+'%':'Mi desempeño')+'</small></span></button>'+
  it('maInicio()','☀️','Tu día','','',!ab)+'<h6>Mis grupos</h6>'+(G.length?G.map(function(g){return '<button class="gn'+(g.id===ga?' on':'')+'" onclick="maGrupo(\''+ce(g.id)+'\')"><i style="background:'+maColor(g)+'"></i>'+ce(g.id)+maTag(g)+'<small>'+(mxTipo(g)==='sabado'?'Sáb':mxTipo(g)==='club'?'Vie':maHr(g))+'</small></button>'}).join(''):'<div class="vac0" style="padding:4px 12px">Sin grupos asignados</div>')+
  '<h6>Por revisar</h6>'+it("maVer('clases')",'📝','Clases',P.clases,'al',MA.vista==='clases')+it("maAbre('abrirRecuperaciones','vistaRecuperaciones')",'🚨','Recuperaciones',P.recuperaciones,'al',ab==='vistaRecuperaciones').replace('class="tb-nv','class="tb-nv'+(P.recuperaciones?' urg':''))+it("maVer('challenges')",'🏆','Challenges',P.challenges,'am',MA.vista==='challenges')+it("maVer('apoyo')",'⚠️','Alumnos por apoyar',P.apoyo,'am',MA.vista==='apoyo')+
- '<h6>Mis herramientas</h6>'+it("maAbre('abrirMiMaterial','vistaMiMaterial')",'📚','Mi material de clase','','',ab==='vistaMiMaterial')+it("maVer('capacitacion')",'🎓','Material de capacitación',maCapNuevos(),'al',MA.vista==='capacitacion')+it('abrirModalDesempeno()','📊','Mi Desempeño')+it('abrirMisReferidos()','🎁','Referidos',mtNum('badgeMisReferidos')||'','am')+it("maVer('horario')",'📅','Horario','','',MA.vista==='horario')+it("maVer('agenda')",'📌','Agenda',nA,'am',MA.vista==='agenda');
+ '<h6>Mis herramientas</h6>'+it("maAbre('abrirMiMaterial','vistaMiMaterial')",'📚','Mi material de clase','','',ab==='vistaMiMaterial')+it("maVer('capacitacion')",'🎓','Material de capacitación',maCapNuevos(),'al',MA.vista==='capacitacion')+it("maVer('stickers')",'😄','Stickers','','',MA.vista==='stickers')+it('abrirModalDesempeno()','📊','Mi Desempeño')+it('abrirMisReferidos()','🎁','Referidos',mtNum('badgeMisReferidos')||'','am')+it("maVer('horario')",'📅','Horario','','',MA.vista==='horario')+it("maVer('agenda')",'📌','Agenda',nA,'am',MA.vista==='agenda');
 }
 
 /* ── Tu día ── */
 function maBotones(g,iso){
  var z=mxZoom(g),t=mxTipo(g),lec=mxLeccion(g,iso),B=function(f,c,i,t2,s){return '<button style="background:'+c+(c==='#13204a'||c==='#33406e'?';box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)':'')+'" onclick="'+f+'"><i>'+i+'</i>'+t2+'<small>'+(s||'&nbsp;')+'</small></button>'},id=ce(g.id);
  return '<div class="bs">'+(t!=='club'?B("mxMaterialAbrir('"+id+"','"+iso+"')",'#13204a','📖','Material',ce(lec.n?lec.txt.replace('Bloque 2 · ',''):'del nivel')):'')+
- B("maZoom('"+id+"')",g.linkZoom||g.linkClub?'#f97316':'#b91c1c','🔗','Enlace Zoom',z.dias===null?(z.ok?'guardado':'falta el link'):z.dias===0?'de hoy':z.dias+(z.dias===1?' día activo':' días activo'))+
+ B("maZoom('"+id+"')",maZCol(g),'🔗','Enlace Zoom',maZSub(g))+
  B(iso>mxHoy()?"maInvitar('"+id+"','"+iso+"')":"mxInvitar('"+id+"')",'#16a34a','💬','Invitar',iso>mxHoy()?'recordatorio':'WhatsApp')+B("mxEntrarZoom('"+id+"')",'#0891b2','🖥️','Entrar a Zoom','')+
  B(t==='club'?"maGrupo('"+id+"')":"maGrab('"+id+"')",'#7c1d6f','🎥','Grabación','al terminar')+
  (t!=='club'&&juegosPracticaVisibles_()&&_urlJuegosClase_(g)?B("maJuegos('"+id+"')",'#33406e','🎮','Juegos','opcional'):'')+'</div>'}
@@ -8129,8 +8155,8 @@ function maJuegos(id){var u=_urlJuegosClase_(mxG(id));if(u){var w=window.open(u,
 function maPasos(g,iso){
  var hoy=mxHoy(),fut=iso>hoy,mk=mxMarcas(),z=mxZoom(g),reg=mxRegistrado(g,hoy)===true,gr=mxGrabada(g,hoy)===true,id=ce(g.id);
  var x=function(ok,t,s,k){return '<button class="'+(k?'m':'')+'"'+(k?' onclick="mxMarcar(\''+id+'|'+k+'\')" title="Clic para palomear"':'')+'><s class="'+(ok?'y':'')+'">'+(ok?'✓':'')+'</s><span>'+t+(s?'<small>'+s+'</small>':'')+'</span></button>'};
- if(fut)return '<div class="ck"><h4>Tu clase, paso a paso</h4>'+x(z.ok&&!!(g.linkZoom||g.linkClub),'Enlace de Zoom listo',!z.ok&&z.dias?'lleva '+z.dias+' días, revisa que siga activo':'')+(mxTipo(g)==='club'?'':x(!!mk[g.id+'|mat'+iso],'Material revisado','ya lo puedes adelantar','mat'+iso))+x(false,'Invitación enviada','el día de la clase')+(mxTipo(g)==='club'?'':x(false,'Evaluar a los alumnos','al terminar'))+x(false,'Subir la grabación','al terminar')+'</div>';
- return '<div class="ck"><h4>Tu clase, paso a paso</h4>'+x(z.ok&&!!(g.linkZoom||g.linkClub),'Enlace de Zoom listo',!z.ok&&z.dias?'lleva '+z.dias+' días, revisa que siga activo':'')+x(!!mk[g.id+'|inv'],'Invitación enviada','','inv')+(mxTipo(g)==='club'?'':x(reg,'Evaluar a los alumnos'))+x(gr||!!mk[g.id+'|grab'],'Subir la grabación','',gr?'':'grab')+'</div>'}
+ if(fut)return '<div class="ck"><h4>Tu clase, paso a paso</h4>'+x(z.ok&&!!(g.linkZoom||g.linkClub),'Enlace de Zoom listo',!z.ok&&z.dias?'venció el '+mxCorta(z.hasta)+': cámbialo':'')+(mxTipo(g)==='club'?'':x(!!mk[g.id+'|mat'+iso],'Material revisado','ya lo puedes adelantar','mat'+iso))+x(false,'Invitación enviada','el día de la clase')+(mxTipo(g)==='club'?'':x(false,'Evaluar a los alumnos','al terminar'))+x(false,'Subir la grabación','al terminar')+'</div>';
+ return '<div class="ck"><h4>Tu clase, paso a paso</h4>'+x(z.ok&&!!(g.linkZoom||g.linkClub),'Enlace de Zoom listo',!z.ok&&z.dias?'venció el '+mxCorta(z.hasta)+': cámbialo':'')+x(!!mk[g.id+'|inv'],'Invitación enviada','','inv')+(mxTipo(g)==='club'?'':x(reg,'Evaluar a los alumnos'))+x(gr||!!mk[g.id+'|grab'],'Subir la grabación','',gr?'':'grab')+'</div>'}
 function maTarjeta(g,iso,sig){
  var hoy=mxHoy(),t=mxTipo(g),lec=mxLeccion(g,iso),reg=iso<=hoy?mxRegistrado(g,iso):null,gr=iso<=hoy?mxGrabada(g,iso):null,mk=mxMarcas(),s=mxSemBloque(g),u=[],h=maHr(g).split(' ');
  if(iso===hoy){var com=reg===true&&(gr===true||mk[g.id+'|grab']);
@@ -8147,6 +8173,7 @@ function maPintar(){
  var M=function(s){return s.replace(/^./,function(x){return x.toUpperCase()})},P=mxPendientes(),by=function(t){return P.filter(function(p){return p.tipo===t})};
  var h='<div class="tb-top"><div><h1>¡Hola, '+ce(maPila(maestroData&&maestroData.nombre)||'maestro')+'!</h1><p>'+M(mxLarga(hoy))+' · '+(nH?'hoy tienes '+nH+' '+caPl(nH,'clase','clases'):'hoy no tienes clases')+'</p></div><div class="tb-tr" style="position:relative">'+(sel!==hoy?'<button class="tb-btn" onclick="mxVer(\''+hoy+'\')">Volver a hoy</button>':'')+'<button class="tb-btn2" onclick="MA.cal=!MA.cal;mxPintar()">📆 '+(MA.cal?'Cerrar calendario':'Ver otro día')+'</button>'+(MA.cal?'<div class="maCal">'+mxCal()+'</div>':'')+'</div></div>';
  if(sel!==hoy)h+='<div class="tb-card" style="margin-bottom:12px;background:#fff3bf;color:#13204a"><b style="font:700 17px Fredoka,sans-serif">Viendo: '+mxLarga(sel)+'</b> <span style="font-size:13px">'+(D.length?'· '+D.length+' '+caPl(D.length,'clase','clases'):mxFest(sel)?'· es día festivo':'· sin clases en tu horario')+'</span></div>';
+ if(sel===hoy)h+=maZAviso();
  if(sig){var f=mxMin(sig.horario)-mi,cu=f>0?(f<=180?'empieza en '+(f>=60?Math.floor(f/60)+' h'+(f%60?' '+(f%60)+' min':''):f+' min'):'a las '+maHr(sig)):'en curso';
   h+='<div class="hero" style="background-color:'+maColor(sig)+'"><div><span class="k">● '+(f>0?'Tu siguiente clase':'Tu clase')+' · '+cu+'</span><h2>'+ce(sig.id)+' <span>'+maHr(sig)+' · '+ce(mxNivel(sig))+'</span></h2><p>'+maTag(sig)+' &nbsp;'+ce(mxLeccion(sig,hoy).txt)+' · '+(sig.inscritos||0)+' '+caPl(+sig.inscritos||0,'alumno','alumnos')+(mxSemBloque(sig)===4?' · ⭐ Semana de Mini Challenge':mxSemBloque(sig)===8?' · 🏆 Semana de Grand Challenge':'')+'</p>'+maBotones(sig,hoy)+'</div>'+maPasos(sig,hoy)+'</div>'}
  else{var p=sel>hoy?(D[0]?{g:D[0],iso:sel}:null):sel===hoy?maProx(hoy):null;
@@ -8156,7 +8183,7 @@ function maPintar(){
  if(!G.length)h+='<div class="hero" style="background-color:#1e3a6e;grid-template-columns:minmax(0,1fr)"><div><span class="k">Sin grupos por ahora</span><h2>Aún no tienes grupos asignados</h2><p>En cuanto Coordinación Académica te asigne uno, aquí verás tu clase con sus botones. Mientras, puedes revisar tu material.</p><div style="margin-top:14px"><button class="tb-btn" onclick="maAbre(\'abrirMiMaterial\',\'vistaMiMaterial\')">📚 Ver mi material de clase</button></div></div></div>';
  // Alumnos por apoyar
  var A=maApoyo(),lA=maFaltanMapas();
- h+='<div class="mtr"><div class="tb-card">'+caCh('🤝 Alumnos por apoyar','')+(A.length?A.slice(0,3).map(function(a){return '<div class="apy"><span class="apr" style="background:'+(a.p<60?'#dc2626':'#c2410c')+'">'+a.p+'%</span><div><b>'+ce(a.n)+'</b><small>'+ce(a.g.id)+' · '+ce(a.corto)+'</small>'+maQ(a.u.slice(-5))+'</div><button class="mini w" onclick="maEscribir(\''+ce(a.id)+'\')">Escribirle</button></div>'}).join('')+'<button class="vtd" onclick="maVer(\'apoyo\')">'+(A.length>3?'Ver a los '+A.length+' alumnos ›':'Ver el detalle ›')+'</button>':lA?'<div class="vac0">Revisando cómo van tus alumnos…</div>':'<div class="ma-listo">Todos van bien ✓</div>')+(A.length<3?maGrupos():'')+'</div>';
+ h+='<div class="mtr"><div class="tb-card">'+caCh('⚠️ Alumnos por apoyar','')+(A.length?A.slice(0,3).map(function(a){return '<div class="apy"><span class="apr" style="background:'+(a.p<60?'#dc2626':'#c2410c')+'">'+a.p+'%</span><div><b>'+ce(a.n)+'</b><small>'+ce(a.g.id)+' · '+ce(a.corto)+'</small>'+maQ(a.u.slice(-5))+'</div><button class="mini w" onclick="maEscribir(\''+ce(a.id)+'\')">Escribirle</button></div>'}).join('')+'<button class="vtd" onclick="maVer(\'apoyo\')">'+(A.length>3?'Ver a los '+A.length+' alumnos ›':'Ver el detalle ›')+'</button>':lA?'<div class="vac0">Revisando cómo van tus alumnos…</div>':'<div class="ma-listo">Todos van bien ✓</div>')+(A.length<3?maGrupos():'')+'</div>';
  // Para atender
  var cl=by('clases'),ev=cl.filter(function(x){return x.btn==='Evaluar'}),gb=cl.filter(function(x){return x.btn==='Subir'}),rc=by('recuperaciones'),cg=by('challenges'),T=[],at=function(c,n,b,s,bt,go){T.push('<div class="at '+c+'"><span class="n">'+n+'</span><div><b>'+b+'</b><p>'+s+'</p></div><button onclick="'+go+'">'+bt+'</button></div>')},q=function(l){return ce(l.slice(0,2).map(function(x){return x.g.id+' · '+mxCorta(x.f)}).join(', ')+(l.length>2?'…':''))};
  if(ev.length)at('r',ev.length,caPl(ev.length,'Clase sin evaluar','Clases sin evaluar'),q(ev),'Evaluar',ev.length===1?ev[0].on:"maVer('clases')");
@@ -8207,6 +8234,16 @@ function maDetalle(id){
  var a=maApoyo().filter(function(x){return x.id===id})[0];if(!a)return;maTab(a.g.id,'Mapa');var n=0,t=setInterval(function(){var b=cq('mx-mapabox');if(++n>40)clearInterval(t);if(!b||!b._orden||!b._orden.length)return;var i=b._orden.map(function(r){return r.alumno&&r.alumno.id}).indexOf(id);if(i>=0&&grupoActual&&grupoActual.id===a.g.id){clearInterval(t);mxVerAlumno(i)}},250)}
 
 /* ── Secciones nuevas ── */
+/* Stickers para dirigirse a los alumnos (PUBLICIDAD/STICKERS/MA-*.webp) */
+var MST=[['good-job', 'Good job!'], ['great-pronunciation', 'Great pronunciation!'], ['keep-practicing', 'Keep practicing!'], ['you-can-do-it', 'You can do it!'], ['lets-speak-english', 'Let’s speak English!'], ['listen-and-repeat', 'Listen and repeat'], ['class-starts-soon', 'Class starts soon!'], ['join-the-class', 'Join the class!'], ['see-you-in-class', 'See you in class!'], ['we-missed-you', 'We missed you!'], ['mini-challenge', 'Mini Challenge'], ['grand-challenge', 'Grand Challenge'], ['study-time', 'Study time!'], ['great-progress', 'Great progress!']],MSF={};
+function maStTrae(x){if(MSF[x[0]])return Promise.resolve(MSF[x[0]]);return fetch('PUBLICIDAD/STICKERS/MA-'+x[0]+'.webp').then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return MSF[x[0]]=new File([b],x[0]+'.webp',{type:'image/webp'})}).catch(function(){return null})}
+function maStBaja(f){var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+function maStPuede(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.webp',{type:'image/webp'})]}))&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)}catch(e){return false}}
+function maStUsa(i,baja){var x=MST[i],f=MSF[x[0]],av=function(){mostrarToast('No se pudo preparar el sticker. Intenta de nuevo.','error')};
+ if(!f){maStTrae(x).then(function(y){if(!y)av();else if(baja)maStBaja(y);else mostrarToast('Sticker listo, vuelve a tocar Mandar','success')});return}
+ if(baja)return maStBaja(f);navigator.share({files:[f]}).catch(function(e){if(e&&e.name!=='AbortError')maStBaja(f)})}
+function maStVista(){var m=maStPuede();
+ return '<div class="tb-card" style="margin-bottom:14px;font-size:14.5px;line-height:1.55"><b style="font:700 16px Fredoka,sans-serif">Cómo usarlos</b><br>'+(m?'Toca <b>Mandar</b> y elige el chat de tu grupo en WhatsApp. Si lo mantienes presionado en el chat, puedes agregarlo a tus favoritos.':'Descarga el sticker y arrástralo al chat de tu grupo en WhatsApp Web. Desde tu celular los puedes mandar directo.')+'</div><div class="mst">'+MST.map(function(x,i){return '<div class="tb-card"><img src="PUBLICIDAD/STICKERS/MA-'+x[0]+'.webp" alt="'+ce(x[1])+'" loading="lazy"><b>'+ce(x[1])+'</b>'+(m?'<button class="tb-btn" onclick="maStUsa('+i+')">📲 Mandar</button>':'')+'<button class="'+(m?'mini':'tb-btn')+'" onclick="maStUsa('+i+',1)">Descargar</button></div>'}).join('')+'</div>'}
 /* Material de capacitación: los PDF que Dirección le asignó a este maestro */
 var MC={docs:null,err:0,id:''};
 function maCapNuevos(){return MC.docs?MC.docs.filter(function(d){return !d.visto}).length||'':''}
@@ -8220,6 +8257,7 @@ function maCapVista(){
 function maSeccion(abre){
  var v=cq('vistaMa'),k=MA.vista,T=function(a,b){return '<div class="tb-top"><div><h1>'+a+'</h1><p>'+b+'</p></div></div>'};if(!v||!k)return;
  if(k==='horario'||k==='agenda'){if(!abre)return;v.innerHTML=T(k==='horario'?'Horario':'Agenda',k==='horario'?'Todos los grupos por maestro y hora':'Avisos del equipo')+'<iframe title="'+k+'"></iframe>';var f=v.querySelector('iframe');if(k==='horario')f.onload=function(){caHorarioLap(f)};f.src=k+'.html';if(k==='agenda')try{localStorage.setItem('agendaVisto_'+AGENDA_PLATAFORMA,new Date().toISOString())}catch(e){}return}
+ if(k==='stickers'){v.innerHTML=T('Stickers','Para felicitar, animar y avisar a tus alumnos por WhatsApp')+maStVista();MST.forEach(maStTrae);return}
  if(k==='capacitacion'){v.innerHTML=T('Material de capacitación','Documentos que Dirección te asignó para revisar')+maCapVista();if(abre)maCapCargar();return}
  if(k==='apoyo'){var A=maApoyo(),F=[['todos','Todos'],['faltas','Faltas'],['bajo','Bajó o va bajo'],['reto','Sin Challenge'],['otro','Otros']].filter(function(x){return x[0]==='todos'||A.some(function(a){return a.k===x[0]})});if(!F.some(function(x){return x[0]===MA.filtro}))MA.filtro='todos';var L=A.filter(function(a){return MA.filtro==='todos'||a.k===MA.filtro});
   v.innerHTML=T('Alumnos por apoyar','Promedio del bloque menor a '+MX_PROM_APOYO+'%. Un mensaje a tiempo hace la diferencia')+(A.length?'<div class="fl">'+F.map(function(x){return '<button class="'+(MA.filtro===x[0]?'on':'')+'" onclick="MA.filtro=\''+x[0]+'\';maSeccion()">'+x[1]+' · '+(x[0]==='todos'?A.length:A.filter(function(a){return a.k===x[0]}).length)+'</button>'}).join('')+'</div><div class="gal">'+L.map(function(a){return '<div class="alc"><div class="t"><span class="apr" style="background:'+(a.p<60?'#dc2626':'#c2410c')+'">'+a.p+'%</span><div><h3>'+ce(a.n)+'</h3><small>'+ce(a.g.id)+' · '+ce(mxNivel(a.g))+' · '+maHr(a.g)+'</small></div></div>'+(a.u.length?maQ(a.u,1)+'<span class="ul">Sus últimas '+a.u.length+' clases</span>':'')+'<div class="y">'+a.txt+'</div><div class="bt"><button class="w" onclick="maEscribir(\''+ce(a.id)+'\')">'+a.bt+'</button><button onclick="maDetalle(\''+ce(a.id)+'\')">Ver su detalle</button></div></div>'}).join('')+'</div>':maFaltanMapas()?'<div class="tb-cargando">Revisando cómo van tus alumnos…</div>':'<div class="ma-listo">Todos tus alumnos van arriba de '+MX_PROM_APOYO+'% ✓</div>');return}
