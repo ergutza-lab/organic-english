@@ -2653,7 +2653,7 @@ function juegosPracticaVisibles_() {
 }
 // Muestra el botón solo si los juegos ya se lanzaron (o en vista previa)
 (function () { function mostrar() { var b = document.getElementById('btnJuegosClase'); if (b && juegosPracticaVisibles_()) b.style.display = 'block'; } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrar); else mostrar(); })();
-var JUEGOS_NIVELES_ADULTOS = ['A1.1', 'A1.2', 'A2.1'];   // niveles con juegos publicados
+var JUEGOS_NIVELES_ADULTOS = ['A1.1', 'A1.2', 'A2.1', 'A2.2'];   // niveles con juegos publicados
 var JUEGOS_NIVELES_KIDS    = ['A1.1', 'A1.2'];
 function _urlJuegosClase_(g) {
   if (!g) return null;
@@ -7482,14 +7482,14 @@ function mxFicha(){
     v.insertBefore(grid, hdr.nextSibling);
     mover.forEach(function (c) { der.appendChild(c); });
   }
-  var juegos = typeof juegosPracticaVisibles_ === 'function' && juegosPracticaVisibles_() && _urlJuegosClase_(g);
+  var juegos = typeof juegosPracticaVisibles_ === 'function' && juegosPracticaVisibles_();
   document.getElementById('mx-fizq').innerHTML = '<div class="mx-acts">' +
     '<button class="mx-ac" style="background:#13204a;border:2px solid rgba(255,255,255,.18)" onclick="mxMaterialAbrir(\'' + g.id + '\')"><i>📖</i>Material<small>' + mxEsc(lec.txt || 'del nivel') + '</small></button>' +
     '<button class="mx-ac" style="background:' + maZCol(g) + '" onclick="abrirModalZoom(grupoActual.id)"><i>🔗</i>Enlace Zoom<small>' + maZSub(g) + '</small></button>' +
     '<button class="mx-ac" style="background:#16a34a" onclick="mxInvitar(grupoActual.id)"><i>💬</i>Invitar<small>WhatsApp</small></button>' +
     '<button class="mx-ac" style="background:#0891b2" onclick="entrarZoomMaestro()"><i>🖥️</i>Entrar a Zoom</button>' +
     '<button class="mx-ac" style="background:#7c1d6f" onclick="abrirGrabacionesSemana()"><i>🎥</i>Grabaciones<small id="mx-grabsub"></small></button>' +
-    (juegos ? '<button class="mx-ac" style="background:#13204a;border:2px dashed rgba(245,158,11,.6);color:#fcd34d" onclick="abrirJuegosClase()"><i>🎮</i>Juegos<small>opcional</small></button>' : '') +
+    (juegos ? '<button class="mx-ac" style="background:#13204a;border:2px dashed rgba(245,158,11,.6);color:#fcd34d" onclick="maJuegos(grupoActual.id)"><i>🎮</i>Juegos<small>' + (_urlJuegosClase_(g) ? 'opcional' : 'próximamente') + '</small></button>' : '') +
     '</div><div class="mx-chk" id="mx-chk"></div>';
   mxFichaChk();
   var pend = (MX.grab[g.id] || []).filter(function (e) { return !e.link && !e.futuro; }).length, gs = document.getElementById('mx-grabsub');
@@ -8144,14 +8144,14 @@ function maBotones(g,iso){
  B("maZoom('"+id+"')",maZCol(g),'🔗','Enlace Zoom',maZSub(g))+
  B(iso>mxHoy()?"maInvitar('"+id+"','"+iso+"')":"mxInvitar('"+id+"')",'#16a34a','💬','Invitar',iso>mxHoy()?'recordatorio':'WhatsApp')+B("mxEntrarZoom('"+id+"')",'#0891b2','🖥️','Entrar a Zoom','')+
  B(t==='club'?"maGrupo('"+id+"')":"maGrab('"+id+"')",'#7c1d6f','🎥','Grabación','al terminar')+
- (t!=='club'&&juegosPracticaVisibles_()&&_urlJuegosClase_(g)?B("maJuegos('"+id+"')",'#33406e','🎮','Juegos','opcional'):'')+'</div>'}
+ (t!=='club'&&juegosPracticaVisibles_()?B("maJuegos('"+id+"')",'#33406e','🎮','Juegos',_urlJuegosClase_(g)?'opcional':'próximamente'):'')+'</div>'}
 function maZoom(id){var g=mxG(id);if(!g)return;MA.zAntes={id:id,l:g.linkZoom||''};if(mxTipo(g)==='club'){grupoActual=g;abrirModalZoomClub()}else abrirModalZoom(id)}
 function maInvitar(id,iso){
  var g=mxG(id);if(!g)return;if(!g.linkWhats){mostrarToast('No hay link de WhatsApp configurado para este grupo','error');return}
  var m='🎓 ¡Hola! Les recuerdo que nuestra próxima clase de inglés es el '+mxLarga(iso)+'.\n\n👥 Grupo: '+g.id+' — '+(g.nombre||'')+'\n📚 Nivel: '+(g.nivel||'')+'\n⏰ Horario: '+(g.horario||'')+'\n\nEse día entren a su plataforma personal y den clic en el botón azul "Unirme a mis clases por Zoom".\n\n¡Los esperamos! 😊\n— '+(maestroData?maestroData.nombre:''),ab=function(){window.open(g.linkWhats,'_blank')};
  navigator.clipboard.writeText(m).then(function(){mostrarToast('✅ Recordatorio copiado. Pégalo en el grupo de WhatsApp.','success');setTimeout(ab,1000)}).catch(ab)}
 function maGrab(id){maGrupo(id);setTimeout(function(){abrirGrabacionesSemana()},150)}
-function maJuegos(id){var u=_urlJuegosClase_(mxG(id));if(u){var w=window.open(u,'oe_juegos_clase');if(!w)location.href=u}}
+function maJuegos(id){var u=_urlJuegosClase_(mxG(id));if(!u)maJuegosNo(mxG(id));else{var w=window.open(u,'oe_juegos_clase');if(!w)location.href=u}}
 function maPasos(g,iso){
  var hoy=mxHoy(),fut=iso>hoy,mk=mxMarcas(),z=mxZoom(g),reg=mxRegistrado(g,hoy)===true,gr=mxGrabada(g,hoy)===true,id=ce(g.id);
  var x=function(ok,t,s,k){return '<button class="'+(k?'m':'')+'"'+(k?' onclick="mxMarcar(\''+id+'|'+k+'\')" title="Clic para palomear"':'')+'><s class="'+(ok?'y':'')+'">'+(ok?'✓':'')+'</s><span>'+t+(s?'<small>'+s+'</small>':'')+'</span></button>'};
@@ -8242,6 +8242,7 @@ function maStPuede(){try{return !!(navigator.canShare&&navigator.canShare({files
 function maStUsa(i,baja){var x=MST[i],f=MSF[x[0]],av=function(){mostrarToast('No se pudo preparar el sticker. Intenta de nuevo.','error')};
  if(!f){maStTrae(x).then(function(y){if(!y)av();else if(baja)maStBaja(y);else mostrarToast('Sticker listo, vuelve a tocar Mandar','success')});return}
  if(baja)return maStBaja(f);navigator.share({files:[f]}).catch(function(e){if(e&&e.name!=='AbortError')maStBaja(f)})}
+function maJuegosNo(g){alertaJuegosClase_('Los juegos de '+mxNivel(g)+' todavía no están listos. Ya hay de A1.1 a A2.2 en adultos y teens, y de A1.1 y A1.2 en Kids.')}
 function maStCierra(){var e=cq('maStk');if(e)e.remove()}
 function maStAbre(){maStCierra();var m=maStPuede(),d=document.createElement('div');d.id='maStk';d.onclick=function(e){if(e.target===d)maStCierra()};
  d.innerHTML='<div class="stw" role="dialog" aria-label="Stickers"><div class="sth"><div><b>😄 Stickers</b><small>'+(m?'Toca uno para mandarlo por WhatsApp':'Haz clic en uno para descargarlo')+'</small></div><button aria-label="Cerrar" onclick="maStCierra()">✕</button></div><div class="mst">'+MST.map(function(x,i){return '<button onclick="maStUsa('+i+','+(m?0:1)+')" title="'+ce(x[1])+'"><img src="PUBLICIDAD/STICKERS/MA-'+x[0]+'.webp" alt="'+ce(x[1])+'"></button>'}).join('')+'</div></div>';
