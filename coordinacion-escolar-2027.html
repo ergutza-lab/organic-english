@@ -5762,5 +5762,34 @@ function cePintar(){
 (function(){function p(){var n=document.querySelector('.tb-side');if(n)n.style.top=innerWidth>900?Math.min(118,innerHeight-n.offsetHeight-12)+'px':''}
  var t=setInterval(function(){var n=document.querySelector('.tb-side');if(!n)return;clearInterval(t);if(window.ResizeObserver)new ResizeObserver(p).observe(n);p()},300);window.addEventListener('resize',p)})();
 </script>
+<!-- oe-quien -->
+<style>
+/* Foto y nombre de quien entró, arriba de la columna izquierda (igual en todos los paneles) */
+.tb-side .oeq{text-align:center;padding:10px 6px 13px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:6px;flex:none}
+.oeq .f{width:118px;height:118px;border-radius:50%;margin:0 auto 10px;background:#fdba74;color:#1c1206;border:5px solid #f97316;display:flex;align-items:center;justify-content:center;font:700 42px Fredoka,sans-serif;overflow:hidden}.oeq .f img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.oeq b{font:700 20px/1.12 Fredoka,sans-serif;color:#fff;display:block;overflow-wrap:anywhere}.oeq small{color:#9fb0d8;font:12.5px Sora,sans-serif;display:block;margin-top:5px}
+@media(min-width:901px){body .ca-hdr .who{display:none}body .ca-hdr .sal{margin-left:auto}#directorNombre{display:none}}
+@media(max-width:900px){.tb-side .oeq{display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:4px 6px 11px}.oeq .f{width:62px;height:62px;margin:0;border-width:3px;font-size:22px;flex:none}.oeq b{font-size:18px}#directorNombre{display:none}}
+@media print{.oeq{display:none}}
+</style>
+<script>
+(function(){
+ var ROL='Coordinación Escolar',visto='',foto='',URL_=typeof APPS_SCRIPT!=='undefined'?APPS_SCRIPT:typeof APPS_SCRIPT_URL!=='undefined'?APPS_SCRIPT_URL:APPS;
+ var quien=function(){try{var q=estado.idCE&&{id:estado.idCE,nombre:estado.nombreCE};return q&&q.id?q:null}catch(e){return null}};
+ var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})};
+ function pinta(q){
+  var n=document.querySelector('.tb-side'),e;if(!n)return false;e=n.querySelector('.oeq');if(!e){e=document.createElement('div');e.className='oeq';n.insertBefore(e,n.firstChild)}
+  var ini=String(q.nombre||q.id).trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||''}).join('').toUpperCase();
+  e.innerHTML='<span class="f"></span><div><b>'+esc(q.nombre||q.id)+'</b><small>'+ROL+'</small></div>';var f=e.firstChild;
+  if(foto){var i=new Image();i.alt='';i.onerror=function(){f.textContent=ini};i.src=foto;f.appendChild(i)}else f.textContent=ini;return true}
+ function revisa(){
+  var q=quien(),n=document.querySelector('.tb-side'),k;if(!q){if(visto&&n&&n.querySelector('.oeq'))n.querySelector('.oeq').remove();visto='';return}
+  k=q.id+'|'+q.nombre;if(!n||(k===visto&&n.querySelector('.oeq')))return;
+  var K='oe_foto_'+q.id,nuevo=k!==visto;visto=k;if(nuevo){foto='';try{foto=localStorage.getItem(K)||''}catch(e){}}pinta(q);if(!nuevo)return;
+  fetch(URL_+'?action=getFotoPanel&id='+encodeURIComponent(q.id),{redirect:'follow'}).then(function(r){return r.json()}).then(function(d){if(!d.success||visto!==k||(d.foto||'')===foto)return;foto=d.foto||'';try{localStorage.setItem(K,foto)}catch(e){}pinta(q)}).catch(function(){})}
+ setInterval(revisa,400);revisa();
+})();
+</script>
+<!-- /oe-quien -->
 </body>
 </html>
