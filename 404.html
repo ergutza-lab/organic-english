@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Organic English</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a1230;color:#f1f5ff;font-family:Fredoka,Sora,system-ui,sans-serif;padding:20px;box-sizing:border-box}
+main{max-width:460px;text-align:center;background:#13204a;border-radius:24px;padding:34px 28px}
+img{height:90px}h1{font-size:25px;margin:14px 0 8px}p{color:#cbd5f5;line-height:1.5;margin:0 0 20px;font-size:16px}
+a{display:inline-block;background:#f97316;color:#1c1206;text-decoration:none;font-weight:700;border-radius:99px;padding:13px 26px}
+</style></head><body><main>
+<img src="https://raw.githubusercontent.com/ergutza-lab/organic-english/main/images/logoblanco.png" alt="Organic English">
+<h1 id="t">Un momento…</h1><p id="p">Buscando la página.</p><a id="b" href="/staff.html" style="display:none">Volver al inicio</a>
+</main>
+<script>
+/* Cuando una clase se reemplaza por su versión R1 cambia de nombre. Si alguien abre el enlace
+   anterior (panel abierto desde antes, enlace guardado), aquí se le manda a la clase vigente. */
+(function () {
+  function ver(t, p) { document.getElementById('t').textContent = t; document.getElementById('p').textContent = p; document.getElementById('b').style.display = ''; }
+  function nada(esClase) {
+    if (esClase) ver('Esta clase cambió de lugar', 'Cierra esta ventana, recarga tu panel y vuelve a abrir la clase desde ahí. Si sigue igual, avisa a Coordinación Académica.');
+    else ver('Página no encontrada', 'El enlace no existe o cambió de nombre.');
+  }
+  var ruta; try { ruta = decodeURIComponent(location.pathname); } catch (e) { ruta = location.pathname; }
+  var m = ruta.match(/^\/(Clases\/.+)\/([^\/]+)\.html?$/i);
+  if (!m) return nada(false);
+  var dir = m[1], nom = m[2], tres = function (n) { return ('00' + Number(n)).slice(-3); }, c = [], x;
+  var d = dir.match(/^Clases\/A(\d)\/(ADULTS|KIDS)\/BLOQUE (\d)$/i);
+  if (d && (x = nom.match(/(?:LESSON|MISSION|MISION)[\s_-]*0*(\d+)/i)))
+    c.push(d[2].toUpperCase() === 'KIDS' ? 'KIDS A' + d[1] + '.' + d[3] + ' MISSION-' + tres(x[1]) : 'A' + d[1] + '.' + d[3] + ' LESSON-' + tres(x[1]));
+  else if (/STARTER$/i.test(dir) && (x = nom.match(/LESSON[\s_-]*0*(\d+)([A-Z])?(?![A-Z0-9])/i)))
+    c.push('STARTER LESSON-' + tres(x[1]) + (x[2] || '').toUpperCase());
+  else if ((x = dir.match(/Chat Club\/(\w+)$/i)) && (d = nom.match(/(\d+)/)))
+    c.push('CHAT CLUB ' + x[1].toUpperCase() + ' ' + tres(d[1]));
+  if (!c.length) return nada(true);
+  var destino = '/' + (dir + '/' + c[0] + ' R1.html').split('/').map(encodeURIComponent).join('/');
+  if (decodeURIComponent(destino) === ruta) return nada(true);
+  fetch(destino, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+    if (r.ok) location.replace(destino + location.search + location.hash); else nada(true);
+  }).catch(function () { nada(true); });
+})();
+</script></body></html>
