@@ -5236,8 +5236,9 @@ function guardarCorreccionChallenge() {
     document.getElementById('corrProgWrap').style.display = 'block';
     msg.style.color = '#94a3b8'; msg.textContent = 'Subiendo video… no cierres esta ventana.';
     var nombre = _corrCtx.idAlumno + '_' + _corrCtx.idGrupo + '_' + (esMini ? 'Mini' : 'Grand') + '_CA_' + _corrArchivo.name;
-    subir = fetch(APPS_SCRIPT + '?action=getUploadToken', { redirect: 'follow' })
-      .then(function (r) { return r.json(); })
+    subir = fetch(APPS_SCRIPT + '?action=crearSubidaDrive&de=CA&tk=' + encodeURIComponent(caData.token || '') + '&nombre=' + encodeURIComponent(nombre) + '&mime=' + encodeURIComponent(_corrArchivo.type || '') + '&tam=' + _corrArchivo.size, { redirect: 'follow' })
+      .then(function (r) { return r.json(); }).catch(function () { return {}; })
+      .then(function (d) { return d.success && d.url ? { token: { url: d.url } } : fetch(APPS_SCRIPT + '?action=getUploadToken', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (t) { if (!t.token) throw new Error(d.error || 'No se pudo preparar la subida.'); return t; }); })
       .then(function (t) {
         if (!t.token) throw new Error('No se obtuvo permiso para subir el video.');
         return _subirDriveResumable(_corrArchivo, t.token, { name: nombre, parents: [CARPETA_VIDEOS_CHALLENGE] }, function (frac, mb, totalMb) {
@@ -5316,7 +5317,8 @@ function _subirDriveResumable(file, token, metadata, onProgress) {
     });
   }
 
-  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
+  // token.url = dirección de un solo archivo que da el servidor (crearSubidaDrive)
+  return (token && token.url ? Promise.resolve({ ok: true, headers: { get: function(){ return token.url; } } }) : fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
     method: 'POST',
     headers: {
       'Authorization': 'Bearer ' + token,
@@ -5325,7 +5327,7 @@ function _subirDriveResumable(file, token, metadata, onProgress) {
       'X-Upload-Content-Length': String(total)
     },
     body: JSON.stringify(metadata)
-  }).then(function(r) {
+  })).then(function(r) {
     if (!r.ok) {
       return r.text().then(function(t){ throw new Error('Drive error ' + r.status + ': ' + t.substring(0, 200)); });
     }

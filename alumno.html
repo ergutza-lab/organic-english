@@ -6630,7 +6630,8 @@ function _subirDriveResumable(file, token, metadata, onProgress) {
     });
   }
 
-  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
+  // token.url = dirección de un solo archivo que da el servidor (crearSubidaDrive)
+  return (token && token.url ? Promise.resolve({ ok: true, headers: { get: function(){ return token.url; } } }) : fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink', {
     method: 'POST',
     headers: {
       'Authorization': 'Bearer ' + token,
@@ -6639,7 +6640,7 @@ function _subirDriveResumable(file, token, metadata, onProgress) {
       'X-Upload-Content-Length': String(total)
     },
     body: JSON.stringify(metadata)
-  }).then(function(r) {
+  })).then(function(r) {
     if (!r.ok) {
       return r.text().then(function(t){ throw new Error('Drive error ' + r.status + ': ' + t.substring(0, 200)); });
     }
@@ -6711,10 +6712,14 @@ function subirVideoChallenge() {
     prog.style.width = pct + '%';
   }, 400);
 
-  fetch(APPS_SCRIPT + '?action=getUploadToken', { redirect: 'follow' })
-  .then(function(r) { return r.text(); })
-  .then(function(txt) {
-    var res = JSON.parse(txt);
+  fetch(APPS_SCRIPT + '?action=crearSubidaDrive&de=ALUMNO&idAlumno=' + encodeURIComponent(idAlumno) + '&idGrupo=' + encodeURIComponent(idGrupo) +
+    '&tipo=' + encodeURIComponent(_videoTipoChallenge) + '&nombre=' + encodeURIComponent(_videoArchivo.name) + '&mime=' + encodeURIComponent(_videoArchivo.type || '') + '&tam=' + _videoArchivo.size, { redirect: 'follow' })
+  .then(function(r) { return r.json(); }).catch(function() { return {}; })
+  .then(function(d) {
+    if (d.success && d.url) return { token: { url: d.url } };
+    return fetch(APPS_SCRIPT + '?action=getUploadToken', { redirect: 'follow' }).then(function(r) { return r.json(); }).then(function(t) { if (!t.token) throw new Error(d.error || 'No se pudo preparar la subida.'); return t; });
+  })
+  .then(function(res) {
     if (!res.token) throw new Error('No se obtuvo token');
     document.getElementById('videoStatus').textContent = 'Subiendo video a Drive…';
 
