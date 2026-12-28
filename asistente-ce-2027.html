@@ -561,7 +561,7 @@ h1,h2,h3,.oe-hola,#oe-secbar h1,.oe-grupo-tit h2,.oe-tile .t,.oe-tile .num,.oe-h
 
     <div id="sec-alertas" class="section">
       <div class="sec-header"><h2 class="sec-title">Alumnos sin pago esta semana</h2></div>
-      <p style="font-size:12px;color:var(--gris-400);margin-bottom:14px;font-weight:500;">La baja automática ocurre el lunes a las 11:59 PM después del fin de su vigencia (solo grupos H en adelante). Listado informativo para dar seguimiento.</p>
+      <p style="font-size:12px;color:var(--gris-400);margin-bottom:14px;font-weight:500;">La baja automática ocurre el lunes a las 11:59 PM después del fin de su vigencia (grupos H a Z y AA en adelante; los sabatinos, el sábado a las 3:00 PM). Listado informativo para dar seguimiento.</p>
       <div id="lista-alertas"><div class="loading-state"><div class="spinner"></div><p>Cargando…</p></div></div>
     </div>
     <div id="sec-ausencias" class="section">
@@ -5086,7 +5086,7 @@ var OE_ICO = {
 var OE_SEC = {
   grupos:   {t:'Mis Grupos', c:'#fb923c', o:'#c2410c', f:'rgba(249,115,22,.2)'},
   pagos:    {t:'Pagos por validar', d:'Comprobantes que esperan revisión', tip:'Los comprobantes que mandaron tus alumnos. Revisas el depósito, eliges las semanas que cubre y lo validas o lo rechazas.', badge:'badge-pagos', urg:1, c:'#fb923c', o:'#c2410c', f:'rgba(251,146,60,.18)'},
-  alertas:  {t:'Sin pago', d:'Alumnos sin pago esta semana', tip:'Alumnos de tus grupos que no han pagado esta semana. La baja automática es el lunes a las 11:59 PM después del fin de su vigencia (grupos H en adelante).', badge:'badge-alertas', urg:1, c:'#fb7185', o:'#be123c', f:'rgba(251,113,133,.18)'},
+  alertas:  {t:'Sin pago', d:'Alumnos sin pago esta semana', tip:'Alumnos de tus grupos que no han pagado esta semana. La baja automática es el lunes a las 11:59 PM después del fin de su vigencia (grupos H a Z y AA en adelante).', badge:'badge-alertas', urg:1, c:'#fb7185', o:'#be123c', f:'rgba(251,113,133,.18)'},
   ausencias:{t:'Inasistencias', d:'2 o más faltas seguidas', tip:'Alumnos que faltaron 2 o más clases seguidas. Los más urgentes (3 o más) aparecen primero, con botón para contactarlos por WhatsApp.', badge:'badge-ausencias', urg:1, c:'#fbbf24', o:'#b45309', f:'rgba(251,191,36,.2)'},
   nuevos:   {t:'Nuevos', d:'Presentación pendiente', tip:'Alumnos recién inscritos que todavía no te presentas con ellos. Te presentas por WhatsApp y marcas que ya está.', badge:'badge-nuevos', urg:1, c:'#38bdf8', o:'#0369a1', f:'rgba(56,189,248,.18)'},
   encuesta: {t:'Encuesta 1ª semana', d:'Alumnos que cumplieron su primera semana', tip:'Le mandas la encuesta por WhatsApp y registras su respuesta. Los casos 2, 3 y 4 se envían a coordinación.', badge:'badge-encuesta', c:'#a78bfa', o:'#6d28d9', f:'rgba(167,139,250,.2)'},
@@ -5698,10 +5698,10 @@ function axTodos(){var L=[];axD('grupos').forEach(function(g){(g.alumnos||[]).fo
 function axAl(id){return axTodos().filter(function(x){return x.a.id===id})[0]||null}
 function axPend(id){return axD('pagos_pendientes').filter(function(p){return p.id_alumno===id})[0]||null}
 function axEst(a){return esBecado(a)?'b':axPend(a.id)||a.pago_pendiente?'a':a.pago_ok?'v':'r'}
-// Mismo corte que usa el sistema: entre semana, lunes siguiente 11:59 PM (martes si es festivo); sabatinos, sábado 3 PM. Solo grupos H a Z.
+// Mismo corte que usa el sistema: entre semana, lunes siguiente 11:59 PM (martes si es festivo); sabatinos, sábado 3 PM. Grupos H-Z y AA en adelante (A-G exentos).
 function axBaja(s){
- var x=axAl(s.id),g=x&&x.g,h=axHoy(),L=String(s.grupo||'').match(/^[A-Za-z]+/),pr=s.prorroga&&axF(s.prorroga.hasta);
- if(!L||L[0].length!==1||L[0].toUpperCase()<'H')return null;
+ var x=axAl(s.id),g=x&&x.g,h=axHoy(),pr=s.prorroga&&axF(s.prorroga.hasta);
+ if(!/^([H-Z]|[A-Z]{2})\d/i.test(String(s.grupo||'').trim()))return null;
  var v=(x&&axF(x.a.fecha_vencimiento))||(g&&axF(g.fecha_inicio)),d;if(!v)return null;
  if(s.esSabatino){d=new Date(h);d.setDate(d.getDate()+(6-d.getDay()));if(d.getTime()===h.getTime()&&new Date().getHours()>=15)d.setDate(d.getDate()+7);while(_calSinClase_(d))d.setDate(d.getDate()+7)}
  else{var ct=function(m){var c=new Date(m);if(AX_LF.indexOf(_calIso_(m))>=0)c.setDate(c.getDate()+1);return c};d=calLunesDe(v);do{d.setDate(d.getDate()+7)}while(ct(d)<h);d=ct(d)}
