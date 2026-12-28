@@ -225,6 +225,22 @@
 
   
 </style>
+<script id="oe-sesion">
+/* ═══ Sesión del personal (dic-2026): al entrar, el servidor entrega un permiso y aquí se
+   manda solo en cada consulta. Si ya venció, se pide la clave otra vez. ═══ */
+(function(){
+  var LOGIN='loginRH',GUARDA=false,K='oe_tk_rh',P=['getDatosBancariosMaestroRH','guardarDatosBancariosMaestroRH','getCandidatosRH','registrarCandidatoRH','actualizarCandidatoRH','registrarArchivoCandidatoRH','eliminarCandidatoRH','getMaestrosActivosRH','promoverCandidatoAActivoRH','darDeBajaMaestroRH','getMaestrosDadosDeBajaRH','reactivarMaestroRH','rhAccesoPractica'],tk='',aviso=0,_f=window.fetch;
+  try{if(GUARDA)tk=localStorage.getItem(K)||''}catch(e){}
+  function pon(t){tk=t;try{if(GUARDA&&t)localStorage.setItem(K,t);else localStorage.removeItem(K)}catch(e){}}
+  function vencida(){if(aviso)return;aviso=1;pon('');setTimeout(function(){aviso=0;alert('Por seguridad, vuelve a entrar con tu clave.')},60);if(typeof window.logout==='function')window.logout('vencida')}
+  window.fetch=function(u,o){
+    var a=typeof u==='string'&&u.indexOf('script.google.com')>0?(u.match(/[?&]action=([A-Za-z0-9_]+)/)||[])[1]:'';
+    if(!a||(a!==LOGIN&&P.indexOf(a)<0))return _f.apply(window,arguments);
+    if(a!==LOGIN)u+='&tk='+encodeURIComponent(tk);
+    return _f.call(window,u,o).then(function(r){return r.clone().json().then(function(d){if(a===LOGIN){if(d&&d.token)pon(d.token)}else if(d&&d.error==='SESION_VENCIDA')vencida();return r},function(){return r})})};
+  document.addEventListener('DOMContentLoaded',function(){var l=window.logout;if(typeof l==='function')window.logout=function(){pon('');return l.apply(this,arguments)}});
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
