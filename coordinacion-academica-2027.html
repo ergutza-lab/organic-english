@@ -4053,11 +4053,11 @@ function hmDescargarExcel(){
   if (!hmDatos) return;
   function armar(){
     var d = hmDatos;
-    var resumen = [['ID', 'Maestro'].concat(d.dias.map(function(x,i){ return HM_DIAS[i] + ' ' + hmCorta_(x); })).concat(['Total horas'])];
+    var resumen = [['ID', 'Maestro', 'Grupos'].concat(d.dias.map(function(x,i){ return HM_DIAS[i] + ' ' + hmCorta_(x); })).concat(['Total horas'])];
     var detalle = [['Fecha', 'ID maestro', 'Maestro', 'Grupo', 'Horas que suman', 'Estado', 'Detalle']];
     var etq = { ok:'Registrada', cobertura:'Cobertura', cubierta:'Cubierta por otro', pendiente:'Sin registro', tardia:'Registrada tarde', ca:'Registrada por CA', hoy:'Hoy', futura:'Próxima' };
     d.maestros.forEach(function(m){
-      var fila = [m.id, m.nombre], t = 0;
+      var fila = [m.id, m.nombre, hmGr(m.id)], t = 0;
       m.dias.forEach(function(cl, di){
         var c = (cl && cl.length) ? hmCelda_(cl) : { h:0 };
         fila.push(c.h); t += c.h;
@@ -4069,7 +4069,7 @@ function hmDescargarExcel(){
       fila.push(t); resumen.push(fila);
     });
     var wb = XLSX.utils.book_new();
-    var h1 = XLSX.utils.aoa_to_sheet(resumen); h1['!cols'] = [{wch:10},{wch:26}].concat(d.dias.map(function(){ return {wch:11}; })).concat([{wch:12}]);
+    var h1 = XLSX.utils.aoa_to_sheet(resumen); h1['!cols'] = [{wch:10},{wch:26},{wch:8}].concat(d.dias.map(function(){ return {wch:11}; })).concat([{wch:12}]);
     var h2 = XLSX.utils.aoa_to_sheet(detalle); h2['!cols'] = [{wch:12},{wch:10},{wch:26},{wch:10},{wch:14},{wch:18},{wch:60}];
     XLSX.utils.book_append_sheet(wb, h1, 'Horas por día');
     XLSX.utils.book_append_sheet(wb, h2, 'Detalle por clase');
@@ -6900,6 +6900,7 @@ body.ca .ca-hdr{height:102px}body.ca .ca-hdr>a{display:block;width:224px;height:
 @media(min-width:901px){body.ca .ca-hdr h2{font-size:clamp(29px,3.35vw,50px);line-height:1;padding-left:26px;white-space:nowrap}body.ca .ca-hdr h2 small{font-size:clamp(13px,1.2vw,17px);margin-top:6px}
 body.ca .tb-side{max-height:none;overflow:visible;top:118px}}
 @media(max-width:900px){body.ca .ca-hdr{height:78px}body.ca .ca-hdr>a{width:128px;height:46px}body.ca .ca-hdr img{height:87px;margin:-21px 0 0 -33px}body.ca .ca-hdr h2{font-size:15.5px;line-height:1.05}body.ca.nav .tb-side{inset:86px 12px auto 12px;max-height:calc(100vh - 98px)}}
+.hm-xl td.gn{font:700 17px Fredoka,sans-serif!important;color:#fde68a}.hm-xl td.gn.c{color:#7d8bb3}.hm-xl td.sg{color:#9fb0d8;font-size:13px;font-style:italic}@media(max-width:900px){.sec .hm-xl td.m{white-space:normal!important;min-width:112px;max-width:132px;font-size:13px!important;line-height:1.2}.sec .hm-xl td.m small{display:block}.sec table.hm-xl{min-width:640px}}
 /* Grupos por iniciar */
 .giS{margin-bottom:16px}.giH{display:flex;align-items:center;gap:12px;margin:2px 0 9px;color:#33406e}.giH b{font:700 16px Fredoka,sans-serif;color:#13204a}.giH em{font-style:normal;background:#13204a;color:#fff;border-radius:99px;padding:3px 10px;font:600 11px Fredoka,sans-serif;margin-left:9px}.giH>i{flex:1;height:2px;background:rgba(19,32,74,.13);border-radius:2px}.giH small{font-size:12px}
 .giG{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
@@ -7189,8 +7190,19 @@ var _p=caPintar;caPintar=function(){var r=_p.apply(this,arguments);try{todo()}ca
    return '<div class="mc" onclick="abrirModalMaestro(\''+i+'\')"><div style="display:flex;gap:12px;align-items:center">'+caAv(m,56)+'<div style="min-width:0"><h4>'+ce(m.nombre)+'</h4><small>'+i+' · Nivel '+(getNivel(p).n||'—')+'</small></div></div><div class="st"><div><b>'+mg.length+'</b>'+caPl(mg.length,'grupo','grupos')+'</div><div><b>'+h+'</b>horas</div><div><b>'+fmtPct(p)+'</b>evaluación</div></div><div class="bt"><button class="w" onclick="event.stopPropagation();caWaDir(\''+i+'\')">WhatsApp</button><button onclick="event.stopPropagation();caDisp(\''+i+'\')">Disponibilidad</button></div></div>'}).join('')};
  window.caWaDir=function(id){var m=caMae(id);if(!m||!m.whatsapp){alert('Este maestro no tiene WhatsApp registrado.');return}window.open('https://wa.me/'+cleanWA(m.whatsapp),'_blank')};
  window.caDisp=function(id){abrirModalMaestro(id);abrirDisponibilidad();cerrarModalMaestro()};
- var _hr=hmRender;hmRender=function(){var r=_hr.apply(this,arguments),t=cq('hmTabla');if(!t||!hmDatos)return r;var add=function(tr,h,tg){var c=document.createElement(tg||'td');c.innerHTML=h;tr.appendChild(c)};
-  if(t.tHead)add(t.tHead.rows[0],'','th');if(hmDatos.maestros.length)Array.prototype.forEach.call(t.tBodies[0].rows,function(tr,i){var m=hmDatos.maestros[i];if(!m)return;add(tr,m.dias.some(function(c){return c.some(function(x){return x.st==='pendiente'})})?'<button class="mini w" onclick="caPedirClases(\''+ce(m.id)+'\')">Pedir por WhatsApp</button>':'<span class="tb-tag g">Al día</span>')});if(t.tFoot)add(t.tFoot.rows[0],'');return r};
+ // Todos los maestros activos, aunque no tengan grupo; los que no tienen van al final
+ var hmGr=function(id){var m=caMae(id);return m?Number(m.grupos)||0:caActivos().filter(function(g){return g.idMaestro===id}).length},hmSin=function(m){return !hmGr(m.id)&&!m.dias.some(function(d){return d&&d.length})};
+ var hmTodos=function(){if(!hmDatos||!hmDatos.maestros||!maestrosData.length)return;var ya={};hmDatos.maestros.forEach(function(m){ya[m.id]=1});maestrosData.forEach(function(m){if(m.activo&&m.id!=='VID'&&!ya[m.id])hmDatos.maestros.push({id:m.id,nombre:m.nombre,dias:[[],[],[],[],[],[]]})});
+  hmDatos.maestros.sort(function(a,b){return hmSin(a)-hmSin(b)||String(a.nombre).localeCompare(String(b.nombre),'es')})};
+ window.hmGr=hmGr;
+ var _hr=hmRender;hmRender=function(){hmTodos();var r=_hr.apply(this,arguments),t=cq('hmTabla');if(!t||!hmDatos)return r;var add=function(tr,h,tg){var c=document.createElement(tg||'td');c.innerHTML=h;tr.appendChild(c)};
+  if(t.tHead)add(t.tHead.rows[0],'','th');if(hmDatos.maestros.length)Array.prototype.forEach.call(t.tBodies[0].rows,function(tr,i){var m=hmDatos.maestros[i];if(!m)return;add(tr,m.dias.some(function(c){return c.some(function(x){return x.st==='pendiente'})})?'<button class="mini w" onclick="caPedirClases(\''+ce(m.id)+'\')">Pedir por WhatsApp</button>':'<span class="tb-tag g">Al día</span>')});if(t.tFoot)add(t.tFoot.rows[0],'');
+  var pon=function(tr,h,c,tg){var e=document.createElement(tg||'td');e.innerHTML=h;e.className=c||'';tr.insertBefore(e,tr.cells[1]||null)},sg=0;
+  if(hmDatos.maestros.length){pon(t.tHead.rows[0],'Grupos','','th');Array.prototype.forEach.call(t.tBodies[0].rows,function(tr,i){var m=hmDatos.maestros[i];if(!m)return;var n=hmGr(m.id);sg+=n;
+   if(hmSin(m)){for(var k=0;k<6;k++)tr.deleteCell(1);pon(tr,'Sin grupos asignados','sg');tr.cells[1].colSpan=6;tr.lastChild.innerHTML='<span class="tb-tag">Disponible</span>'}
+   pon(tr,n,'gn'+(n?'':' c'))});if(t.tFoot)pon(t.tFoot.rows[0],sg,'gn')}
+  return r};
+ var _rs2=renderStats;renderStats=function(){var r=_rs2.apply(this,arguments);if(hmDatos&&hmDatos.maestros)try{hmRender()}catch(e){console.log('Horas',e)}return r};
  var _st=renderSegTabla;renderSegTabla=function(){var r=_st.apply(this,arguments),tb=cq('segBody'),th=document.querySelector('.seg-tabla thead tr');if(th&&th.cells.length===4){['Promedio',''].forEach(function(x){var c=document.createElement('th');c.textContent=x;th.appendChild(c)})}
   var pr=CA.res&&CA.res.promedios||{};Array.prototype.forEach.call(tb.rows,function(tr){if(tr.cells.length!==4)return;var id=tr.cells[0].textContent.trim(),a=segAlumnosCache.filter(function(x){return x.idAlumno===id})[0];if(!a)return;var p=pr[id],c=tr.insertCell(),b=tr.insertCell();
    c.innerHTML=p==null?'<span style="color:#7d8bb3">—</span>':'<div class="barr"><div><div style="width:'+Math.min(100,p)+'%;background:'+(p>=90?'#3b82f6':p>=80?'#4ade80':p>=70?'#facc15':'#f87171')+'"></div></div><b>'+Math.round(p)+'%</b></div>';
