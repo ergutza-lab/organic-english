@@ -7246,8 +7246,9 @@ function mxPendientes(){
   var hoy = mxHoy(), it = [];
   mxGrupos().forEach(function (g) {
     var t = mxTipo(g); if (t === 'club' || g.esCobertura) return;
-    if (MX.reg[g.id]) for (var k = 1; k <= 10; k++) {
-      var iso = mxMas(hoy, -k);
+    if (MX.reg[g.id]) for (var k = 1; k <= 75; k++) {
+      var iso = mxMas(hoy, -k); if (iso < LECCION_REVISAR_DESDE || (t === 'personalizado' && k > 10)) break;
+      if (k > 10 && !MX.reg[g.id].fechas.some(function (x) { return x < iso; })) break; // antes de su primera clase
       var jueFest = t === 'semana' && mxF(iso).getDay() === 4 && mxFest(iso) && !_diaAnuladoGrupo_(g.id, iso) && (!mxIni(g) || mxF(iso) >= _lunesInicioGrupo_(mxIni(g)));
       if (iso < LECCION_REVISAR_DESDE || !(mxClase(g, iso) || jueFest)) continue;
       if (!mxRegistrado(g, iso)) it.push({ tipo: 'clases', g: g, ico: '📝', txt: 'Falta evaluar la clase', sub: mxCorta(iso) + ' · ' + mxLeccion(g, iso).txt, btn: 'Evaluar', col: '#f97316', on: "mxIrRegistro('" + g.id + "','" + iso + "')", f: iso });
@@ -7641,27 +7642,37 @@ function mxMapa(res){
   // Lección en la que va: la del sistema; hoy todavía no se cuenta como faltante
   var va = ((parseInt(grupoActual.leccionActual, 10) || 1) - 1) % 32 + 1; if (per) va = ult; if (ult > va) va = ult;
   var tope = per ? 0 : mxClase(grupoActual, mxHoy()) ? va - (sab ? 4 : 1) : va, falt = [];
-  for (var q = 1; q <= tope; q++) if (!col[q]) falt.push(q);
+  var fx = LECCION_FIJA_GRUPO[grupoActual.id] || {}, noF = {}, rg = (MX.reg[grupoActual.id] || {}).lp || {};
+  for (var fd in fx) if (fd >= mxHoy()) noF[fx[fd]] = 1; // lección que todavía no le toca
+  for (var rd in rg) (rg[rd] || []).forEach(function (n) { if (n > (bl - 1) * 32 && n <= bl * 32) noF[n - (bl - 1) * 32] = 1; }); // ya registrada
+  for (var q = 1; q <= tope; q++) if (!col[q] && !noF[q]) falt.push(q);
   var h = '<div class="mx-kpis"><div class="mx-kpi"><b>' + Math.round(asis / res.length) + '%</b>asistencia del grupo</div><div class="mx-kpi"><b>' + Math.round(pos / res.length) + '%</b>colores positivos</div><div class="mx-kpi"><b style="color:' + (riesgo ? '#fdba74' : '#86efac') + '">' + riesgo + '</b>alumno' + (riesgo === 1 ? '' : 's') + ' abajo del ' + MX_PROM_APOYO + '%</div></div>';
   h += '<div class="mx-mapa"><div class="mxL1"><b>Bloque ' + bl + ' · Lecciones 1 a 32</b><span>' + (va ? 'Va en la Lección ' + va : 'Sin clases evaluadas todavía') + '</span></div>' +
     (falt.length ? '<div class="mxL2">⚠️ Sin evaluación registrada: ' + falt.slice(0, 12).map(function (x) { return '<b>L' + x + '</b>'; }).join(' ') + (falt.length > 12 ? ' y ' + (falt.length - 12) + ' más' : '') + '</div>' : '');
-  h += '<table class="mx32"><tr><th class="n">Alumno</th>';
-  for (var l = 1; l <= 32; l++) h += '<th class="' + (l === va ? 'va' : falt.indexOf(l) >= 0 ? 'fa' : '') + (l > 1 && l % 4 === 1 ? ' s' : '') + '">' + l + '</th>';
-  h += '</tr>';
+  var egN = maFaltEval().filter(function (x) { return x.g.id === grupoActual.id; }).length;
+  if (egN) h += '<button class="mxL2 mxL3" onclick="maFeAbre()">⚠️ ' + egN + (egN === 1 ? ' alumno tiene' : ' alumnos tienen') + ' clases sin evaluar <b>Completar ›</b></button>';
+  var DC = { 1: '#fb7185', 2: '#fcd34d', 3: '#4ade80', 4: '#60a5fa' }, pcC = function (p) { return p < 60 ? '#fb7185' : p < MX_PROM_APOYO ? '#fcd34d' : '#4ade80'; };
+  h += '<div class="egw"><table class="eg"><tr class="w"><th class="n"></th>';
+  for (var w = 1; w <= 8; w++) h += '<th colspan="4" class="s">' + (w === 4 ? '⭐ ' : w === 8 ? '🏆 ' : '') + 'Sem ' + w + '</th>';
+  h += '<th></th></tr><tr class="l"><th class="n">Alumno</th>';
+  for (var l = 1; l <= 32; l++) h += '<th class="' + (l === va ? 'va' : falt.indexOf(l) >= 0 ? 'fa' : '') + (l % 4 === 1 ? ' s' : '') + '"><b>' + l + '</b></th>';
+  h += '<th></th></tr>';
   filas.forEach(function (o, i) {
-    var r = o.r, pc = Math.round(r.porcentajeGlobal || 0), cr = Number(r.creditoColocacion) || 0;
-    h += '<tr><td class="n" onclick="mxVerAlumno(' + i + ')">' + mxEsc(r.alumno && r.alumno.nombre || '') + '<small style="color:' + (pc >= 80 ? '#86efac' : pc >= MX_PROM_APOYO ? '#fde68a' : '#fca5a5') + '">' + pc + '%</small></td>';
-    var pri = 33; for (var z in o.m) pri = Math.min(pri, +z);
+    var r = o.r, pc = Math.round(r.porcentajeGlobal || 0), cr = Number(r.creditoColocacion) || 0, nom = r.alumno && r.alumno.nombre || '', pri = 33;
+    for (var z in o.m) pri = Math.min(pri, +z);
+    h += '<tr class="a"><td class="n" onclick="mxVerAlumno(' + i + ')" title="Ver su detalle"><div><span class="egr" style="--p:' + pc + ';--k:' + pcC(pc) + '"><i>' + mxEsc(nom.split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0); }).join('')) + '</i></span><span>' + mxEsc(nom) + '<small style="color:' + pcC(pc) + '">' + pc + '%</small></span></div></td>';
     for (var k = 1; k <= 32; k++) {
-      var c = o.m[k], cl = 'c', bg = '', tx = '', ti = 'Lección ' + k;
-      if (c) { ti += c.f ? ' · ' + mxCorta(c.f) : ''; if (c.p) { cl += ' pr'; tx = 'P'; ti += ' · práctica, no cuenta'; } else if (c.a && COL[c.c]) { bg = COL[c.c]; ti += ' · ' + ({ 1: 'rojo', 2: 'amarillo', 3: 'verde', 4: 'azul' })[c.c]; } else if (c.a) { cl += ' as'; tx = '✓'; ti += ' · asistió, sin color'; } else { cl += ' f'; tx = 'F'; ti += ' · faltó'; } if (c.r) { tx = 'R'; ti += ' · recuperada'; } }
-      else if (cr && k < pri) { cl += ' co'; tx = '–'; ti += ' · antes de su ingreso'; }
-      else if (k <= tope) { cl += ' no'; ti += ' · sin registro'; } else { cl += ' fu'; ti += ' · próxima'; }
-      h += '<td class="' + cl + (k > 1 && k % 4 === 1 ? ' s' : '') + '"' + (bg ? ' style="background:' + bg + '"' : '') + ' title="' + ti + '">' + tx + '</td>';
+      var c = o.m[k], cl = '', bg = '', tx = '', ti = 'Lección ' + k;
+      if (c) { ti += c.f ? ' · ' + mxCorta(c.f) : ''; if (c.p) { cl = 'pr'; tx = 'P'; ti += ' · práctica, no cuenta'; } else if (c.a && DC[c.c]) { bg = DC[c.c]; ti += ' · ' + ({ 1: 'rojo', 2: 'amarillo', 3: 'verde', 4: 'azul' })[c.c]; } else if (c.a) { cl = 'as'; tx = '✓'; ti += ' · asistió, sin color'; } else { cl = 'f'; tx = 'F'; ti += ' · faltó'; } if (c.r) { tx = 'R'; ti += ' · recuperada'; } }
+      else if (k > tope) { cl = 'fu'; ti += ' · próxima'; }
+      else if (k < pri) { cl = 'co'; ti += ' · antes de su ingreso'; if (!cr && !col[k]) { cl = 'no'; ti = 'Lección ' + k + ' · sin evaluar'; } }
+      else { cl = 'no'; ti += ' · sin evaluar'; }
+      h += '<td' + (k % 4 === 1 ? ' class="s"' : '') + ' title="' + ti + '"><i class="ed ' + cl + '"' + (bg ? ' style="background:' + bg + '"' : '') + '>' + tx + '</i></td>';
     }
-    h += '</tr>';
+    h += '<td class="p" style="color:' + pcC(pc) + '">' + pc + '%</td></tr>';
   });
-  h += '</table><div class="mx-ley3"><span><i style="background:#ef4444"></i>rojo</span><span><i style="background:#facc15"></i>amarillo</span><span><i style="background:#22c55e"></i>verde</span><span><i style="background:#3b82f6"></i>azul</span><span><i style="background:#0b1430;box-shadow:inset 0 0 0 1.5px #f87171"></i>F = faltó</span><span><i style="background:#475a8f"></i>sin registro</span><span><i style="background:rgba(255,255,255,.07)"></i>próxima</span><span><b>R</b> = recuperada</span><span>· Ordenados de menor a mayor promedio. Clic en un nombre: su detalle.</span></div></div>' +
+  var pt = function (c, t) { return '<span><i class="ed" style="background:' + c + '"></i>' + t + '</span>'; };
+  h += '</table></div><div class="mx-ley3 egl">' + pt(DC[4], 'azul') + pt(DC[3], 'verde') + pt(DC[2], 'amarillo') + pt(DC[1], 'rojo') + '<span><i class="ed f">F</i>faltó</span><span><i class="ed no"></i>sin evaluar</span><span><b>R</b> recuperada</span><span><b>P</b> en práctica</span><span><i class="ed co"></i>antes de su ingreso</span><span><i class="ed fu"></i>próxima</span><span>· Clic en un nombre: su detalle.</span></div></div>' +
     '<div class="mx-sub" id="mx-detalle-t"></div>';
   box.innerHTML = h;
   box._orden = res.slice().sort(function (a, b) { return (a.porcentajeGlobal || 0) - (b.porcentajeGlobal || 0); });
@@ -8033,6 +8044,18 @@ body.ma .challenge-aprobado .apr-btn.sel-si{background:#15803d!important;border-
 #maStk,.maPop{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:8900;display:flex;align-items:center;justify-content:center;padding:14px}.stw{background:#13204a;border-radius:22px;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;padding:18px;border:1.5px solid rgba(255,255,255,.16);color:#fff}.sth{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.sth b{display:block;font:700 21px Fredoka,sans-serif}.sth small{font-size:14px;color:#c9d5f3}.sth button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}.mst{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;overflow:auto}.mst button{background:rgba(255,255,255,.06);border:0;border-radius:16px;padding:8px;cursor:pointer}.mst button:hover{background:rgba(249,115,22,.35)}.mst img{width:100%;aspect-ratio:1;display:block}@media(max-width:600px){.mst{grid-template-columns:repeat(3,1fr)}}
 .zvig{border-radius:14px;padding:12px 15px;margin-bottom:14px;font-size:14px;line-height:1.5;background:#14532d;color:#dcfce7}.zvig b{display:block;font:700 16px Fredoka,sans-serif}.zvig u{text-decoration:none;font-weight:700}.zvig.a{background:#facc15;color:#2b1f00}.zvig.r{background:#b91c1c;color:#fff}
 .tb-nv.zrj{background:#dc2626;color:#fff;line-height:1.2;text-align:left}.tb-nv.zrj:hover{background:#b91c1c}.tb-nv.zrj small{background:#fff!important;color:#b91c1c!important}.zls{overflow:auto}.zf{display:flex;align-items:center;gap:13px;padding:12px 0;border-top:1px solid rgba(255,255,255,.14)}.zf>b{font:700 18px Fredoka,sans-serif;min-width:56px}.zf>span{flex:1;min-width:0;font-size:15px}.zf u{text-decoration:none;font-weight:700}.zf em{display:block;font-style:normal;font-weight:700;color:#fde047}.zf em.v{color:#fca5a5}.zf small{display:block;font-size:13px;color:#c9d5f3}.zf button{background:#f97316;color:#1c1206;border:0;border-radius:99px;padding:11px 20px;font:600 15px Fredoka,sans-serif;cursor:pointer}
+.egw{overflow-x:auto}body.ma .mx-mapa table.eg{border-collapse:separate;border-spacing:0;width:100%!important;min-width:960px;table-layout:fixed}.eg th,.eg td{padding:0;text-align:center;background:none;border:0}.eg th.n,.eg td.n{width:212px;text-align:left;position:sticky;left:0;background:#13204a;z-index:2}.eg tr.a:nth-child(odd) td{background:#1a2857}.eg tr.a td:first-child{border-radius:14px 0 0 14px}.eg tr.a td:last-child{border-radius:0 14px 14px 0}.eg tr.a td{height:52px}.eg th:last-child,.eg td.p{width:54px}.eg td.p{font:700 16.5px Fredoka,sans-serif}
+.eg .w th{font:600 12.5px Fredoka,sans-serif;color:#dbe5ff;padding:3px 0 5px}.eg .l th{font:500 11.5px Fredoka,sans-serif;color:#9fb0d8;padding-bottom:7px}.eg .l th b{font-weight:500;display:inline-block;min-width:20px;border-radius:99px;padding:1px 3px}.eg .l th.va b{background:#f97316;color:#1c1206;font-weight:700}.eg .l th.fa b{background:#fcd34d;color:#3a2a00;font-weight:700}
+.eg .s{border-left:1.5px solid rgba(190,207,255,.34)!important}.eg td.n>div{display:flex;align-items:center;gap:10px;cursor:pointer;padding:0 8px;font:600 14px/1.2 Fredoka,sans-serif;color:#fff}.eg td.n small{display:none;font-weight:700}.egr{flex:none;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--k) calc(var(--p)*1%),rgba(255,255,255,.13) 0);display:grid;place-items:center}.egr i{width:30px;height:30px;border-radius:50%;background:#1c2c62;display:grid;place-items:center;font:600 12px Fredoka,sans-serif}
+.ed{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 10.5px/1 Fredoka,sans-serif;color:#10204a;font-style:normal;vertical-align:middle}.ed.f{border:2px solid #fb7185;color:#fda4af}.ed.no{border:2px dashed #fcd34d}.ed.pr{background:#a78bfa}.ed.as{background:#94a3b8}.ed.fu{width:6px;height:6px;background:rgba(255,255,255,.2)}.ed.co{width:9px;height:2px;border-radius:2px;background:rgba(255,255,255,.32)}.egl span{display:inline-flex;align-items:center;gap:6px}
+button.mxL3{display:block;width:100%;text-align:left;cursor:pointer;background:#dc2626!important;color:#fff!important;border:0!important}.mxL3 b{float:right;background:#fff!important;color:#b91c1c!important}
+.fe{border-top:1px solid rgba(255,255,255,.14);padding:13px 0}.fn{margin-bottom:8px}.fn b{font:700 17px Fredoka,sans-serif;margin-right:8px}.fn small{color:#c9d5f3;font-size:13.5px}.fe p{margin:0;font-size:14px;color:#fde68a}.fl{display:flex;align-items:center;gap:14px;padding:6px 0}.fl>span{flex:1;min-width:92px;font-size:15px;font-weight:600}.fl small{display:block;font-weight:400;color:#c9d5f3;font-size:12.8px}.fb{display:flex;gap:9px}.fb button{width:38px;height:38px;border-radius:50%;border:2.5px solid transparent;font:700 16px Fredoka,sans-serif;color:#10204a;cursor:pointer}.fb button:first-child{border-color:#fb7185;color:#fda4af}.fb button.on{border-color:#fff;box-shadow:0 0 0 3px #f97316}.fg{background:#f97316;color:#1c1206;border:0;border-radius:99px;padding:10px 18px;font:600 14.5px Fredoka,sans-serif;cursor:pointer}.fg:disabled{opacity:.35;cursor:default}
+@media(max-width:900px){.eg th.n,.eg td.n{width:148px}.eg td.n small{display:block}.eg td.n>div{font-size:12.5px;gap:7px;padding:0 4px}.egr{width:30px;height:30px}.egr i{width:23px;height:23px;font-size:10px}.fl{flex-wrap:wrap;gap:8px 12px}.fl>span{flex:1 0 100%}.fb{flex:1}}
+body.ma .mx-mapa .eg th{text-transform:none!important;letter-spacing:0!important}body.ma .mx-mapa .eg td{padding:0!important;height:52px}body.ma .eg td.n>div{white-space:normal;line-height:1.2}
+body.ma .eg .ed,body.ma .egl .ed{width:19px!important;height:19px!important;min-width:0;border-radius:50%!important;display:inline-grid!important;place-items:center;margin:0!important;box-shadow:none;font:700 10.5px/1 Fredoka,sans-serif!important}body.ma .eg .ed.fu,body.ma .egl .ed.fu{width:6px!important;height:6px!important}body.ma .eg .ed.co,body.ma .egl .ed.co{width:9px!important;height:2px!important;border-radius:2px!important}body.ma .egl .ed{width:15px!important;height:15px!important;font-size:9px!important}
+body.ma .egr i{width:30px!important;height:30px!important;border-radius:50%!important;background:#1c2c62!important;display:grid!important;place-items:center;margin:0!important;font:600 12px Fredoka,sans-serif!important}
+body.ma #maFe .fb button{padding:0!important;min-height:0;display:grid;place-items:center;line-height:1}body.ma #maFe .fg{background:#f97316!important;color:#1c1206!important;border:0!important}
+@media(max-width:900px){body.ma .mx-mapa table.eg{width:960px!important}body.ma .egr i{width:23px!important;height:23px!important;font-size:10px!important}body.ma .eg th.n,body.ma .eg td.n{width:150px!important}body.ma .eg .ed{width:17px!important;height:17px!important}}
 .ma-listo{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4);border-radius:16px;padding:20px;color:#86efac;font:700 18px Fredoka,sans-serif;text-align:center}
 .cl{display:flex;flex-direction:column;justify-content:flex-start}.cl>span{width:100%}
 body.ma .mx-rr-al>div:last-child{min-width:0;overflow:hidden}body.ma .mx-rr-al b{overflow:hidden;text-overflow:ellipsis}.gn{white-space:nowrap}
@@ -8134,7 +8157,7 @@ function maNav(){
  var hoy=mxHoy(),G=mxGrupos().slice().sort(function(a,b){return mxMin(a.horario)-mxMin(b.horario)}),ag=cq('agendaBadge'),nA=ag&&ag.style.display!=='none'?ag.textContent.trim():'';
  n.innerHTML='<button class="yo" onclick="abrirModalDesempeno()" title="Ver mi desempeño"><span class="f">'+(maFoto()?'<img src="'+ce(maFoto())+'" alt="">':ce(ini))+'</span><span><b>'+ce(nom)+'</b><small>'+(MX.eva?(nv?ce(nv)+' · ':'')+Math.round(MX.eva.pct)+'%':'Mi desempeño')+'</small></span></button>'+
  it('maInicio()','☀️','Tu día','','',!ab)+'<h6>Mis grupos</h6>'+(G.length?G.map(function(g){return '<button class="gn'+(g.id===ga?' on':'')+'" onclick="maGrupo(\''+ce(g.id)+'\')"><i style="background:'+maColor(g)+'"></i>'+ce(g.id)+maTag(g)+'<small>'+(mxTipo(g)==='sabado'?'Sáb':mxTipo(g)==='club'?'Vie':maHr(g))+'</small></button>'}).join(''):'<div class="vac0" style="padding:4px 12px">Sin grupos asignados</div>')+
- '<h6>Por revisar</h6>'+(maZLista().length?it('maZAbre()','🔗','Cambia tus enlaces de Zoom',maZLista().length,'al').replace('class="tb-nv','class="tb-nv zrj'):'')+it("maVer('clases')",'📝','Clases',P.clases,'al',MA.vista==='clases')+it("maAbre('abrirRecuperaciones','vistaRecuperaciones')",'🚨','Recuperaciones',P.recuperaciones,'al',ab==='vistaRecuperaciones').replace('class="tb-nv','class="tb-nv'+(P.recuperaciones?' urg':''))+it("maVer('challenges')",'🏆','Challenges',P.challenges,'am',MA.vista==='challenges')+it("maVer('apoyo')",'⚠️','Alumnos por apoyar',P.apoyo,'am',MA.vista==='apoyo')+
+ '<h6>Por revisar</h6>'+(maZLista().length?it('maZAbre()','🔗','Cambia tus enlaces de Zoom',maZLista().length,'al').replace('class="tb-nv','class="tb-nv zrj'):'')+(function(n){return n?it('maFeAbre()','📋','Alumnos sin evaluación',n,'al').replace('class="tb-nv','class="tb-nv zrj'):''})(maFaltEval().length)+it("maVer('clases')",'📝','Clases',P.clases,'al',MA.vista==='clases')+it("maAbre('abrirRecuperaciones','vistaRecuperaciones')",'🚨','Recuperaciones',P.recuperaciones,'al',ab==='vistaRecuperaciones').replace('class="tb-nv','class="tb-nv'+(P.recuperaciones?' urg':''))+it("maVer('challenges')",'🏆','Challenges',P.challenges,'am',MA.vista==='challenges')+it("maVer('apoyo')",'⚠️','Alumnos por apoyar',P.apoyo,'am',MA.vista==='apoyo')+
  '<h6>Mis herramientas</h6>'+it("maAbre('abrirMiMaterial','vistaMiMaterial')",'📚','Mi material de clase','','',ab==='vistaMiMaterial')+it("maVer('capacitacion')",'🎓','Material de capacitación',maCapNuevos(),'al',MA.vista==='capacitacion')+it('maStAbre()','😄','Stickers')+it('abrirModalDesempeno()','📊','Mi Desempeño')+it('abrirMisReferidos()','🎁','Referidos',mtNum('badgeMisReferidos')||'','am')+it("maVer('horario')",'📅','Horario','','',MA.vista==='horario')+it("maVer('agenda')",'📌','Agenda',nA,'am',MA.vista==='agenda');
 }
 
@@ -8243,11 +8266,32 @@ function maStUsa(i,baja){var x=MST[i],f=MSF[x[0]],av=function(){mostrarToast('No
  if(!f){maStTrae(x).then(function(y){if(!y)av();else if(baja)maStBaja(y);else mostrarToast('Sticker listo, vuelve a tocar Mandar','success')});return}
  if(baja)return maStBaja(f);navigator.share({files:[f]}).catch(function(e){if(e&&e.name!=='AbortError')maStBaja(f)})}
 function maJuegosNo(g){alertaJuegosClase_('Los juegos de '+mxNivel(g)+' todavía no están listos. Ya hay de A1.1 a A2.2 en adultos y teens, y de A1.1 y A1.2 en Kids.')}
+/* Evaluaciones que le faltan a UN alumno: el grupo sí tiene esa lección registrada, pero él no */
+var FE_C=[['0','F','Faltó','#1c2c62'],['1','','Rojo','#fb7185'],['2','','Amarillo','#fcd34d'],['3','','Verde','#4ade80'],['4','','Azul','#60a5fa']],FE={sel:{}};
+function maFaltEval(){var out=[],hoy=mxHoy();mxGrupos().forEach(function(g){
+ var t=mxTipo(g),res=MX.mapa[g.id];if(t==='club'||t==='personalizado'||g.esCobertura||!res)return;
+ var col={};res.forEach(function(r){(r.lecciones||[]).forEach(function(x){if(!x.p&&!col[x.l])col[x.l]=x.f||'';})});
+ res.forEach(function(r){if(!r.alumno||!r.lecciones)return;var m={},pri=99;r.lecciones.forEach(function(x){m[x.l]=1;pri=Math.min(pri,x.l)});
+  if(pri===99){var fi=String(r.alumno.fechaInscripcion||'').substring(0,10);if(Object.keys(col).length&&fi&&fi<mxMas(hoy,-7))out.push({g:g,a:r.alumno,bl:r.bloque||1,l:[]});return}
+  var l=Object.keys(col).map(Number).filter(function(k){return k>pri&&!m[k]}).sort(function(a,b){return a-b}).map(function(k){return {l:k,f:col[k]}});
+  if(l.length)out.push({g:g,a:r.alumno,bl:r.bloque||1,l:l})})});return out}
+function maFeCierra(){var e=cq('maFe');if(e)e.remove()}
+function maFeAbre(){maFeCierra();FE.sel={};var d=document.createElement('div');d.id='maFe';d.className='maPop';d.onclick=function(e){if(e.target===d)maFeCierra()};document.body.appendChild(d);maFePinta()}
+function maFeSel(k,c){FE.sel[k]=c;maFePinta()}
+function maFePinta(){var d=cq('maFe');if(!d)return;var L=maFaltEval(),b=d.querySelector('.zls'),y=b?b.scrollTop:0;
+ d.innerHTML='<div class="stw" style="max-width:700px" role="dialog" aria-label="Evaluaciones faltantes"><div class="sth"><div><b>📋 Alumnos sin evaluación</b><small>Su grupo ya tiene esa clase evaluada, pero a ellos les falta. Elige su color, o F si no asistió.</small></div><button aria-label="Cerrar" onclick="maFeCierra()">✕</button></div><div class="zls">'+(L.length?L.map(function(x){return '<div class="fe"><div class="fn"><b>'+ce(x.a.nombre)+'</b><small>'+ce(x.g.id)+' · '+ce(mxNivel(x.g))+'</small></div>'+(x.l.length?x.l.map(function(q){var k=x.g.id+'|'+x.a.id+'|'+x.bl+'|'+q.l,sl=FE.sel[k];return '<div class="fl"><span>Lección '+q.l+'<small>'+(q.f?mxCorta(q.f):'')+'</small></span><div class="fb">'+FE_C.map(function(c){return '<button class="'+(sl===c[0]?'on':'')+'" style="background:'+c[3]+'" title="'+c[2]+'" aria-label="'+c[2]+'" onclick="maFeSel(\''+ce(k)+'\',\''+c[0]+'\')">'+(sl===c[0]&&c[0]!=='0'?'✓':c[1])+'</button>'}).join('')+'</div><button class="fg" '+(sl===undefined||FE.oc?'disabled':'')+' onclick="maFeGuarda(\''+ce(k)+'\')">'+(FE.oc===k?'Guardando…':'Guardar')+'</button></div>'}).join(''):'<p>No tiene ninguna evaluación en este bloque. Si ya tomó clase contigo, avísale a Coordinación Académica.</p>')+'</div>'}).join(''):'<div class="ma-listo">Todos tus alumnos tienen sus evaluaciones completas ✓</div>')+'</div></div>';
+ var n=d.querySelector('.zls');if(n)n.scrollTop=y}
+function maFeGuarda(k){var p=k.split('|'),c=FE.sel[k];if(c===undefined||FE.oc)return;FE.oc=k;maFePinta();
+ mxGet('completarEvaluacionAlumno','&idGrupo='+encodeURIComponent(p[0])+'&idAlumno='+encodeURIComponent(p[1])+'&bloque='+p[2]+'&leccion='+p[3]+'&color='+c+'&idMaestro='+encodeURIComponent(maestroData.id)).then(function(d){FE.oc=null;
+  if(d&&(d.success||d.ya)){delete FE.sel[k];(MX.mapa[p[0]]||[]).forEach(function(r){if(r.alumno&&r.alumno.id===p[1])r.lecciones.push({l:+p[3],a:c!=='0',c:+c,r:false,f:d.fecha||''})});mostrarToast(d.success?'Evaluación guardada':'Ya tenía evaluación en esa lección','success');
+   mxGet('getMapaGrupo','&fresco=1&idGrupo='+encodeURIComponent(p[0])).then(function(m){if(m&&m.success){MX.mapa[p[0]]=m.resultados||[];if(grupoActual&&grupoActual.id===p[0]){grupoActual._mapaData=m.resultados||[];try{mxMapa()}catch(e){}}maNav();maFePinta()}})}
+  else mostrarToast(d&&d.error||'Sin conexión. Intenta de nuevo.','error');
+  maNav();maFePinta()})}
 function maStCierra(){var e=cq('maStk');if(e)e.remove()}
 function maStAbre(){maStCierra();var m=maStPuede(),d=document.createElement('div');d.id='maStk';d.onclick=function(e){if(e.target===d)maStCierra()};
  d.innerHTML='<div class="stw" role="dialog" aria-label="Stickers"><div class="sth"><div><b>😄 Stickers</b><small>'+(m?'Toca uno para mandarlo por WhatsApp':'Haz clic en uno para descargarlo')+'</small></div><button aria-label="Cerrar" onclick="maStCierra()">✕</button></div><div class="mst">'+MST.map(function(x,i){return '<button onclick="maStUsa('+i+','+(m?0:1)+')" title="'+ce(x[1])+'"><img src="PUBLICIDAD/STICKERS/MA-'+x[0]+'.webp" alt="'+ce(x[1])+'"></button>'}).join('')+'</div></div>';
  document.body.appendChild(d);MST.forEach(maStTrae)}
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){maStCierra();if(cq('modalZoom').style.display==='none')maZCierra()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){maStCierra();maFeCierra();if(cq('modalZoom').style.display==='none')maZCierra()}});
 /* Material de capacitación: los PDF que Dirección le asignó a este maestro */
 var MC={docs:null,err:0,id:''};
 function maCapNuevos(){return MC.docs?MC.docs.filter(function(d){return !d.visto}).length||'':''}
