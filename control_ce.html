@@ -312,6 +312,21 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
 .cupo-msg.error{color:var(--rojo)}
 .cupo-msg.ok{color:var(--verde)}
 
+/* ── Cambios de colegiatura (dic-2026) ── */
+.cg-filtros{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0}.cg-filtros>*{flex:1 1 200px;max-width:320px}
+#cg-contenido{padding:14px 18px 18px}
+.cg-res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.cg-res div{background:#eef4ff;border-radius:12px;padding:10px 14px;font-size:12px;color:#475569}.cg-res b{display:block;font-size:24px;line-height:1.15;color:#13204a}
+.cg-as{margin-bottom:18px}.cg-ash{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}.cg-ash h4{margin:0;font-size:16px;color:#13204a}.cg-ash small{color:#64748b;font-size:12px;margin-right:auto}
+.cg-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;align-items:start}
+.cg-c{background:#fff;border:1.5px solid #dbe3f1;border-left:6px solid #2563eb;border-radius:14px;padding:12px 14px;min-width:0}.cg-c.ya{border-left-color:#dc2626}.cg-c.pr{border-left-color:#eab308}
+.cg-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline;color:#13204a}.cg-t b{font-size:16px}.cg-t span{font-size:11.5px;color:#64748b;text-align:right}
+.cg-p{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 3px;color:#64748b;font-size:15px}.cg-p s{text-decoration:none}.cg-p b{font-size:22px;color:#15803d}.cg-p small{font-size:11.5px}
+.cg-f{font-size:12.5px;font-weight:700;color:#b45309}.cg-c.ya .cg-f{color:#b91c1c}
+.cg-l{list-style:none;margin:9px 0 0;padding:8px 0 0;border-top:1px solid #e2e8f0;font-size:13px}.cg-l li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:#1e293b}.cg-l small{color:#64748b;white-space:nowrap}
+@media(min-width:900px){.tabs-bar{flex-wrap:wrap}}
+@media(max-width:600px){.cg-res{gap:6px}.cg-res div{padding:9px 10px;font-size:11px}.cg-filtros>*{max-width:none!important;width:100%!important}.cg-g{grid-template-columns:1fr}.cg-ash small{width:100%}.cg-ash .btn{flex:1}}
+
 /* ── Calendario de aperturas (nov-2026) ── */
 .ap-tabla { width:100%; border-collapse:separate; border-spacing:3px; font-size:12px; }
 .ap-tabla th { background:var(--azul); color:#fff; padding:7px 4px; border-radius:6px; font-size:11.5px; position:sticky; top:0; }
@@ -420,6 +435,7 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
     <button class="tab" onclick="cambiarTab('nuevo-asistente',this)" style="display:none;">+ Nuevo Asistente</button>
     <button class="tab" onclick="cambiarTab('asistentes',this)">Asistentes CE</button>
     <button class="tab" onclick="cambiarTab('seguimiento',this)">Seguimiento de alumnos</button>
+    <button class="tab" onclick="cambiarTab('colegiaturas',this); cargarColegiaturas();" id="tab-colegiaturas">💲 Cambios de colegiatura</button>
     <button class="tab" onclick="cambiarTab('alertas',this)" id="tab-alertas">Alertas</button>
     <button class="tab" onclick="cambiarTab('colocacion-pendiente',this); cargarColocacionPendiente();" id="tab-colocacion-pendiente">🎓 Colocación Pendiente</button>
     <button class="tab" onclick="cambiarTab('pagos-alumnos',this); cargarPagosAlumnos();">Pagos Alumnos</button>
@@ -779,6 +795,25 @@ tbody td { padding: .7rem 1rem; vertical-align: middle; }
           <button class="btn btn-outline btn-sm" onclick="cargarAperturas()">↻ Actualizar</button>
         </div>
         <div id="ap-contenido"><div class="cargando">Cargando...</div></div>
+      </div>
+    </div>
+
+    <!-- TAB: CAMBIOS DE COLEGIATURA (dic-2026) -->
+    <div id="sec-colegiaturas" class="seccion">
+      <div class="card">
+        <div class="card-header cg-cab">
+          <div>
+            <div class="card-titulo">💲 Cambios de colegiatura</div>
+            <div class="card-sub">Alumnos cuyo monto semanal cambia pronto por cambio de bloque o de nivel. Es la misma información del reporte de los lunes, por asistente.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="cargarColegiaturas(1)">↻ Actualizar</button>
+        </div>
+        <div class="cg-filtros">
+          <input class="filtro-input" type="text" id="cg-buscar" placeholder="Buscar alumno, ID o grupo..." oninput="renderColegiaturas()" />
+          <select class="filtro-select" id="cg-asistente" onchange="renderColegiaturas()" aria-label="Asistente"><option value="">Todos los asistentes</option></select>
+          <select class="filtro-select" id="cg-dias" onchange="renderColegiaturas()" aria-label="Periodo"><option value="14">Próximos 14 días (reporte)</option><option value="30">Próximos 30 días</option></select>
+        </div>
+        <div id="cg-contenido"><div class="cargando">Cargando...</div></div>
       </div>
     </div>
 
@@ -2626,7 +2661,7 @@ function cambiarTab(seccion, boton) {
   document.getElementById('sec-'+seccion).classList.add('activa');
 }
 function irATab(seccion) {
-  var mapa={resumen:0,grupos:1,'nuevo-grupo':2,'nuevo-asistente':3,asistentes:4,seguimiento:5,alertas:6,'colocacion-pendiente':7,'pagos-alumnos':8,fusiones:9,aperturas:10};
+  var mapa={resumen:0,grupos:1,'nuevo-grupo':2,'nuevo-asistente':3,asistentes:4,seguimiento:5,colegiaturas:6,alertas:7,'colocacion-pendiente':8,'pagos-alumnos':9,fusiones:10,aperturas:11};
   var tabs=document.querySelectorAll('.tab'); var idx=mapa[seccion]; if(idx===undefined) return;
   tabs.forEach(function(t){t.classList.remove('activo');}); document.querySelectorAll('.seccion').forEach(function(s){s.classList.remove('activa');});
   if (tabs[idx]) tabs[idx].classList.add('activo');
@@ -3272,6 +3307,85 @@ function cerrarModalFusion() {
   if (modal) modal.classList.remove('abierto');
 }
   
+
+// ═══════════════════════════════════════════════════════════════════
+//  💲 CAMBIOS DE COLEGIATURA (dic-2026) · ?action=getCambiosColegiaturaCE
+//  Mismos datos que el reporte de los lunes por Telegram.
+// ═══════════════════════════════════════════════════════════════════
+var CG = null;
+function cargarColegiaturas(forzar) {
+  if (CG && !forzar) { renderColegiaturas(); return Promise.resolve(); }
+  var box = document.getElementById('cg-contenido');
+  box.innerHTML = '<div class="cargando">Revisando qué alumnos cambian de colegiatura...</div>';
+  return fetch(APPS_SCRIPT_URL + '?action=getCambiosColegiaturaCE&dias=30&_=' + Date.now(), { redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.success) throw new Error(d.error || 'desconocido');
+      CG = d;
+      var sel = document.getElementById('cg-asistente'), v = sel.value, vistos = {};
+      d.grupos.forEach(function (g) { vistos[g.idAsistente || '-'] = g.asistente || 'Sin asistente asignado'; });
+      sel.innerHTML = '<option value="">Todos los asistentes</option>' + Object.keys(vistos).sort(function (a, b) { return vistos[a].localeCompare(vistos[b], 'es'); })
+        .map(function (k) { return '<option value="' + esc(k) + '">' + esc(vistos[k]) + '</option>'; }).join('');
+      if (vistos[v]) sel.value = v;
+      renderColegiaturas();
+    })
+    .catch(function (e) { box.innerHTML = '<div class="vacio">No se pudo cargar: ' + esc(e.message || e) + '. Toca Actualizar.</div>'; });
+}
+function cgFaltan(iso) { var h = new Date(); h.setHours(0, 0, 0, 0); return Math.round((new Date(iso + 'T00:00:00') - h) / 864e5); }
+function cgDeAsistente(id, dias) {
+  return ((CG && CG.grupos) || []).filter(function (g) { return (g.idAsistente || '-') === id && cgFaltan(g.desde) <= dias; })
+    .sort(function (a, b) { return a.desde.localeCompare(b.desde) || a.idGrupo.localeCompare(b.idGrupo); });
+}
+function cgMensaje(id) {
+  var dias = Number(document.getElementById('cg-dias').value), L = cgDeAsistente(id, dias);
+  if (!L.length) return '';
+  var t = ['*Cambio de colegiatura en los próximos ' + dias + ' días*', 'Asistente: *' + (L[0].asistente || 'Sin asistente asignado') + '*', '',
+    'Por favor avisa a estos alumnos *antes de su siguiente pago*. A partir de la fecha indicada, valida su pago con el monto nuevo.'];
+  L.forEach(function (g) {
+    t.push('', '*' + g.idGrupo + ' ' + g.nombre + '*', g.etiqueta + ' $' + g.precio + ' → ' + g.sigEtiqueta + ' *$' + g.sigPrecio + '* por semana', 'A partir del *' + g.desdeTexto + '*');
+    g.alumnos.forEach(function (a) { t.push('• ' + a.nombre + ' (' + a.id + ')'); });
+  });
+  return t.join('\n');
+}
+function cgCopiar(id, btn) {
+  var t = cgMensaje(id), ok = function () { var x = btn.textContent; btn.textContent = '✓ Copiado'; setTimeout(function () { btn.textContent = x; }, 1800); };
+  var viejo = function () { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); ok(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, viejo); else viejo();
+}
+function cgAvisar(id) {
+  var a = estado.asistentes.filter(function (x) { return x.id === id; })[0];
+  if (a && a.whatsapp) window.open('https://wa.me/' + cleanWA(a.whatsapp) + '?text=' + encodeURIComponent(cgMensaje(id)), '_blank');
+}
+function renderColegiaturas() {
+  if (!CG) return;
+  var norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var dias = Number(document.getElementById('cg-dias').value), fa = document.getElementById('cg-asistente').value, q = norm(document.getElementById('cg-buscar').value).trim();
+  var porA = {}, nA = 0, nG = 0, prox = '', proxT = '';
+  CG.grupos.forEach(function (g) {
+    var f = cgFaltan(g.desde), k = g.idAsistente || '-';
+    if (f > dias || (fa && fa !== k)) return;
+    var al = !q || norm(g.idGrupo).indexOf(q) >= 0 ? g.alumnos : g.alumnos.filter(function (a) { return norm(a.nombre + ' ' + a.id).indexOf(q) >= 0; });
+    if (!al.length) return;
+    (porA[k] = porA[k] || { n: g.asistente || 'Sin asistente asignado', t: 0, g: [] }).g.push({ g: g, al: al, f: f });
+    porA[k].t += al.length; nA += al.length; nG++;
+    if (!prox || g.desde < prox) { prox = g.desde; proxT = g.desdeTexto; }
+  });
+  var box = document.getElementById('cg-contenido');
+  if (!nG) { box.innerHTML = '<div class="vacio">' + (q || fa ? 'Nadie coincide con esta búsqueda.' : 'Ningún alumno cambia de colegiatura en los próximos ' + dias + ' días.') + '</div>'; return; }
+  box.innerHTML = '<div class="cg-res"><div><b>' + nA + '</b>' + (nA === 1 ? 'alumno cambia' : 'alumnos cambian') + '</div><div><b>' + nG + '</b>' + (nG === 1 ? 'grupo' : 'grupos') + '</div><div><b>' + (cgFaltan(prox) === 1 ? 'Mañana' : cgFaltan(prox) + ' días') + '</b>para el primero: ' + esc(proxT) + '</div></div>' +
+    Object.keys(porA).sort(function (a, b) { return (a === '-') - (b === '-') || porA[a].n.localeCompare(porA[b].n, 'es'); }).map(function (k) {
+      var A = porA[k], w = estado.asistentes.filter(function (x) { return x.id === k; })[0], j = esc(escJs(k));
+      return '<div class="cg-as"><div class="cg-ash"><h4>' + esc(A.n) + '</h4><small>' + A.t + (A.t === 1 ? ' alumno' : ' alumnos') + ' · ' + A.g.length + (A.g.length === 1 ? ' grupo' : ' grupos') + '</small>' +
+        '<button class="btn btn-outline btn-sm" onclick="cgCopiar(\'' + j + '\',this)">📋 Copiar mensaje</button>' + (w && w.whatsapp ? '<button class="btn btn-primario btn-sm" onclick="cgAvisar(\'' + j + '\')">📱 Avisarle por WhatsApp</button>' : '') + '</div><div class="cg-g">' +
+        A.g.sort(function (a, b) { return a.g.desde.localeCompare(b.g.desde) || a.g.idGrupo.localeCompare(b.g.idGrupo); }).map(function (x) {
+          var g = x.g;
+          return '<div class="cg-c ' + (x.f <= 7 ? 'ya' : x.f <= 14 ? 'pr' : '') + '"><div class="cg-t"><b>' + esc(g.idGrupo) + ' · ' + esc(g.nombre) + '</b><span>' + esc(g.horario) + '</span></div>' +
+            '<div class="cg-p"><s>$' + esc(g.precio) + '</s> → <b>$' + esc(g.sigPrecio) + '</b><small>' + esc(g.etiqueta) + ' → ' + esc(g.sigEtiqueta) + '</small></div>' +
+            '<div class="cg-f">A partir del ' + esc(g.desdeTexto) + ' · ' + (x.f === 1 ? 'mañana' : 'en ' + x.f + ' días') + '</div>' +
+            '<ul class="cg-l">' + x.al.map(function (a) { return '<li>' + esc(a.nombre) + '<small>' + esc(a.id) + '</small></li>'; }).join('') + '</ul></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+}
 
 // ═══════════════════════════════════════════════════════════════════
 //  📅 CALENDARIO DE APERTURAS (nov-2026) · ?action=getCalendarioAperturas
