@@ -5439,6 +5439,18 @@ html:has(.modal-overlay.abierto){overflow:hidden}
 .sec .fusion-info strong:not(:first-child){display:inline;font-size:inherit}
 .sec .pa-encabezados .pa-fila-monto,.sec .pa-encabezados .pa-fila-nombre{color:#9fb0d8}
 @media(max-width:900px){.sec .pa-fila-nombre{white-space:normal}#modal-grupo-stats>div{padding:.6rem .1rem!important;min-width:0}#modal-grupo-stats>div>div:last-child{font-size:.58rem!important;letter-spacing:0!important}}
+
+/* Grupos por iniciar */
+.giS{margin-bottom:16px}.giH{display:flex;align-items:center;gap:12px;margin:2px 0 9px;color:#33406e}.giH b{font:700 16px Fredoka,sans-serif;color:#13204a}.giH em{font-style:normal;background:#13204a;color:#fff;border-radius:99px;padding:3px 10px;font:600 11px Fredoka,sans-serif;margin-left:9px}.giH>i{flex:1;height:2px;background:rgba(19,32,74,.13);border-radius:2px}.giH small{font-size:12px}
+.giG{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.giC{display:flex;flex-direction:column;border:0;border-radius:16px;overflow:hidden;background:#fff;padding:0;text-align:left;cursor:pointer;box-shadow:0 3px 9px rgba(19,32,74,.16);transition:transform .15s}.giC:hover{transform:translateY(-3px)}
+.giT{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;color:#fff}.giT.o{color:#06210f}.giT b{font:700 20px Fredoka,sans-serif}.giT b small{font-size:11px;margin-left:3px}.giT em{font:600 12px Fredoka,sans-serif;font-style:normal;background:rgba(255,255,255,.24);border-radius:99px;padding:2px 9px}
+.giB{display:block;padding:9px 12px 11px}.giI{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#64748b}.giI b{font:700 15px Fredoka,sans-serif;color:#13204a}
+.giL{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0}.giL i{aspect-ratio:1;border-radius:50%;background:#e2e8f0}
+.giP{display:flex;justify-content:space-between;align-items:center}.giP b{font:700 17px Fredoka,sans-serif;color:#13204a}.giP b small{font-size:12px;color:#64748b}
+.giP u{text-decoration:none;font:600 10.5px Fredoka,sans-serif;border-radius:99px;padding:3px 9px;white-space:nowrap}u.l{background:#ede9fe;color:#5b21b6}u.f{background:#fee2e2;color:#b91c1c}u.k{background:#dcfce7;color:#166534}
+.sec .chip-oro{background:#fef3c7;color:#78460f}
+@media(max-width:900px){.giG{grid-template-columns:1fr 1fr;gap:8px}.giH{flex-wrap:wrap;gap:4px 10px}.giH>i{display:none}.giT{padding:6px 9px}.giT b{font-size:17px}.giT em{padding:2px 7px;font-size:11px}.giB{padding:8px 9px 10px}.giL{gap:2px}.giP u{padding:3px 7px;font-size:10px}.giI{font-size:10.5px}}
 .clb.gr::after{content:"Ver grupos ▾"}
 </style>
 <script>
@@ -5490,6 +5502,14 @@ function ceDia(v){var d=new Date(v);d.setHours(0,0,0,0);return isNaN(d)?null:d}
 function ceFh(d){return CA_DIAS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+CA_MES[d.getMonth()].slice(0,3)}
 function ceNivel(g){var n=String(g.nivel||'').toUpperCase(),m=n.match(/\b([ABC]\d)\b/),b=(n.match(/BLOQUE\s*(\d)/)||[])[1],k=/KIDS/i.test(g.nombre||'')?'KIDS':/PRE|STARTER/.test(n)?'PRE-A1':m?m[1]:'';return {k:k,t:m&&!/PRE/.test(n)?m[1]+(b?'.'+b:''):(k==='PRE-A1'?'Starter':''),c:CE_COLOR[k]||'#475569',o:k==='KIDS'||k==='PRE-A1'}}
 function ceVivos(){return estado.grupos.filter(function(g){return String(g.estado||'').toLowerCase()!=='cancelado'})}
+/* ── Grupos por iniciar: tarjetas por fecha ── */
+function giMin(x){var m=String(x||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);return m?(+m[1]%12+(/pm/i.test(m[3])?12:0))*60+ +m[2]:9999}
+function giHora(x){var m=String(x||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);return m?[m[1]+(m[2]!=='00'?':'+m[2]:''),m[3].toUpperCase()]:['—','']}
+function giEst(n,c){return n>=c?['l','Lleno']:n<5?['f','Faltan '+(5-n)]:['k','Listo'+(innerWidth<901?'':' para iniciar')]}
+function giTit(k){var d=new Date(+k),h=new Date();h.setHours(0,0,0,0);var q=Math.round((d-h)/864e5);return ['<b>'+CA_DIAS[d.getDay()].replace(/^./,function(c){return c.toUpperCase()})+' '+d.getDate()+' de '+CA_MES[d.getMonth()]+'</b>','en '+q+' '+caPl(q,'día','días')]}
+function giA(F){return Object.keys(F).sort(function(a,b){return a-b}).map(function(k){var t=giTit(k),L=F[k].sort(function(a,b){return giMin(a.horario)-giMin(b.horario)}),ins=0,cup=0;L.forEach(function(g){ins+=+g.inscritos||0;cup+=+g.cupoMax||10});
+ return '<div class="giS"><div class="giH"><span>'+t[0]+'<em>'+t[1]+'</em></span><i></i><small>'+L.length+' '+caPl(L.length,'grupo','grupos')+' · '+ins+' de '+cup+' lugares</small></div><div class="giG">'+L.map(function(g){var N=ceNivel(g),n=+g.inscritos||0,c=+g.cupoMax||10,h=giHora(g.horario),e=giEst(n,c),s='';for(var i=0;i<c;i++)s+='<i'+(i<n?' style="background:'+N.c+'"':'')+'></i>';
+ return '<button class="giC" onclick="abrirModalAlumnosGrupo(\''+ce(escJs(g.id))+'\')"><span class="giT'+(N.o?' o':'')+'" style="background:'+N.c+'"><b>'+h[0]+'<small>'+h[1]+'</small></b><em>'+N.t+'</em></span><span class="giB"><span class="giI"><b>'+ce(g.id)+'</b>'+ce(g.nombre)+'</span><span class="giL">'+s+'</span><span class="giP"><b>'+n+'<small>/'+c+'</small></b><u class="'+e[0]+'">'+e[1]+'</u></span></span></button>'}).join('')+'</div></div>'}).join('')}
 function ceMontar(){
  if(cq('caShell'))return;document.body.classList.add('ca');
  var P=cq('pantalla-panel'),viejo=document.createElement('div');viejo.className='ca-viejo';
@@ -5551,9 +5571,10 @@ function cePintar(){
  caKpi('Grupos sin asistente',sinA.length,sinA.length?'por asignar':'Todos asignados',sinA.length?'#fca5a5':'#4ade80','',caRing(pc(G.length-sinA.length,G.length),'#c084fc',pc(G.length-sinA.length,G.length)+'%'),'alertas','3')+
  caKpi('Para fusión',fus.length,'menos de 5 alumnos','#fdba74','ya iniciados',caRing(pc(fus.length,G.length),'#f97316',fus.length),'fusiones')+'</div>';
  // Grupos por iniciar
- var F={};ini.forEach(function(g){var d=ceDia(g.fechaInicio),k=d.getTime();(F[k]=F[k]||[]).push(g)});var fk=Object.keys(F).map(Number).sort(function(a,b){return a-b}),vis={},hm=function(x){var m=String(x||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);return m?(+m[1]%12+(/pm/i.test(m[3])?12:0))*60+ +m[2]:9999};
+ var F={};ini.forEach(function(g){var d=ceDia(g.fechaInicio),k=d.getTime();(F[k]=F[k]||[]).push(g)});var fk=Object.keys(F).map(Number).sort(function(a,b){return a-b}),vis={};
  var res=fk.slice(0,6).map(function(k){return '<span class="ch">'+ceFh(new Date(k))+' <b>'+F[k].length+'</b></span>'}).join(''),llen=ini.filter(function(g){return Number(g.inscritos)>=Number(g.cupoMax||10)}).length;
- var mapa=fk.length?'<div class="dia">'+fk.map(function(k){return '<div class="dc"><div class="dh">'+ceFh(new Date(k))+'</div>'+F[k].sort(function(a,b){return hm(a.horario)-hm(b.horario)}).map(function(g){var N=ceNivel(g),n=Number(g.inscritos)||0,c=Number(g.cupoMax)||10;vis[N.k]=1;return '<button class="dp'+(N.o?' osc':'')+(n>=c?' ok':n<5?' fa':'')+'" style="background:'+N.c+'" title="'+ce(g.id+' · '+g.nombre+' · '+g.horario)+'" onclick="abrirModalAlumnosGrupo(\''+ce(escJs(g.id))+'\')"><b>'+ce(g.id)+(N.t?' <i>'+N.t+'</i>':'')+'</b><span>'+ce(String(g.horario).split(/\s+a\s+/i)[0])+' · '+ce(g.nombre)+'</span><em>'+n+' de '+c+' inscritos</em>'+(n>=c?'<u>✓ Lleno</u>':n<5?'<u>Falta'+(5-n>1?'n':'')+' '+(5-n)+' para 5</u>':'')+'</button>'}).join('')+'</div>'}).join('')+'</div><div class="ley"><b>Nivel:</b>'+Object.keys(CE_COLOR).filter(function(k){return vis[k]}).map(function(k){return '<span><i style="background:'+CE_COLOR[k]+'"></i>'+CE_ETQ[k]+'</span>'}).join('')+'<span>Toca un grupo para ver a sus alumnos</span></div>':'<div class="vac0">No hay grupos con fecha de inicio próxima.</div>';
+ fk.forEach(function(k){F[k].forEach(function(g){vis[ceNivel(g).k]=1})});
+ var mapa=fk.length?giA(F)+'<div class="ley"><b>Nivel:</b>'+Object.keys(CE_COLOR).filter(function(k){return vis[k]}).map(function(k){return '<span><i style="background:'+CE_COLOR[k]+'"></i>'+CE_ETQ[k]+'</span>'}).join('')+'<span>Toca un grupo para ver a sus alumnos</span></div>':'<div class="vac0">No hay grupos con fecha de inicio próxima.</div>';
  h+='<div class="tb-card cls'+(CA.abre?' ab':'')+'" id="caCls"><button class="clh" onclick="caAbre()" aria-expanded="'+!!CA.abre+'"><h3>Grupos por iniciar</h3><span class="chs">'+(res||'<span class="ch">Sin grupos por iniciar</span>')+(llen?'<span class="ch">'+llen+' '+caPl(llen,'lleno','llenos')+'</span>':'')+'</span><span class="clb gr"></span></button><div class="clc">'+mapa+'</div></div>';
  // Para atender
  var A=[],at=function(c,n,b,p,btn,go){A.push('<div class="at '+c+'"><span class="n">'+n+'</span><div><b>'+b+'</b><p>'+p+'</p></div><button onclick="'+go+'">'+btn+'</button></div>')};
