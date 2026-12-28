@@ -7438,6 +7438,12 @@ function mxFicha(){
   if (!hdr) { hdr = document.createElement('div'); hdr.id = 'mx-fhdr'; hdr.className = 'mx-fhdr'; v.insertBefore(hdr, v.firstChild); }
   var fMini = '', fGrand = '', fFin = '';
   try { var b0 = (parseInt(g.bloqueActual, 10) || 1) === 2 ? 32 : 0; fMini = _fechaDePosLeccion_(b0 + 16); fGrand = _fechaDePosLeccion_(b0 + 29); fFin = _fechaDePosLeccion_(b0 + 32); } catch(e) {}
+  // Sábado: 4 lecciones por sesión, así que la fecha siempre cae en un sábado con clase
+  if (mxTipo(g) === 'sabado') {
+    fMini = fGrand = fFin = '';
+    var iS = mxIni(g), dS = iS ? new Date(iS.getFullYear(), iS.getMonth(), iS.getDate()) : null, nS = 0, bS = (parseInt(g.bloqueActual, 10) || 1) === 2 ? 8 : 0;
+    for (var kS = 0; dS && kS < 400 && !fFin; kS++) { if (dS.getDay() === 6 && SABADOS_SIN_CLASE_MAE_JS.indexOf(mxIso(dS)) === -1) { nS++; if (nS === bS + 4) fMini = mxIso(dS); if (nS === bS + 8) fGrand = fFin = mxIso(dS); } dS.setDate(dS.getDate() + 1); }
+  }
   var hr = mxHora(g.horario);
   hdr.style.background = col;
   hdr.innerHTML = '<div><button class="mx-back" onclick="volverGrupos()">‹ Tu día</button><div class="mx-big">' + mxEsc(g.id) + ' <span>' + mxEsc(mxNivel(g)) + '</span></div>' +
