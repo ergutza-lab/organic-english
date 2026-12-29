@@ -1,4 +1,4 @@
-// Service Worker de la PWA de Organic English — v1.2
+// Service Worker de la PWA de Organic English — v2.0
 //
 // Estrategias:
 //  • Paginas HTML, scripts, estilos y manifest del MISMO sitio: "red primero".
@@ -56,7 +56,7 @@ self.addEventListener('notificationclick', function (event) {
 // ═══ PWA: cache + instalacion ═══
 // IMPORTANTE: cada vez que quieras forzar limpieza total de caches viejos en
 // todos los dispositivos, cambia este numero (v1.2 -> v1.3, etc.).
-var CACHE_NAME = 'oe-app-v1.2';
+var CACHE_NAME = 'oe-app-v2.0';
 var APP_SHELL = ['staff.html'];
 var TIEMPO_MAXIMO_ESPERA_MS = 5000;
 var HOSTS_SIN_INTERCEPTAR = ['script.google.com', 'script.googleusercontent.com'];
