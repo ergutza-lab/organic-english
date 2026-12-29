@@ -305,6 +305,8 @@ WB['K1.1']='https://drive.google.com/file/d/16CQGgOF0GgKO94bMNi4hD9t0MWeZVO8q/vi
 var KP=[[/Lecciones/g,'Misiones'],[/lecciones/g,'misiones'],[/Lección/g,'Misión'],[/lección/g,'misión'],[/Mini Challenge/g,'Mini Adventure'],[/Grand Challenge/g,'Final Adventure'],[/challenges/g,'aventuras'],[/English Road Trip/g,'Juega con Growie'],[/Gana puntos y sube en el ranking/g,'Gana hojitas y puntos'],[/El juego de tu grupo/g,'El juego de las misiones'],[/Repasa 5 minutos/g,'Repasa jugando'],[/K1\./g,'A1.']];
 function kt(h){return D&&D.kids?h.replace(/>[^<]+</g,function(x){KP.forEach(function(p){x=x.replace(p[0],p[1])});return x}):h}
 function kjuego(c){var m=String(c||'').match(/(\d\.\d)-(\d+)$/),u='PRACTICA/kids.html?nombre='+encodeURIComponent(pila(D.alumno.nombre))+'&grupo='+encodeURIComponent(D.grupo.id)+'&nivel=KIDS-A'+(m?m[1]:'1.'+D.bloque)+'&mision='+(m?m[2]:c&&+c?+c:Math.min(D.prox.leccion||1,32));window.open(u,'_blank')}
+/* Road Trip actual; sin ID para que en esta prueba no se guarden puntos */
+function juegoA(){window.open('PRACTICA/index.html?nombre='+encodeURIComponent(pila(D.alumno.nombre))+'&grupo='+encodeURIComponent(D.grupo.id)+'&nivel='+niv()+'&leccion='+Math.min(P.n&&document.getElementById('vl').classList.contains('on')&&P.s===niv()?P.n:D.prox.leccion||1,28),'_blank')}
 function niv(){return(D.kids?'K1':D.nivel)+'.'+D.bloque}
 function titS(s,n){return (LEC[s]||[])[n-1]||'Lección '+n}
 function fotoL(s,n){return LEC[s]&&n<=28?s.charAt(0)==='K'?'images/Kids/A'+s.slice(1)+'/'+n+'.webp':'images/lecciones/'+s+'-'+('0'+n).slice(-2)+'.webp':''}
@@ -457,7 +459,7 @@ function abre(h){if(!h)return;var p=h.split(':'),k=p[0];if(D.kids&&/^(repaso|rap
   if(k==='salir')return salir();if(k==='otra'){return entra(SES.id,SES.co)}
   if(D.real&&k!=='cerrada'&&HR[k])return HR[k]();
   if(H[k]&&(D.real||(k!=='banco'&&k!=='coleg'))){var v=document.getElementById('vl'),o=document.getElementById('hoja');o.classList.remove('jg_');o.innerHTML=kt(H[k](p[1]));o.scrollTop=0;if(!v.classList.contains('on')){v.classList.add('on');history.pushState({v:1},'')}document.body.style.overflow='hidden';return}
-  if(p[0]==='juego'&&!D.real){location.href='juegos-2027.html?caso='+CASO;return}
+  if(p[0]==='juego'){if(!LEC[niv()])return aviso('Tu nivel todavía no tiene juego');juegoA();return}
   var M={ok:p[1],zoom:'Aquí entras a tu clase en Zoom',wa:'Aquí se abre WhatsApp',waA:'Aquí se abre WhatsApp',clubE:'Aquí entras al Chat Club',juego:'Aquí se abre English Road Trip',work:'Aquí se descarga tu workbook',regl:'Aquí se abre el reglamento',ver:'Aquí se abre la grabación',banco:'Aquí salen los datos bancarios',coleg:'Aquí salen tus colegiaturas',cerrada:'Esta lección se abre cuando la veas en clase'};
   aviso(M[k]||'')}
 function cierra(){P.q=null;if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('vl').classList.remove('on');document.body.style.overflow=''}
@@ -480,7 +482,7 @@ window.addEventListener('popstate',function(e){if(document.getElementById('vl').
 </script>
 <script>
 /* ══════════ Práctica: una pregunta a la vez, sin escribir. El sistema califica al momento ══════════ */
-var PASOS=[['1f524','Palabras nuevas','Une, escucha y elige'],['1f3a7','Frases clave','Escucha y completa'],['1f4a1','Gramática','Elige la opción correcta'],['1f4ac','Diálogo','Completa la conversación'],['1f527','¿Cuál está bien?','Encuentra la oración correcta'],['1f9f1','Ordena las palabras','Arma la oración'],['1f3a4','Habla','Escucha y repite']];
+var PASOS=[['1f524','New words','Match, listen and choose'],['1f3a7','Key phrases','Listen and complete'],['1f4a1','Grammar','Choose the correct option'],['1f4ac','Conversation','Complete the dialogue'],['1f527','Which is correct?','Find the correct sentence'],['1f9f1','Word order','Build the sentence'],['1f3a4','Speak','Listen and repeat']];
 var BANCO={},P={},SUB='';
 function subs(){return(D.kids?['K1.1','K1.2']:['A1.1','A1.2','A2.1','A2.2']).filter(function(s){return LEC[s]&&s<=niv()})}
 function guardaP(){try{return JSON.parse(localStorage.getItem('oe27b_'+D.alumno.id)||'{}')}catch(e){return{}}}
@@ -505,28 +507,28 @@ function banco(L){var E=L.ejercicios,o=[],v=E[0].items;
   /* palabras */
   var W=v.map(function(x){return{w:x.palabra,e:x.significado,s:x.sugerida}}),uni=W.filter(function(x,i){return W.map(function(y){return y.e}).indexOf(x.e)===i});
   function otras(x,c){return mez(uni.filter(function(y){return y.w!==x.w&&y.e!==x.e})).slice(0,c)}
-  var pal=[];mez(uni).forEach(function(x,i,a){if(i%5===0&&a.length-i>=4)pal.push({t:'par',k:0,tit:'Une cada palabra con su imagen',par:a.slice(i,i+5)})});
-  mez(uni).forEach(function(x,i){if(i%3===0)pal.push(op({k:0,tit:'¿Qué palabra es?',em:x.e,ok:x.w,mal:otras(x,3).map(function(y){return y.w}),di:x.w,rej:1}));
-    else if(i%3===1)pal.push(op({k:0,tit:'Escucha y toca la imagen',oye:x.w,ok:x.e,mal:otras(x,3).map(function(y){return y.e}),di:x.w,rej:1,gr:1,sol:x.e+' '+x.w}));
-    else{var m=x.s.match(new RegExp('^(.*?)\\b('+rx(x.w)+')\\b(.*)$','i'));if(m&&(m[1].trim()+m[3].trim()).length>4)pal.push(op({k:0,tit:'Completa la oración',em:x.e,p:[m[1],m[3]],ok:m[2],mal:otras(x,2).map(function(y){return y.w}),di:x.s,todo:x.s}))}});
-  mez(W.filter(function(x){return uni.indexOf(x)<0})).slice(0,8).forEach(function(x){pal.push(op({k:0,tit:'Escucha y toca la palabra',oye:x.w,ok:x.w,mal:mez(W.filter(function(y){return y.w!==x.w})).slice(0,3).map(function(y){return y.w}),di:x.w,rej:1}))});o.push(pal);
+  var pal=[];mez(uni).forEach(function(x,i,a){if(i%5===0&&a.length-i>=4)pal.push({t:'par',k:0,tit:'Match each word with its picture',par:a.slice(i,i+5)})});
+  mez(uni).forEach(function(x,i){if(i%3===0)pal.push(op({k:0,tit:'What’s the word?',em:x.e,ok:x.w,mal:otras(x,3).map(function(y){return y.w}),di:x.w,rej:1}));
+    else if(i%3===1)pal.push(op({k:0,tit:'Listen and tap the picture',oye:x.w,ok:x.e,mal:otras(x,3).map(function(y){return y.e}),di:x.w,rej:1,gr:1,sol:x.e+' '+x.w}));
+    else{var m=x.s.match(new RegExp('^(.*?)\\b('+rx(x.w)+')\\b(.*)$','i'));if(m&&(m[1].trim()+m[3].trim()).length>4)pal.push(op({k:0,tit:'Complete the sentence',em:x.e,p:[m[1],m[3]],ok:m[2],mal:otras(x,2).map(function(y){return y.w}),di:x.s,todo:x.s}))}});
+  mez(W.filter(function(x){return uni.indexOf(x)<0})).slice(0,8).forEach(function(x){pal.push(op({k:0,tit:'Listen and tap the word',oye:x.w,ok:x.w,mal:mez(W.filter(function(y){return y.w!==x.w})).slice(0,3).map(function(y){return y.w}),di:x.w,rej:1}))});o.push(pal);
   /* frases */
-  o.push(E[1].items.map(function(x,i){var p=x.texto.split(/_{4,}/),d=(E[1].d||{})[i];if(!d||/_/.test(p.join('')))return null;var g=x.sugerida;return op({k:1,tit:'Escucha y completa',oye:g,auto:1,p:p,ok:g.slice(p[0].length,g.length-p[1].length),mal:d,di:g,todo:g})}).filter(Boolean));
+  o.push(E[1].items.map(function(x,i){var p=x.texto.split(/_{4,}/),d=(E[1].d||{})[i];if(!d||/_/.test(p.join('')))return null;var g=x.sugerida;return op({k:1,tit:'Listen and complete',oye:g,auto:1,p:p,ok:g.slice(p[0].length,g.length-p[1].length),mal:d,di:g,todo:g})}).filter(Boolean));
   /* gramática */
   var cu=E[2].instrucciones;cu=limpia(cu).replace(/(<br>)?\s*(Mira el cuadro y completa\.|Look at the box and complete\.)\s*$/,'');
-  o.push(E[2].items.map(function(x,i){var r=L.ops[i];if(!r||r==='-')return null;r=r.split(';');var p=x.texto.split(/_{4,}/);
-    if(p.length===2){var g=x.sugerida;return op({k:2,tit:'Elige la opción correcta',cu:cu,p:p,ok:g.slice(p[0].length,g.length-p[1].length),mal:r,di:sinP(g),todo:sinP(g)})}
-    return op({k:2,tit:'Elige la respuesta',cu:cu,q:x.texto.replace('Look at the examples ✔ and ✘. ','').replace(/^(Complete|Give advice|Start a story about the past): /,''),ok:r[0],mal:r.slice(1),todo:r[0]})}).filter(Boolean));
+  o.push(E[2].items.map(function(x,i){var r=L.ops[i];if(!r||r==='-'||/también|“nací”|dolor de cabeza/.test(x.texto+r))return null;r=r.split(';');var p=x.texto.split(/_{4,}/);
+    if(p.length===2){var g=x.sugerida;return op({k:2,tit:'Choose the correct option',cu:cu,p:p,ok:g.slice(p[0].length,g.length-p[1].length),mal:r,di:sinP(g),todo:sinP(g)})}
+    return op({k:2,tit:'Choose the answer',cu:cu,q:x.texto.replace('Look at the examples ✔ and ✘. ','').replace(/^(Complete|Give advice|Start a story about the past): /,''),ok:r[0],mal:r.slice(1),todo:r[0]})}).filter(Boolean));
   /* diálogo */
   var li=E[3].lineas;o.push(li.map(function(x,i){var d=(E[3].d||{})[i];if(!x.respuesta||!d)return null;var p=x.texto.split(/_{2,}/),a=x.respuesta.split('|')[0];
-    return op({k:3,tit:'Completa la conversación',ant:li.slice(Math.max(0,i-2),i).map(function(y){return y.respuesta?y.texto.replace(/_{2,}/,y.respuesta.split('|')[0]):y.texto}),p:p,ok:a,mal:d,di:(p[0]+a+p[1]).replace(/^[^:]{2,18}:\s*/,''),todo:p[0]+a+p[1],bur:1})}).filter(Boolean));
+    return op({k:3,tit:'Complete the conversation',ant:li.slice(Math.max(0,i-2),i).map(function(y){return y.respuesta?y.texto.replace(/_{2,}/,y.respuesta.split('|')[0]):y.texto}),p:p,ok:a,mal:d,di:(p[0]+a+p[1]).replace(/^[^:]{2,18}:\s*/,''),todo:p[0]+a+p[1],bur:1})}).filter(Boolean));
   /* errores */
-  o.push(E[4].items.filter(function(x){return /^✕/.test(x.texto)}).map(function(x){return op({k:4,tit:'¿Cuál está bien?',ok:x.sugerida,mal:[x.texto.replace(/^✕\s*/,'')],di:x.sugerida,todo:x.sugerida})}));
+  o.push(E[4].items.filter(function(x){return /^✕/.test(x.texto)}).map(function(x){return op({k:4,tit:'Which one is correct?',ok:x.sugerida,mal:[x.texto.replace(/^✕\s*/,'')],di:x.sugerida,todo:x.sugerida})}));
   /* ordenar */
-  o.push(E[5].items.filter(function(x){return x.respuesta.indexOf('=')<0&&!/_/.test(x.respuesta)}).map(function(x){return{t:'ord',k:5,tit:'Toca las palabras en orden',f:mez(x.palabras.replace(/->\s*$/,'').split('/').map(function(s){return s.trim()}).filter(function(s){return s&&!/^[?.!,→]$/.test(s)})),ok:x.respuesta.split('|')[0],a:x.respuesta,di:x.respuesta.split('|')[0]}}));
+  o.push(E[5].items.filter(function(x){return x.respuesta.indexOf('=')<0&&!/_/.test(x.respuesta)}).map(function(x){return{t:'ord',k:5,tit:'Tap the words in order',f:mez(x.palabras.replace(/->\s*$/,'').split('/').map(function(s){return s.trim()}).filter(function(s){return s&&!/^[?.!,→]$/.test(s)})),ok:x.respuesta.split('|')[0],a:x.respuesta,di:x.respuesta.split('|')[0]}}));
   /* hablar */
   var w=E[6].writing[E[6].writing.length-1].sugerida.split(' / ').filter(function(s){return s.length>3&&!/…|_/.test(s)});if(w.length<2)w=li.slice(0,4).map(function(y){return y.respuesta?y.texto.replace(/_{2,}/,y.respuesta.split('|')[0]):y.texto});
-  o.push(w.slice(0,5).map(function(s){var m=s.match(/^([^:]{1,18}):\s*(.*)$/);return{t:'hab',k:6,tit:'Escucha y repite en voz alta',qn:m?m[1]:'',tx:m?m[2]:s,di:m?m[2]:s}}));
+  o.push(w.slice(0,5).map(function(s){var m=s.match(/^([^:]{1,18}):\s*(.*)$/);return{t:'hab',k:6,tit:'Listen and repeat out loud',qn:m?m[1]:'',tx:m?m[2]:s,di:m?m[2]:s}}));
   return o}
 /* Repaso rápido: 12 preguntas de todo */
 function rapida(B){var v=B[0],o=[];function de(a,n){return mez(a).slice(0,n)}
@@ -535,45 +537,45 @@ function rapida(B){var v=B[0],o=[];function de(a,n){return mez(a).slice(0,n)}
 
 function abreL(c){c=String(c);var i=c.lastIndexOf('-'),s=i<0?niv():c.slice(0,i),n=+(i<0?c:c.slice(i+1));P={s:s,n:n,c:s+'-'+n};
   if(!BANCO[s])BANCO[s]=fetch('PRACTICA/escrita/'+s+'.json').then(function(r){if(!r.ok)throw 0;return r.json()});return BANCO[s]}
-function lecc(c,sig){var k;var pr=abreL(c);k=P.c;pr.then(function(d){if(P.c!==k)return;P.B=banco(d[P.n]);sig()}).catch(function(){delete BANCO[P.s];var z=document.getElementById('prac');if(z)z.innerHTML='<p class="tx1">No se pudo abrir la práctica. Revisa tu internet e inténtalo de nuevo.</p><button class="bt n2" data-h="repaso:'+k+'">Intentar de nuevo</button>'});
-  return ho(fotoL(P.s,P.n)||emoS(P.s,P.n),'Lección '+P.n,'<b class="fr tl">'+esc(titS(P.s,P.n))+'</b><div id="prac"><p class="tx1" style="margin-top:12px">Abriendo tu práctica…</p></div>')}
+function lecc(c,sig){var k;var pr=abreL(c);k=P.c;pr.then(function(d){if(P.c!==k)return;P.B=banco(d[P.n]);sig()}).catch(function(){delete BANCO[P.s];var z=document.getElementById('prac');if(z)z.innerHTML='<p class="tx1">We couldn’t open your practice. Check your internet and try again.</p><button class="bt n2" data-h="repaso:'+k+'">Try again</button>'});
+  return ho(fotoL(P.s,P.n)||emoS(P.s,P.n),'Lesson '+P.n,'<b class="fr tl">'+esc(titS(P.s,P.n))+'</b><div id="prac"><p class="tx1" style="margin-top:12px">Loading your practice…</p></div>')}
 H.repaso=function(c){return lecc(c,function(){pon_(menuP())})};
 H.rapido=function(c){return lecc(c,function(){ronda('r')})};
 function menuP(){var N=notaL(P.c);
-  return '<button class="p na ini" data-p="r">'+im('23f1','e')+'<div><h3>'+(N.q===null?'Repaso de 5 minutos':'Repasar otra vez')+'</h3><p>'+(N.q===null?'12 preguntas. Solo toca, sin escribir.':'Tu mejor resultado: '+N.q+'%')+'</p></div></button>'+
-  '<div class="st"><h2>O elige qué practicar</h2></div><div class="pl">'+PASOS.map(function(x,i){var r=N.r[i];if(!P.B[i].length)return '';return '<button class="pq'+(r?' ya':'')+'" data-p="'+i+'">'+im(x[0])+'<b>'+x[1]+'</b><span>'+(r?(r[1]?r[0]+' de '+r[1]+' bien':'Hecho'):x[2])+'</span></button>'}).join('')+'<button class="pq jg" data-h="juego">'+im('1f697')+'<b>English Road Trip</b><span>Juega esta lección</span></button></div>'}
+  return '<button class="p na ini" data-p="r">'+im('23f1','e')+'<div><h3>'+(N.q===null?'5-minute review':'Review again')+'</h3><p>'+(N.q===null?'12 questions. Just tap, no typing.':'Your best score: '+N.q+'%')+'</p></div></button>'+
+  '<div class="st"><h2>Or choose what to practice</h2></div><div class="pl">'+PASOS.map(function(x,i){var r=N.r[i];if(!P.B[i].length)return '';return '<button class="pq'+(r?' ya':'')+'" data-p="'+i+'">'+im(x[0])+'<b>'+x[1]+'</b><span>'+(r?(r[1]?r[0]+' of '+r[1]+' correct':'Done'):x[2])+'</span></button>'}).join('')+'<button class="pq jg" data-h="juego">'+im('1f697')+'<b>English Road Trip</b><span>Play this lesson</span></button></div>'}
 function ronda(k){P.k=k;P.Q=k==='r'?rapida(P.B):P.B[k].slice();P.tot=P.Q.length;P.i=0;P.o=0;P.t=0;P.ra=0;P.rep=0;muestra()}
-function cab(){return '<div class="ptop"><button class="vol" data-p="menu" aria-label="Salir de la práctica">‹</button><div class="ba"><i style="width:'+Math.round(Math.min(P.i,P.Q.length)/P.Q.length*100)+'%;background:#2fce7c"></i></div><span>'+(P.ra>1?'🔥 '+P.ra:(P.i+1)+' de '+P.Q.length)+'</span></div>'}
+function cab(){return '<div class="ptop"><button class="vol" data-p="menu" aria-label="Exit practice">‹</button><div class="ba"><i style="width:'+Math.round(Math.min(P.i,P.Q.length)/P.Q.length*100)+'%;background:#2fce7c"></i></div><span>'+(P.ra>1?'🔥 '+P.ra:(P.i+1)+' of '+P.Q.length)+'</span></div>'}
 function boc(){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17.500 8.500a5 5 0 0 1 0 7"/></svg>'}
 function linea(s,h){var m=s.match(/^([^:]{1,18}):\s*(.*)$/);return m?'<small>'+esc(m[1])+'</small>'+(h||esc(m[2])):(h||esc(s))}
-function muestra(){var q=P.Q[P.i];if(!q)return cierraR();P.q=q;P.hecho=0;P.er=0;P.sel=null;var b='<div class="ju">'+cab()+(P.i>=P.tot?'<span class="ot">Otra oportunidad</span>':'')+'<h3 class="ti2">'+q.tit+'</h3>';
-  if(q.cu)b+='<details class="cu2"><summary>'+im('1f4a1')+'Ver la regla</summary><div class="cua">'+q.cu+'</div></details>';
+function muestra(){var q=P.Q[P.i];if(!q)return cierraR();P.q=q;P.hecho=0;P.er=0;P.sel=null;var b='<div class="ju">'+cab()+(P.i>=P.tot?'<span class="ot">One more try</span>':'')+'<h3 class="ti2">'+q.tit+'</h3>';
+  if(q.cu)b+='<details class="cu2"><summary>'+im('1f4a1')+'See the rule</summary><div class="cua">'+q.cu+'</div></details>';
   if(q.ant)b+='<div class="cht">'+q.ant.map(function(s){return '<div class="bu">'+linea(s)+'</div>'}).join('')+'</div>';
-  if(q.oye)b+='<button class="oye" data-p="oye" aria-label="Escuchar">'+boc()+'<span>Escuchar</span></button>';
+  if(q.oye)b+='<button class="oye" data-p="oye" aria-label="Listen">'+boc()+'<span>Listen</span></button>';
   if(q.em)b+='<div class="eme'+(q.p?' ch':'')+'">'+esc(q.em)+'</div>';
   if(q.p){var h=esc(q.p[0]).replace(/^([^:]{2,18}):\s*/,q.bur?'<small>$1</small>':'$1: ')+'<span class="hq" id="hq">&nbsp;</span>'+esc(q.p[1]);b+='<div class="fra'+(q.bur?' bu yo':'')+'">'+h+'</div>'}
   if(q.q)b+='<div class="fra">'+esc(q.q)+'</div>';
   if(q.t==='op')b+='<div class="ops'+(q.gr?' gr':q.rej?' rj':'')+'">'+q.ops.map(function(o,i){return '<button data-o="'+i+'">'+esc(o)+'</button>'}).join('')+'</div>';
-  if(q.t==='par')b+='<div class="prs"><div>'+mez(q.par.map(function(x,i){return '<button class="pe1" data-r="e'+i+'" aria-label="Imagen de '+esc(x.w)+'">'+esc(x.e)+'</button>'})).join('')+'</div><div>'+mez(q.par.map(function(x,i){return '<button data-r="w'+i+'">'+esc(x.w)+'</button>'})).join('')+'</div></div>';
+  if(q.t==='par')b+='<div class="prs"><div>'+mez(q.par.map(function(x,i){return '<button class="pe1" data-r="e'+i+'" aria-label="Picture of '+esc(x.w)+'">'+esc(x.e)+'</button>'})).join('')+'</div><div>'+mez(q.par.map(function(x,i){return '<button data-r="w'+i+'">'+esc(x.w)+'</button>'})).join('')+'</div></div>';
   if(q.t==='ord')b+='<div class="arm"></div><div class="fic">'+q.f.map(function(w){return '<button data-f="1">'+esc(w)+'</button>'}).join('')+'</div>';
-  if(q.t==='hab')b+='<div class="hab">'+im('1f3a4')+(q.qn?'<small>'+esc(q.qn)+'</small>':'')+'<div>'+esc(q.tx)+'</div></div><button class="oye" data-p="oye">'+boc()+'<span>Escuchar</span></button><button class="bt n2" data-p="dije">Ya lo dije</button>';
+  if(q.t==='hab')b+='<div class="hab">'+im('1f3a4')+(q.qn?'<small>'+esc(q.qn)+'</small>':'')+'<div>'+esc(q.tx)+'</div></div><button class="oye" data-p="oye">'+boc()+'<span>Listen</span></button><button class="bt n2" data-p="dije">I said it</button>';
   pon_(b+'<div id="pie"></div></div>');if(q.oye||q.t==='hab')setTimeout(function(){if(P.q===q)di(q.oye||q.di)},260)}
 function resp(ok,extra){var q=P.q,z=document.getElementById('pie'),rep=P.i>=P.tot;P.hecho=1;
   if(!rep){P.t++;if(ok)P.o++}
   if(ok){P.ra++;son([660,880])}else{P.ra=0;son([240,190]);if(!rep&&q.t!=='par')P.Q.push(q.t==='op'?(function(){var c={};for(var k in q)c[k]=q[k];c.ops=mez(q.ops);return c})():q)}
   if(ok&&navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
   if(q.di&&q.t!=='par')setTimeout(function(){if(P.q===q)di(q.di)},320);
-  var s=ok?(P.ra>=3?'¡'+P.ra+' seguidas!':['¡Muy bien!','¡Eso es!','¡Correcto!','¡Perfecto!'][P.i%4]):'Casi. La respuesta es:';
-  z.innerHTML='<div class="res '+(ok?'a':'c')+'">'+im(ok?(P.ra>=3?'1f525':'1f389'):'1f4aa')+'<div><b>'+s+'</b>'+(q.t==='par'?'<span>'+(ok?'Uniste todas las palabras':'Repasa las que confundiste')+'</span>':!ok||q.p||q.gr?'<span>'+esc(q.sol||q.todo||q.ok)+'</span>':'')+'</div></div><button class="bt n2 sg" data-p="sig">'+(P.i+1<P.Q.length?'Seguir':'Ver mi resultado')+'</button>';
-  if(q.t==='par'&&!ok)z.querySelector('.res b').textContent='¡Listo!';
+  var s=ok?(P.ra>=3?P.ra+' in a row!':['Great job!','That’s it!','Correct!','Perfect!'][P.i%4]):'Almost. The answer is:';
+  z.innerHTML='<div class="res '+(ok?'a':'c')+'">'+im(ok?(P.ra>=3?'1f525':'1f389'):'1f4aa')+'<div><b>'+s+'</b>'+(q.t==='par'?'<span>'+(ok?'You matched all the words':'Review the ones you missed')+'</span>':!ok||q.p||q.gr?'<span>'+esc(q.sol||q.todo||q.ok)+'</span>':'')+'</div></div><button class="bt n2 sg" data-p="sig">'+(P.i+1<P.Q.length?'Next':'See my result')+'</button>';
+  if(q.t==='par'&&!ok)z.querySelector('.res b').textContent='Done!';
   z.scrollIntoView({block:'end',behavior:'smooth'});var g=z.querySelector('.sg');if(g)g.focus({preventScroll:true})}
 function cierraR(){P.q=null;var g=guardaP(),c=g[P.c]||(g[P.c]={}),a=c[P.k];if(!a||P.o/(P.t||1)>=a[0]/(a[1]||1))c[P.k]=[P.o,P.t];escribeP(g);if(P.k==='6')son([523,659,784]);else son([523,659,784,1046]);pon_(finP())}
-function finP(){var q=P.t?Math.round(P.o/P.t*100):100,f=q>=90?'¡Excelente!':q>=70?'¡Muy bien!':'¡Buena práctica!',N={pc:q},x=P.k==='r'?null:+P.k;P.img=null;
+function finP(){var q=P.t?Math.round(P.o/P.t*100):100,f=q>=90?'Excellent!':q>=70?'Great job!':'Good practice!',N={pc:q},x=P.k==='r'?null:+P.k;P.img=null;
   var otra=x===null?'':(function(){for(var i=1;i<7;i++){var j=(x+i)%7,r=notaL(P.c).r;if(!r[j]&&P.B[j].length)return j}return ''})();
   setTimeout(function(){tarjeta(P,N).then(function(b){P.img=b;var i=document.getElementById('tar');if(i){i.src=URL.createObjectURL(b);i.style.display='block'}})},60);
-  return '<div class="fe p ni" style="border-radius:28px;margin:14px 0 0;padding-bottom:20px">'+chispas()+im(q>=90?'1f3c6':q>=70?'1f3c5':'1f4aa','med')+'<h2>'+f+'</h2><p style="font:700 21px var(--fr)">'+(P.t?P.o+' de '+P.t+' a la primera · '+q+'%':'Practicaste en voz alta')+'</p></div>'+
-  (otra!==''?'<button class="bt n2" data-p="'+otra+'">Sigue: '+PASOS[otra][1]+'</button>':'<button class="bt n2" data-p="'+(x===null?'r':'menu')+'">'+(x===null?'Jugar otra ronda':'Ver los ejercicios')+'</button>')+'<button class="bt s" data-p="menu">Elegir otro ejercicio</button>'+
-  '<div class="st"><h2>Presume tu resultado</h2></div><p class="tx1">Compártelo en Facebook, Instagram o WhatsApp.</p><img id="tar" class="tar" alt="Imagen con tu resultado para compartir" style="display:none"><button class="bt w" data-p="comp">Compartir mi resultado</button><div class="dos" style="margin-top:2px"><button class="bt s" data-p="baja">Guardar imagen</button><button class="bt s" data-p="fb">Facebook</button></div>'}
+  return '<div class="fe p ni" style="border-radius:28px;margin:14px 0 0;padding-bottom:20px">'+chispas()+im(q>=90?'1f3c6':q>=70?'1f3c5':'1f4aa','med')+'<h2>'+f+'</h2><p style="font:700 21px var(--fr)">'+(P.t?P.o+' of '+P.t+' on the first try · '+q+'%':'You practiced out loud')+'</p></div>'+
+  (otra!==''?'<button class="bt n2" data-p="'+otra+'">Next: '+PASOS[otra][1]+'</button>':'<button class="bt n2" data-p="'+(x===null?'r':'menu')+'">'+(x===null?'One more round':'See the activities')+'</button>')+'<button class="bt s" data-p="menu">Choose another activity</button>'+
+  '<div class="st"><h2>Show off your result</h2></div><p class="tx1">Share it on Facebook, Instagram or WhatsApp.</p><img id="tar" class="tar" alt="Picture with your result to share" style="display:none"><button class="bt w" data-p="comp">Share my result</button><div class="dos" style="margin-top:2px"><button class="bt s" data-p="baja">Save picture</button><button class="bt s" data-p="fb">Facebook</button></div>'}
 function chispas(){return '<span class="chi" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>'}
 function carga(u){return new Promise(function(r){var i=new Image();i.onload=function(){r(i)};i.onerror=function(){r(null)};i.src=u})}
 /* Imagen 4:5 para redes: primer nombre, lección y resultado. Con menos de 70% no se muestra el porcentaje. */
@@ -593,8 +595,8 @@ function tarjeta(p,N){var c=document.createElement('canvas'),W=1080,A=1350,q=N.p
     return new Promise(function(r){c.toBlob(r,'image/jpeg',.92)})})}
 var TXT='Practico mi inglés en Organic English. Clases en vivo: https://organicenglish1.com';
 function baja(){if(!P.img)return;var a=document.createElement('a');a.href=URL.createObjectURL(P.img);a.download='Mi-resultado-Organic-English.jpg';a.click()}
-function comparte(){if(!P.img)return aviso('Tu imagen se está preparando');var f=new File([P.img],'Mi-resultado-Organic-English.jpg',{type:'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:TXT}).catch(function(){});else{baja();aviso('Guardamos tu imagen. Súbela a Facebook o Instagram.')}}
+function comparte(){if(!P.img)return aviso('Your picture is almost ready');var f=new File([P.img],'Mi-resultado-Organic-English.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:TXT}).catch(function(){});else{baja();aviso('Picture saved. Upload it to Facebook or Instagram.')}}
 function pon_(h){var z=document.getElementById('prac');if(!z)return;document.getElementById('hoja').classList.toggle('jg_',h.indexOf('<div class="ju">')===0);z.innerHTML=h;document.getElementById('hoja').scrollTop=0}
 function toca(b){var d=b.dataset,q=P.q;
   if(d.s){SUB=d.s;return pinta()}
@@ -604,7 +606,7 @@ function toca(b){var d=b.dataset,q=P.q;
     if(window.speechSynthesis)speechSynthesis.cancel();P.q=null;return d.p==='menu'?pon_(menuP()):ronda(d.p)}
   if(P.hecho)return;
   if(d.o){var s=q.ops[+d.o],ok=s===q.ok,h=document.getElementById('hq');b.classList.add(ok?'bi':'ma');document.querySelectorAll('.ops button').forEach(function(x){if(q.ops[+x.dataset.o]===q.ok)x.classList.add('bi');x.disabled=true});if(h){h.textContent=q.ok;h.classList.add(ok?'bi':'mm')}return resp(ok)}
-  if(d.f){var A=document.querySelector('.arm'),F=document.querySelector('.fic');(b.parentNode===A?F:A).appendChild(b);son([520]);document.getElementById('pie').innerHTML=F.children.length?'':'<button class="bt n2" data-p="rev">Revisar</button>';return}
+  if(d.f){var A=document.querySelector('.arm'),F=document.querySelector('.fic');(b.parentNode===A?F:A).appendChild(b);son([520]);document.getElementById('pie').innerHTML=F.children.length?'':'<button class="bt n2" data-p="rev">Check</button>';return}
   if(d.r){if(b.classList.contains('bi'))return;var o=P.sel;if(!o||o.dataset.r[0]===d.r[0]){if(o)o.classList.remove('se');P.sel=b;b.classList.add('se');if(d.r[0]==='w')di(b.textContent);return}
     o.classList.remove('se');P.sel=null;if(o.dataset.r.slice(1)===d.r.slice(1)){[o,b].forEach(function(x){x.classList.add('bi')});son([660]);di(q.par[+d.r.slice(1)].w);if(document.querySelectorAll('.prs .bi').length===q.par.length*2)resp(P.er<=1)}
     else{P.er++;son([220]);[o,b].forEach(function(x){x.classList.add('ma');setTimeout(function(){x.classList.remove('ma')},450)})}}}
@@ -711,7 +713,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&SES
 /* ── Botones con enlaces reales ── */
 function abreU(u){var w=window.open(u,'_blank','noopener');return w}
 var HR={zoom:function(){D.zoom?abreU(D.zoom):aviso('Tu maestro todavía no comparte el enlace de tu clase')},
-  juego:function(){if(!LEC[niv()])return aviso('Tu nivel todavía no tiene juego');window.open('juegos-2027.html?caso=real','_blank')},
+  juego:function(){if(!LEC[niv()])return aviso('Tu nivel todavía no tiene juego');juegoA()},
   work:function(){var s=VISTA==='practicar'&&SUB&&LEC[SUB]?SUB:niv(),u=WB[s];u?abreU(u):aviso('Tu workbook todavía no está listo')},
   regl:function(){abreU('https://drive.google.com/file/d/14sqT54t4jMrNSwXo8ap7akB69RGFNL3V/view?usp=drive_link')},
   wa:function(){D.maestro.wa?abreU('https://wa.me/'+D.maestro.wa):aviso('Tu maestro todavía no tiene WhatsApp registrado')},
