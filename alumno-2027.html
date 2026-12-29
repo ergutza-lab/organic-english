@@ -406,6 +406,7 @@ function avisosMuro(){var a=[],f=faltas(),pg=estadoPago();
   if(D.calificar)a.push(['me','2b50','Califica','Da tus estrellas','calif']);
   if(D.real?D.sem4&&/^[45]$/.test(new Date().getDay()):D.grupo.nivel.indexOf('KIDS')<0)a.push(['li','1f4ac','Mi Chat Club','Viernes, 7 PM','club']);if(D.kids)a=a.filter(function(x){return x[4]!=='club'});else if(!clubOk())a=a.filter(function(x){return x[4]!=='club'}).concat([['li','1f4ac','Mi Chat Club','Después de tu 4ª semana','club']]);
   if(dor())a.push(['du','1f381','¡Ganaste un premio!','Canjéalo aquí','ref']);
+  if(D.real&&typeof faltaNot==='function'&&faltaNot())a.push(['am','1f4f1','Activa tus avisos','Clases, grabaciones y pagos','avisos']);
   if(D.encuesta)a.push(['me','1f31f','¿Cómo te va?','Cuéntanos','encu']);
   if(!pg.urge&&!D.becado&&D.pago)a.push(['me','1f44d','Pago al día',pg.x,'v:pagos']);
   return a}
@@ -462,7 +463,7 @@ var H={};
 function ho(k,t,b){return '<div class="hc">'+(k.indexOf('/')>0?'<img class="hf" src="'+k+'" alt="" width="336" height="252">':im(k))+'<h2 id="hT">'+t+'</h2><button data-x aria-label="Cerrar">'+ic('x')+'</button></div>'+b}
 H.grab=function(){return ho('1f3ac','Mis grabaciones',grabs())};
 H.muro=function(){return ho('1f4cc','Mi muro','<div class="mu" style="grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 4px 8px;gap:24px 16px">'+avisosMuro().map(nota).join('')+'</div>')};
-H.avisos=function(){return ho('1f44b','Mis avisos','<div class="p do" style="margin-bottom:14px"><div class="rf">'+im('1f4f1','e').replace('class="e"','class="e" style="width:62px;height:62px"')+'<div><h3>Que no se te pase nada</h3><p>Te avisamos antes de cada clase.</p></div></div><button class="bt" data-h="ok:Activadas">Activar notificaciones</button></div>'+avisos_().map(function(a){return '<button class="fi" data-h="'+a[3]+'">'+im(a[0])+'<span class="m"><b>'+esc(a[1])+'</b><span class="x">'+esc(a[2])+'</span></span></button>'}).join(''))};
+H.avisos=function(){return ho('1f44b','Mis avisos','<div class="p do" style="margin-bottom:14px"><div class="rf">'+im('1f4f1','e').replace('class="e"','class="e" style="width:62px;height:62px"')+'<div><h3>Que no se te pase nada</h3><p>Te avisamos de tu clase, tus grabaciones, tu evaluación y tu pago.</p></div></div><button class="bt" data-h="ok:Activadas">Activar notificaciones</button></div>'+avisos_().map(function(a){return '<button class="fi" data-h="'+a[3]+'">'+im(a[0])+'<span class="m"><b>'+esc(a[1])+'</b><span class="x">'+esc(a[2])+'</span></span></button>'}).join(''))};
 function avisos_(){if(D.avisos)return D.avisos;var o=[],c=cuando(),p=estadoPago(),u=idx()[D.ultima];
   if(/^Empieza|alcanzas/.test(c[1]))o.push(['23f0','Tu clase empieza pronto',lecs()+', a las '+hora(),'zoom']);
   if(u&&u.asistio&&u.color)o.push(u.color>2?['1f3c5','¡Te tocó '+COL[u.color][0].toLowerCase()+'!','Tu maestro evaluó tu lección '+D.ultima,'logro']:['1f4dd','Tu maestro te evaluó','Lección '+D.ultima+': '+COL[u.color][0].toLowerCase(),'lec:'+D.ultima]);
@@ -909,6 +910,7 @@ function enviaInv(){var b=EN.calc,t=textoInv(),n='invitacion-organic-english-'+D
 var FB={apiKey:"AIzaSyB8tBr0rYLbhDXUDHLCqJm2fM8lHA0aBlM",authDomain:"organic-english.firebaseapp.com",projectId:"organic-english",storageBucket:"organic-english.firebasestorage.app",messagingSenderId:"535971507724",appId:"1:535971507724:web:82f9f057936b4c2f8e0829"},VK='BI3q0_1E24pxZGzkcJHUo8a9c4T7a4cp-4pFojhtg1nZJv9TcPDnC8E0Z0ucVkQqIQ25opOswA3VVEUYMfQjwe8';
 function guion(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){no(new Error('(red)'))};document.head.appendChild(s)})}
 function puedeNot(){return 'Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window}
+function faltaNot(){if(/iPhone|iPad/.test(navigator.userAgent)&&!('Notification'in window))return true;return puedeNot()&&Notification.permission==='default'}
 function registraNot(){var b='https://www.gstatic.com/firebasejs/10.7.0/firebase-';return (window.firebase&&firebase.messaging?Promise.resolve():guion(b+'app-compat.js').then(function(){return guion(b+'messaging-compat.js')})).then(function(){if(!firebase.apps.length)firebase.initializeApp(FB);return navigator.serviceWorker.register('service-worker-alumnos.js')}).then(function(){return navigator.serviceWorker.ready}).then(function(r){return firebase.messaging().getToken({vapidKey:VK,serviceWorkerRegistration:r})}).then(function(t){if(!t)throw new Error('sin token');
   /* "token" es la llave del aviso, no la de la sesión: se manda directo */
   return fetch(API+'?action=guardarTokenPush&idUsuario='+encodeURIComponent(SES.id)+'&rol=alumno&token='+encodeURIComponent(t)).then(function(r){return r.json()})}).then(function(r){if(!r||!r.success)throw new Error(r&&r.error||'');try{localStorage.setItem('oe27_not',SES.id)}catch(e){}EN.not=1})}
