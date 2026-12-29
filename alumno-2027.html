@@ -254,6 +254,8 @@ body.kids::before{background:linear-gradient(180deg,rgba(6,60,40,.25),rgba(5,46,
 @media(min-width:900px){.kids .nv button[aria-current],.kids .nv .on{background:#14704f}.kids .nv .z,.kids .nv .z.on{background:#f97316}}
 .kids .mo img.kf{border:0;background:none;object-position:50% 10%}.kids .cl img.e.kf{aspect-ratio:16/9}.kids .pr img.kf[src*=growie]{object-position:50% 42%}.kids .mo.cl img.e.kf{width:112px;aspect-ratio:1;object-position:50% 40%;height:auto;border:3px solid rgba(255,255,255,.75)}.kids .mo.cl .tx{padding-right:130px;min-height:120px}
 .kids .mo.pr img.kf{border:3px solid rgba(255,255,255,.75)}
+.esq{border-radius:28px;background:linear-gradient(100deg,rgba(255,255,255,.07) 30%,rgba(255,255,255,.17) 48%,rgba(255,255,255,.07) 66%);background-size:260% 100%;animation:esq 1.3s linear infinite}@keyframes esq{from{background-position:120% 0}to{background-position:-60% 0}}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.esq{animation:none}}
 </style>
 </head>
 <body class="con-pb">
@@ -462,11 +464,14 @@ function abre(h){if(!h)return;var p=h.split(':'),k=p[0];if(D.kids&&/^(repaso|rap
   if(p[0]==='juego'){if(!LEC[niv()])return aviso('Tu nivel todavía no tiene juego');juegoA();return}
   var M={ok:p[1],zoom:'Aquí entras a tu clase en Zoom',wa:'Aquí se abre WhatsApp',waA:'Aquí se abre WhatsApp',clubE:'Aquí entras al Chat Club',juego:'Aquí se abre English Road Trip',work:'Aquí se descarga tu workbook',regl:'Aquí se abre el reglamento',ver:'Aquí se abre la grabación',banco:'Aquí salen los datos bancarios',coleg:'Aquí salen tus colegiaturas',cerrada:'Esta lección se abre cuando la veas en clase'};
   aviso(M[k]||'')}
-function cierra(){P.q=null;if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('vl').classList.remove('on');document.body.style.overflow=''}
+function cierra(){if(typeof PEND!=='undefined'&&PEND){PEND=0;setTimeout(pinta,0)}P.q=null;if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('vl').classList.remove('on');document.body.style.overflow=''}
 var tA;function aviso(t){if(!t)return;var a=document.getElementById('av');a.textContent=t;a.classList.add('on');clearTimeout(tA);tA=setTimeout(function(){a.classList.remove('on')},2300)}
 function ir(v,sin){VISTA=v;pinta();window.scrollTo(0,0);if(!sin)history.pushState({s:v},'')}
+/* Mientras llegan calificaciones y clases: saludo, maestro y asistente ya se ven; lo demás se llena solo */
+function vCarga(){function e(h){return '<div class="esq" style="height:'+h+'px"></div>'}
+  return VISTA==='inicio'?hola()+'<p class="sr" role="status">Cargando tus clases y calificaciones</p><div class="dc"><div class="lado">'+e(270)+'<div class="st"><h2>Practicar</h2></div>'+e(200)+'</div><div class="lado"><div class="st"><h2>Mi avance</h2></div>'+e(290)+ayuda()+'</div></div>':cabT('Un momento…')+e(220)+'<div style="height:14px"></div>'+e(300)}
 function pinta(){if(!D||document.body.classList.contains('fuera'))return;document.body.classList.toggle('kids',!!D.kids);[].forEach.call(document.querySelectorAll('.lg,.lgn'),function(x){var u=D.kids?'images/growie2.webp':'images/logo-panel.webp';if(x.getAttribute('src')!==u)x.src=u});var c=NIV[D.kids?'K1':D.nivel],r=document.documentElement.style;r.setProperty('--n',c[0]);r.setProperty('--no',c[1]);r.setProperty('--nc',c[2]);
-  document.getElementById('vista').innerHTML=kt(V[VISTA]())+(D.real?'<button class="sal" data-h="salir">Salir de mi cuenta</button>':'');
+  document.getElementById('vista').innerHTML=kt(D.carga?vCarga():V[VISTA]())+(D.real?'<button class="sal" data-h="salir">Salir de mi cuenta</button>':'');
   document.getElementById('nCam').textContent=avisos_().length;
   document.querySelectorAll('.nv [data-v]').forEach(function(b){var on=b.dataset.v===VISTA;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.getElementById('nPag').textContent=D.becado?'Mi beca':'Pagos'}
@@ -686,7 +691,8 @@ function arma_(C){var L=C.login,g=L.grupo||{},now=new Date(),pers=g.tipoHorario=
 
 /* ── Pantallas de entrada ── */
 function fuera(h){document.body.classList.add('fuera');document.getElementById('vista').innerHTML='<section class="ent"><img class="lge" src="images/logo-panel.webp" alt="Organic English">'+h+'</section>'}
-function entrada(m,id,co){SES=null;fuera('<h1>¡Bienvenido!</h1><p class="tx1">Entra a tu clase, tus calificaciones y tus prácticas.</p>'+(m||'')+'<form id="fEnt" novalidate><label for="iId">Tu ID</label><input id="iId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="OE-001" value="'+esc(id||'')+'"><label for="iCo">Tu correo</label><input id="iCo" type="email" inputmode="email" autocomplete="email" placeholder="El de tu inscripción" value="'+esc(co||'')+'"><button class="cta" id="bEnt" type="submit">Entrar</button></form><a class="eje" href="?caso=normal">Ver con datos de ejemplo</a>');
+var DES=0;function entrada(m,id,co){SES=null;if(!DES){DES=1;pide('ping',{},1).catch(function(){})} /* despierta al servidor mientras escribe */
+  fuera('<h1>¡Bienvenido!</h1><p class="tx1">Entra a tu clase, tus calificaciones y tus prácticas.</p>'+(m||'')+'<form id="fEnt" novalidate><label for="iId">Tu ID</label><input id="iId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="OE-001" value="'+esc(id||'')+'"><label for="iCo">Tu correo</label><input id="iCo" type="email" inputmode="email" autocomplete="email" placeholder="El de tu inscripción" value="'+esc(co||'')+'"><button class="cta" id="bEnt" type="submit">Entrar</button></form><a class="eje" href="?caso=normal">Ver con datos de ejemplo</a>');
   document.getElementById('fEnt').onsubmit=function(e){e.preventDefault();var i=document.getElementById('iId').value.trim().toUpperCase(),c=document.getElementById('iCo').value.trim();if(!i||!c)return aviso('Escribe tu ID y tu correo');entra(i,c)}}
 function esperando(n){fuera('<div class="esp">'+im('1f680')+'<h1>'+(n?'¡Hola, '+esc(pila(n))+'!':'Un momento')+'</h1><p class="tx1">'+(n?'Preparando tu panel…':'Buscando tu cuenta…')+'</p><div class="ba"><i></i></div></div>')}
 function caja(k,t,x){return '<div class="est am" style="text-align:left;margin-bottom:16px">'+im(k)+'<div><b>'+t+'</b><span>'+x+'</span></div></div>'}
@@ -699,14 +705,14 @@ function entra(id,co,callado){if(!callado)esperando();
     var g=L.grupo||{},a=L.alumno.id,C={login:L};function z(k,x,p){return pide(x,p).then(function(r){C[k]=r}).catch(function(){C[k]=null})}
     var pg=g.id?[z('eva','getEvaluacionAlumno',{idAlumno:a,idGrupo:g.id}),z('grab','getGrabacionesGrupo',{idGrupo:g.id})]:[];
     var seg=[z('ref','getReferidosAlumno',{idAlumno:a}),z('cal','getEvaluacionesAlumno',{idAlumno:a}),z('enc','getEstadoEncuestaSatisfaccion',{idAlumno:a})];if(g.id&&g.tipoHorario!=='personalizado')seg.push(z('fal','getFaltasJustificables',{idAlumno:a,idGrupo:g.id}));
-    return Promise.all(pg).then(function(){if(!SES||SES.id!==a)return;if(!callado)muestraR(C,1);return Promise.all(seg)}).then(function(){if(!SES||SES.id!==a)return;muestraR(C,0);try{localStorage.setItem(CLA,JSON.stringify({id:a,co:co,C:C,t:Date.now()}))}catch(e){}})
+    if(!callado&&pg.length)muestraR(C,1,1);return Promise.all(pg).then(function(){if(!SES||SES.id!==a)return;if(!callado)muestraR(C,pg.length?0:1);return Promise.all(seg)}).then(function(){if(!SES||SES.id!==a)return;muestraR(C,0);try{localStorage.setItem(CLA,JSON.stringify({id:a,co:co,C:C,t:Date.now()}))}catch(e){}})
   }).catch(function(){if(callado){aviso('Sin conexión: ves tu última información guardada');return}entrada(caja('1f4f6','No pudimos conectar','Revisa tu internet e inténtalo de nuevo.'),id,co)})}
-function muestraR(C,inicio){CRU=C;D=arma_(C);
+function muestraR(C,inicio,carga){CRU=C;D=arma_(C);if(carga)D.carga=1;
   document.body.classList.remove('fuera');if(inicio){VISTA='inicio';window.scrollTo(0,0)}if(!document.getElementById('vl').classList.contains('on'))pinta();else PEND=1}
 var PEND=0;
 function salir(){try{localStorage.removeItem(CLA)}catch(e){}SES=null;CRU=null;cierra();entrada()}
 /* el contador de "Empieza en…" avanza solo */
-setInterval(function(){if(!D||!D.real||!SES)return;if(document.getElementById('vl').classList.contains('on'))return;if(PEND){PEND=0;return pinta()}if(CRU&&D.prox.inicio&&+new Date(D.prox.inicio)+36e5<Date.now())D=arma_(CRU);var t=document.querySelector('.cl .ti');if(t&&!D.prox.nada&&(VISTA==='inicio'||VISTA==='clase')){var c=cuando();t.textContent=c[2]||c[1]}},20000);
+setInterval(function(){if(!D||!D.real||!SES||D.carga)return;if(document.getElementById('vl').classList.contains('on'))return;if(PEND){PEND=0;return pinta()}if(CRU&&D.prox.inicio&&+new Date(D.prox.inicio)+36e5<Date.now())D=arma_(CRU);var t=document.querySelector('.cl .ti');if(t&&!D.prox.nada&&(VISTA==='inicio'||VISTA==='clase')){var c=cuando();t.textContent=c[2]||c[1]}},20000);
 /* si vuelve después de un rato, se actualiza sin pedirle entrar otra vez */
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&SES&&Date.now()-SES.t>6e5)entra(SES.id,SES.co,1)});
 
