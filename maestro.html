@@ -7755,7 +7755,8 @@ function mtVistaAbierta(){
       };
     })(MT_VISTAS[v]);
   }
-  window.addEventListener('popstate', function(){
+  window.addEventListener('popstate', function(e){
+    if (typeof maCapAtras === 'function' && maCapAtras(e)) return;
     var v = mtVistaAbierta();
     if (v && MT_ORIG[MT_VISTAS[v]]) { MT_ORIG[MT_VISTAS[v]](); mtPintar(); window.scrollTo(0, 0); }
   });
@@ -7783,6 +7784,7 @@ function mtVistaAbierta(){
   } catch(e) {}
 })();
 </script>
+<script src="lib/visor-doc.js"></script>
 <style id="ma-2027">
 
   .tb{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;font-family:Sora,'Sora',sans-serif;color:#e8ecf8}
@@ -8140,8 +8142,8 @@ function maMontar(){
  var bn=cq('btnNotificaciones');if(bn){var sn=function(){cq('maNotif').style.display=/activad[ao]s|activas/i.test(bn.textContent)?'none':''};new MutationObserver(sn).observe(bn,{childList:true,characterData:true,subtree:true});sn()}
 }
 function maVolver(){if(history.state&&history.state.mtVista){history.back();return}MT_ORIG.maVolver();mxPintar()}
-function maSolo(id){for(var v in MT_VISTAS){var e=cq(v);if(e&&v!==id)e.style.display='none'}cq('vistaGrupos').style.display='none';if(id!=='vistaMa')MA.vista='';document.body.classList.remove('nav');window.scrollTo(0,0);maNav()}
-function maInicio(){document.body.classList.remove('nav');MX.sel=mxHoy();MX.mes=MX.sel.substring(0,7);var v=mtVistaAbierta();if(v)window[MT_VISTAS[v]]();else mxPintar();window.scrollTo(0,0)}
+function maSolo(id){if(MC.doc&&(id!=='vistaMa'||MA.vista!=='capacitacion')){MC.doc='';OEDoc.cierra()}for(var v in MT_VISTAS){var e=cq(v);if(e&&v!==id)e.style.display='none'}cq('vistaGrupos').style.display='none';if(id!=='vistaMa')MA.vista='';document.body.classList.remove('nav');window.scrollTo(0,0);maNav()}
+function maInicio(){if(MC.doc){MC.doc='';OEDoc.cierra();try{history.replaceState({mtVista:null},'')}catch(e){}MT_ORIG.maVolver()}document.body.classList.remove('nav');MX.sel=mxHoy();MX.mes=MX.sel.substring(0,7);var v=mtVistaAbierta();if(v)window[MT_VISTAS[v]]();else mxPintar();window.scrollTo(0,0)}
 function maGrupo(id){mxAbrir(id);maSolo(mxTipo(mxG(id))==='club'?'vistaClub':'vistaDetalle')}
 function maAbre(fn,v){window[fn]();maSolo(v)}
 function maVer(k){
@@ -8297,9 +8299,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){maStCierra(
 /* Material de capacitación: los PDF que Dirección le asignó a este maestro */
 var MC={docs:null,err:0,id:''};
 function maCapNuevos(){return MC.docs?MC.docs.filter(function(d){return !d.visto}).length||'':''}
-function maCapCargar(doc){var id=maestroData&&maestroData.id;if(!id)return;MC.err=0;
- fetch(APPS_SCRIPT+'?action=getCapacitacionMaestro&idMaestro='+encodeURIComponent(id)+(doc?'&idDoc='+encodeURIComponent(doc):'')).then(function(r){return r.json()}).then(function(d){if(!d.success)throw 0;MC.docs=d.docs}).catch(function(){if(!MC.docs)MC.err=1}).then(function(){maNav();if(MA.vista==='capacitacion')maSeccion()})}
-function maCapAbre(id){var d=(MC.docs||[]).filter(function(x){return x.id===id})[0];if(!d)return;window.open(d.url,'_blank','noopener');d.visto=true;maNav();maSeccion();maCapCargar(id)}
+function maCapCargar(){var id=maestroData&&maestroData.id;if(!id)return;MC.err=0;
+ fetch(APPS_SCRIPT+'?action=getCapacitacionMaestro&idMaestro='+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(d){if(!d.success)throw 0;MC.docs=d.docs}).catch(function(){if(!MC.docs)MC.err=1}).then(function(){maNav();if(MA.vista==='capacitacion')maSeccion()})}
+/* Se lee dentro del panel (visor-doc.js): sin enlace a Drive ni descarga */
+function maCapAbre(id){var d=(MC.docs||[]).filter(function(x){return x.id===id})[0];if(!d)return;MC.doc=id;try{history.pushState({mtVista:'vistaMa',capDoc:id},'')}catch(e){}maCapLee(d);window.scrollTo(0,0)}
+function maCapLee(d){var v=cq('vistaMa');v.style.setProperty('--odv-top',(innerWidth>900?112:86)+'px');OEDoc.abrir(v,{titulo:d.titulo,
+ pide:function(n){return fetch(APPS_SCRIPT+'?action=verCapacitacionDoc&idDoc='+encodeURIComponent(d.id)+'&parte='+n+'&tk='+encodeURIComponent(maestroData&&maestroData.tk||'')).then(function(r){return r.json()})},
+ volver:function(){if(history.state&&history.state.capDoc)history.back();else maCapCierra()},listo:function(){d.visto=true;maNav()},entrar:function(){maCapCierra();logout()}})}
+function maCapCierra(){MC.doc='';if(window.OEDoc)OEDoc.cierra();if(MA.vista==='capacitacion'){maSeccion();window.scrollTo(0,0)}}
+/* Botón de regresar: del documento a la lista (lo llama el popstate de las vistas) */
+function maCapAtras(e){if(!MC.doc||MA.vista!=='capacitacion'||(e.state&&e.state.capDoc))return false;maCapCierra();return true}
 function maCapVista(){
  if(!MC.docs)return MC.err?'<div class="tb-cargando">No se pudo cargar. <button class="mini" onclick="maCapCargar()">Reintentar</button></div>':'<div class="tb-cargando">Cargando tus documentos…</div>';
  if(!MC.docs.length)return '<div class="mcv"><i>🎓</i><b>Todavía no tienes documentos</b><p>Cuando Dirección te asigne material, lo vas a encontrar aquí.</p></div>';
@@ -8307,7 +8316,7 @@ function maCapVista(){
 function maSeccion(abre){
  var v=cq('vistaMa'),k=MA.vista,T=function(a,b){return '<div class="tb-top"><div><h1>'+a+'</h1><p>'+b+'</p></div></div>'};if(!v||!k)return;
  if(k==='horario'||k==='agenda'){if(!abre)return;v.innerHTML=T(k==='horario'?'Horario':'Agenda',k==='horario'?'Todos los grupos por maestro y hora':'Avisos del equipo')+'<iframe title="'+k+'"></iframe>';var f=v.querySelector('iframe');if(k==='horario')f.onload=function(){caHorarioLap(f)};f.src=k+'.html';if(k==='agenda')try{localStorage.setItem('agendaVisto_'+AGENDA_PLATAFORMA,new Date().toISOString())}catch(e){}return}
- if(k==='capacitacion'){v.innerHTML=T('Material de capacitación','Documentos que Dirección te asignó para revisar')+maCapVista();if(abre)maCapCargar();return}
+ if(k==='capacitacion'){if(MC.doc&&!abre)return;MC.doc='';if(window.OEDoc)OEDoc.cierra();v.innerHTML=T('Material de capacitación','Documentos que Dirección te asignó para revisar')+maCapVista();if(abre)maCapCargar();return}
  if(k==='apoyo'){var A=maApoyo(),F=[['todos','Todos'],['faltas','Faltas'],['bajo','Bajó o va bajo'],['reto','Sin Challenge'],['otro','Otros']].filter(function(x){return x[0]==='todos'||A.some(function(a){return a.k===x[0]})});if(!F.some(function(x){return x[0]===MA.filtro}))MA.filtro='todos';var L=A.filter(function(a){return MA.filtro==='todos'||a.k===MA.filtro});
   v.innerHTML=T('Alumnos por apoyar','Promedio del bloque menor a '+MX_PROM_APOYO+'%. Un mensaje a tiempo hace la diferencia')+(A.length?'<div class="fl">'+F.map(function(x){return '<button class="'+(MA.filtro===x[0]?'on':'')+'" onclick="MA.filtro=\''+x[0]+'\';maSeccion()">'+x[1]+' · '+(x[0]==='todos'?A.length:A.filter(function(a){return a.k===x[0]}).length)+'</button>'}).join('')+'</div><div class="gal">'+L.map(function(a){return '<div class="alc"><div class="t"><span class="apr" style="background:'+(a.p<60?'#dc2626':'#c2410c')+'">'+a.p+'%</span><div><h3>'+ce(a.n)+'</h3><small>'+ce(a.g.id)+' · '+ce(mxNivel(a.g))+' · '+maHr(a.g)+'</small></div></div>'+(a.u.length?maQ(a.u,1)+'<span class="ul">Sus últimas '+a.u.length+' clases</span>':'')+'<div class="y">'+a.txt+'</div><div class="bt"><button class="w" onclick="maEscribir(\''+ce(a.id)+'\')">'+a.bt+'</button><button onclick="maDetalle(\''+ce(a.id)+'\')">Ver su detalle</button></div></div>'}).join('')+'</div>':maFaltanMapas()?'<div class="tb-cargando">Revisando cómo van tus alumnos…</div>':'<div class="ma-listo">Todos tus alumnos van arriba de '+MX_PROM_APOYO+'% ✓</div>');return}
  var I=mxPendientes().filter(function(p){return p.tipo===k}),por={},or=[];I.forEach(function(p){if(!por[p.g.id]){por[p.g.id]=[];or.push(p.g)}por[p.g.id].push(p)});
