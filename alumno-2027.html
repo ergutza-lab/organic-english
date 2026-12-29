@@ -261,6 +261,7 @@ img.apa{filter:brightness(0) invert(.63) opacity(.92);animation:none!important}
 .pr img.gan{animation:gir 4.5s ease-in-out infinite;filter:drop-shadow(0 0 14px #ffe27a) drop-shadow(0 0 30px rgba(255,210,63,.75))}.sem img.gan{animation:gir 4.5s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffe27a)}
 @keyframes gir{0%,45%{transform:rotateY(0) scale(1)}58%{transform:rotateY(180deg) scale(1.14)}72%,100%{transform:rotateY(360deg) scale(1)}}
 @media(prefers-reduced-motion:reduce){img.gan{animation:none!important}}
+.ops:not(.gr) button{display:flex;align-items:center;gap:12px;text-align:left}.ops button span{flex:1}.let{flex:none;width:36px;height:36px;border-radius:50%;background:#1c49b8;color:#fff;font:700 18px/36px var(--fr);text-align:center}.ops .bi .let{background:#0c5a2f}.ops .ma .let{background:#8d2015}.wbk{display:block;text-align:center;font:700 14px var(--fr);color:#ffd566;margin:10px 0 2px}
 </style>
 </head>
 <body class="con-pb">
@@ -546,8 +547,8 @@ function banco(L){var E=L.ejercicios,o=[],v=E[0].items;
   return o}
 /* Repaso rápido: 12 preguntas de todo */
 function rapida(B){var v=B[0],o=[];function de(a,n){return mez(a).slice(0,n)}
-  o=o.concat(de(v.filter(function(q){return q.t==='par'}),1),de(v.filter(function(q){return q.em&&!q.p}),1),de(v.filter(function(q){return q.gr}),1),de(B[1],2),de(B[2],3),de(B[3],1),de(B[4],2),de(B[5],1));
-  for(var k=1,m=mez(B[1].concat(B[4],B[2]));o.length<12&&m.length;){var q=m.pop();if(o.indexOf(q)<0)o.push(q)}return o}
+  o=o.concat(de(B[1],3),de(B[2],4),de(B[3],3),de(B[4],2)); /* solo oraciones, en el orden del workbook */
+  for(var k=1,m=mez(B[1].concat(B[4],B[2]));o.length<12&&m.length;){var q=m.pop();if(o.indexOf(q)<0)o.push(q)}return o.sort(function(a,b){return a.k-b.k})}
 
 function abreL(c){c=String(c);var i=c.lastIndexOf('-'),s=i<0?niv():c.slice(0,i),n=+(i<0?c:c.slice(i+1));P={s:s,n:n,c:s+'-'+n};
   if(!BANCO[s])BANCO[s]=fetch('PRACTICA/escrita/'+s+'.json').then(function(r){if(!r.ok)throw 0;return r.json()});return BANCO[s]}
@@ -556,20 +557,20 @@ function lecc(c,sig){var k;var pr=abreL(c);k=P.c;pr.then(function(d){if(P.c!==k)
 H.repaso=function(c){return lecc(c,function(){pon_(menuP())})};
 H.rapido=function(c){return lecc(c,function(){ronda('r')})};
 function menuP(){var N=notaL(P.c);
-  return '<button class="p na ini" data-p="r">'+im('23f1','e')+'<div><h3>'+(N.q===null?'5-minute review':'Review again')+'</h3><p>'+(N.q===null?'12 questions. Just tap, no typing.':'Your best score: '+N.q+'%')+'</p></div></button>'+
+  return '<button class="p na ini" data-p="r">'+im('23f1','e')+'<div><h3>'+(N.q===null?'5-minute review':'Review again')+'</h3><p>'+(N.q===null?'12 questions from your workbook. Choose A, B or C.':'Your best score: '+N.q+'%')+'</p></div></button>'+
   '<div class="st"><h2>Or choose what to practice</h2></div><div class="pl">'+PASOS.map(function(x,i){var r=N.r[i];if(!P.B[i].length)return '';return '<button class="pq'+(r?' ya':'')+'" data-p="'+i+'">'+im(x[0])+'<b>'+x[1]+'</b><span>'+(r?(r[1]?r[0]+' of '+r[1]+' correct':'Done'):x[2])+'</span></button>'}).join('')+'<button class="pq jg" data-h="juego">'+im('1f697')+'<b>English Road Trip</b><span>Play this lesson</span></button></div>'}
 function ronda(k){P.k=k;P.Q=k==='r'?rapida(P.B):P.B[k].slice();P.tot=P.Q.length;P.i=0;P.o=0;P.t=0;P.ra=0;P.rep=0;muestra()}
 function cab(){return '<div class="ptop"><button class="vol" data-p="menu" aria-label="Exit practice">‹</button><div class="ba"><i style="width:'+Math.round(Math.min(P.i,P.Q.length)/P.Q.length*100)+'%;background:#2fce7c"></i></div><span>'+(P.ra>1?'🔥 '+P.ra:(P.i+1)+' of '+P.Q.length)+'</span></div>'}
 function boc(){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17.500 8.500a5 5 0 0 1 0 7"/></svg>'}
 function linea(s,h){var m=s.match(/^([^:]{1,18}):\s*(.*)$/);return m?'<small>'+esc(m[1])+'</small>'+(h||esc(m[2])):(h||esc(s))}
-function muestra(){var q=P.Q[P.i];if(!q)return cierraR();P.q=q;P.hecho=0;P.er=0;P.sel=null;var b='<div class="ju">'+cab()+(P.i>=P.tot?'<span class="ot">One more try</span>':'')+'<h3 class="ti2">'+q.tit+'</h3>';
+function muestra(){var q=P.Q[P.i];if(!q)return cierraR();P.q=q;P.hecho=0;P.er=0;P.sel=null;var b='<div class="ju">'+cab()+(P.i>=P.tot?'<span class="ot">One more try</span>':'')+(P.k==='r'?'<small class="wbk">Workbook · '+PASOS[q.k][1]+'</small>':'')+'<h3 class="ti2">'+q.tit+'</h3>';
   if(q.cu)b+='<details class="cu2"><summary>'+im('1f4a1')+'See the rule</summary><div class="cua">'+q.cu+'</div></details>';
   if(q.ant)b+='<div class="cht">'+q.ant.map(function(s){return '<div class="bu">'+linea(s)+'</div>'}).join('')+'</div>';
   if(q.oye)b+='<button class="oye" data-p="oye" aria-label="Listen">'+boc()+'<span>Listen</span></button>';
   if(q.em)b+='<div class="eme'+(q.p?' ch':'')+'">'+esc(q.em)+'</div>';
   if(q.p){var h=esc(q.p[0]).replace(/^([^:]{2,18}):\s*/,q.bur?'<small>$1</small>':'$1: ')+'<span class="hq" id="hq">&nbsp;</span>'+esc(q.p[1]);b+='<div class="fra'+(q.bur?' bu yo':'')+'">'+h+'</div>'}
   if(q.q)b+='<div class="fra">'+esc(q.q)+'</div>';
-  if(q.t==='op')b+='<div class="ops'+(q.gr?' gr':q.rej?' rj':'')+'">'+q.ops.map(function(o,i){return '<button data-o="'+i+'">'+esc(o)+'</button>'}).join('')+'</div>';
+  if(q.t==='op')b+='<div class="ops'+(q.gr?' gr':q.rej?' rj':'')+'">'+q.ops.map(function(o,i){return '<button data-o="'+i+'">'+(q.gr?'':'<i class="let">'+'ABCD'.charAt(i)+'</i>')+'<span>'+esc(o)+'</span></button>'}).join('')+'</div>';
   if(q.t==='par')b+='<div class="prs"><div>'+mez(q.par.map(function(x,i){return '<button class="pe1" data-r="e'+i+'" aria-label="Picture of '+esc(x.w)+'">'+esc(x.e)+'</button>'})).join('')+'</div><div>'+mez(q.par.map(function(x,i){return '<button data-r="w'+i+'">'+esc(x.w)+'</button>'})).join('')+'</div></div>';
   if(q.t==='ord')b+='<div class="arm"></div><div class="fic">'+q.f.map(function(w){return '<button data-f="1">'+esc(w)+'</button>'}).join('')+'</div>';
   if(q.t==='hab')b+='<div class="hab">'+im('1f3a4')+(q.qn?'<small>'+esc(q.qn)+'</small>':'')+'<div>'+esc(q.tx)+'</div></div><button class="oye" data-p="oye">'+boc()+'<span>Listen</span></button><button class="bt n2" data-p="dije">I said it</button>';
