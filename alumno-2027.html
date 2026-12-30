@@ -554,6 +554,9 @@ function diV(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();var u
 var AC=null;function son(f){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();f.forEach(function(n,i){var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.24)})}catch(e){}}
 
 /* ── Convierte los ejercicios del workbook en preguntas de tocar ── */
+/* Cada ficha lleva el signo (? ! . ,) que le toca en la oración correcta */
+function signos(f,ok){var r=/[?!.,]/g,m;while(m=r.exec(ok)){var a=ok.slice(0,m.index),j=-1;f.forEach(function(w,i){if(!/[?!.,]$/.test(w)&&(' '+a).slice(-w.length-1).toLowerCase()===' '+w.toLowerCase()&&(j<0||w.length>f[j].length))j=i});
+  if(j>=0&&!f.some(function(w){return w.length>1&&/[?!.,]$/.test(w)&&(' '+a+m[0]).slice(-w.length-1).toLowerCase()===' '+w.toLowerCase()}))f[j]+=m[0]}return f}
 function op(o){o.t='op';if(o.k===3)o.mal=o.mal.filter(function(x){return nz(x)!==nz(o.ok)});o.ops=mez([o.ok].concat(o.mal));return o}
 function banco(L){var E=L.ejercicios,o=[],v=E[0].items;
   /* palabras */
@@ -577,7 +580,7 @@ function banco(L){var E=L.ejercicios,o=[],v=E[0].items;
   /* errores */
   o.push(E[4].items.filter(function(x){return /^✕/.test(x.texto)}).map(function(x){return op({k:4,tit:'Which one is correct?',ok:x.sugerida,mal:[x.texto.replace(/^✕\s*/,'')],di:x.sugerida,todo:x.sugerida})}));
   /* ordenar */
-  o.push(E[5].items.filter(function(x){return x.respuesta.indexOf('=')<0&&!/_/.test(x.respuesta)}).map(function(x){return{t:'ord',k:5,tit:'Tap the words in order',f:mez(x.palabras.replace(/->\s*$/,'').split('/').map(function(s){return s.trim()}).filter(function(s){return s&&!/^[?.!,→]$/.test(s)})),ok:x.respuesta.split('|')[0],a:x.respuesta,di:x.respuesta.split('|')[0]}}));
+  o.push(E[5].items.filter(function(x){return x.respuesta.indexOf('=')<0&&!/_/.test(x.respuesta)}).map(function(x){return{t:'ord',k:5,tit:'Tap the words in order',f:mez(signos(x.palabras.replace(/->\s*$/,'').split('/').map(function(s){return s.trim()}).filter(function(s){return s&&!/^[?.!,→]$/.test(s)}),x.respuesta.split('|')[0])),ok:x.respuesta.split('|')[0],a:x.respuesta,di:x.respuesta.split('|')[0]}}));
   /* si la lección trae pocas para ordenar, se completa con sus oraciones correctas */
   E[4].items.forEach(function(x){var s=x.sugerida,w=s.split(' ');if(o[5].length<4&&w.length>3&&w.length<10&&!/[—\/…,_|]/.test(s)&&!o[5].some(function(y){return nz(y.ok)===nz(s)}))o[5].push({t:'ord',k:5,tit:'Tap the words in order',f:mez(w),ok:s,a:s,di:s})});
   /* hablar */
@@ -632,7 +635,7 @@ function resp(ok,extra){var q=P.q,z=document.getElementById('pie'),rep=P.i>=P.to
   if(ok&&navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
   if(q.di&&q.t!=='par')setTimeout(function(){if(P.q===q)di(q.di)},320);
   var s=ok?(P.ra>=3?P.ra+' in a row!':['Great job!','That’s it!','Correct!','Perfect!'][P.i%4]):'Almost. The answer is:';
-  z.innerHTML='<div class="res '+(ok?'a':'c')+'">'+im(ok?(P.ra>=3?'1f525':'1f389'):'1f4aa')+'<div><b>'+s+'</b>'+(q.t==='par'?'<span>'+(ok?'You matched all the words':'Review the ones you missed')+'</span>':!ok||q.p||q.gr?'<span>'+esc(q.sol||q.todo||q.ok)+'</span>':'')+'</div></div><button class="bt n2 sg" data-p="sig">'+(P.i+1<P.Q.length?'Next':'See my result')+'</button>';
+  z.innerHTML='<div class="res '+(ok?'a':'c')+'">'+im(ok?(P.ra>=3?'1f525':'1f389'):'1f4aa')+'<div><b>'+s+'</b>'+(q.t==='par'?'<span>'+(ok?'You matched all the words':'Review the ones you missed')+'</span>':!ok||q.p||q.gr||q.t==='ord'?'<span>'+esc(q.sol||q.todo||q.ok)+'</span>':'')+'</div></div><button class="bt n2 sg" data-p="sig">'+(P.i+1<P.Q.length?'Next':'See my result')+'</button>';
   if(q.t==='par'&&!ok)z.querySelector('.res b').textContent='Done!';
   z.scrollIntoView({block:'end',behavior:'smooth'});var g=z.querySelector('.sg');if(g)g.focus({preventScroll:true})}
 function cierraR(){P.q=null;var g=guardaP(),c=g[P.c]||(g[P.c]={}),a=c[P.k];if(!a||P.o/(P.t||1)>=a[0]/(a[1]||1))c[P.k]=[P.o,P.t];escribeP(g);if(P.k==='6')son([523,659,784]);else son([523,659,784,1046]);pon_(finP())}
