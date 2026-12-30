@@ -1422,7 +1422,7 @@ function renderSeguimiento(filtroTexto, filtroSit) {
     // (dic-2026) Subir comprobante y Cambiar grupo: disponibles para TODOS los
     // alumnos, en cualquier estatus o situación (incluye Baja), para poder
     // reinscribir o mover sin depender de la asistente.
-    var btnComp = '<button class="btn btn-sm btn-subir-comp" onclick="abrirModalPagoCoord(\''+escJs(a.idAlumno)+'\')">📤 Subir comprobante</button>';
+    var btnComp = '<button class="btn btn-sm btn-subir-comp" onclick="abrirModalPagoCoord(\''+escJs(a.idAlumno)+'\')">'+(a.estatus==='Baja'?'♻️ Reactivar con pago':'📤 Subir comprobante')+'</button>';
     var btnCambio = '<button class="btn btn-outline btn-sm" onclick="abrirModalCambioGrupo(\''+escJs(a.idAlumno)+'\',\''+escJs(a.nombre)+'\')">Cambiar grupo</button>';
     accionPago = btnCambio;
     if (!esBecado && (sit.clave==='vencido'||sit.clave==='proximo'||sit.clave==='pendiente')) {
@@ -1514,6 +1514,7 @@ function guardarFichaAlumno() {
   var a         = estado.todosAlumnos.find(function(x){ return x.idAlumno === idAlumno; });
 
   if (!nombre) { msgEl.textContent = 'El nombre no puede estar vacío.'; msgEl.className = 'modal-msg error'; return; }
+  if (!_confirmaReactivarSinPago_(a, nuevoEst)) return;
 
   btn.textContent = 'Guardando...'; btn.disabled = true;
   btnWA.style.display = 'none';
@@ -2926,6 +2927,7 @@ function confirmarCambioEstatus() {
     return;
   }
 
+  if (!_confirmaReactivarSinPago_(estado.todosAlumnos.find(function(x){ return x.idAlumno === estado.alumnoEstatusEnModal; }), estado.estatusSeleccionado)) return;
   btn.textContent = 'Guardando...'; btn.disabled = true;
   if (btnWA) btnWA.style.display = 'none';
 
@@ -4450,10 +4452,12 @@ function renderDetalleEvalDer(d) {
 <div id="modal-validar-ce" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;">
   <div style="background:#1e2a3a;color:#e2e8f0;border-radius:16px;width:92%;max-width:440px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);max-height:90vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h3 style="color:#f1f5f9;margin:0;font-size:16px;">📤 Subir comprobante de pago</h3>
+      <h3 id="validar-ce-titulo" style="color:#f1f5f9;margin:0;font-size:16px;">📤 Subir comprobante de pago</h3>
       <button onclick="cerrarModalValidarCE()" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#f87171;border-radius:8px;padding:4px 12px;cursor:pointer;">✕</button>
     </div>
     <div id="validar-ce-alumno-info" style="background:rgba(255,255,255,0.04);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px;color:#94a3b8;"></div>
+    <style>.reinsc-box{background:rgba(250,204,21,.1);border:1.5px solid rgba(250,204,21,.55);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.45;color:#e2e8f0}.reinsc-box .t{display:block;color:#fde047;margin-bottom:8px;font-size:14px}.reinsc-box label{display:flex;gap:9px;align-items:flex-start;padding:6px 0;cursor:pointer}.reinsc-box input{margin-top:3px;accent-color:#f59e0b;flex:none}.reinsc-box textarea{width:100%;box-sizing:border-box;margin-top:6px;background:rgba(15,23,42,.85);color:#f1f5f9;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 10px;font:inherit;resize:none}</style>
+    <div id="reinsc-coord" class="reinsc-box" style="display:none"></div>
     <!-- Upload comprobante -->
     <div style="margin-bottom:16px;">
       <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:8px;">Comprobante de pago <span style="color:#f87171;">*</span></label>
@@ -4538,6 +4542,42 @@ function mostrarToast(msg, tipo) {
 
 function _esSabatinoHorario_(h) { return /s[aá]b/i.test(String(h || '')); }
 
+// ══ REINSCRIPCIÓN $100 desde Coordinación (30-dic-2026) ══
+// Igual que en el panel de la asistente: si lleva 7 días o más de Baja, se indica cómo se
+// cubre la reinscripción. Sin esto el servidor rechaza el pago y no se reactiva.
+function _llevaReinsc_(a){
+  if (!a || a.estatus !== 'Baja') return false;
+  if (!a.fechaBaja) return true;
+  var b = new Date(a.fechaBaja), h = new Date(); if (isNaN(b.getTime())) return true;
+  b.setHours(12,0,0,0); h.setHours(12,0,0,0);
+  return Math.round((h - b) / 86400000) >= 7;
+}
+function reinscPintarC(mostrar){
+  var el = document.getElementById('reinsc-coord'); if (!el) return;
+  if (!mostrar) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  var op = function(v,t,d){ return '<label><input type="radio" name="reinsc-coord-modo" value="'+v+'" onchange="document.getElementById(\'reinsc-coord-motivo\').style.display=this.value===\'condonada\'?\'block\':\'none\'"><span><b>'+t+'</b> '+d+'</span></label>'; };
+  el.style.display = 'block';
+  el.innerHTML = '<b class="t">Lleva 7 días o más de baja: ¿cómo cubre su reinscripción de $100?</b>' +
+    op('incluida','Viene en este comprobante','(semana + $100). Escribe el monto TOTAL; el sistema separa los $100.') +
+    op('aparte','La pagó aparte.','Su asistente la registra en Trámites con su comprobante.') +
+    op('referido','Regresa recomendado por un alumno:','sin cargo.') +
+    op('condonada','No se le cobra','(caso especial). El motivo es obligatorio.') +
+    '<textarea id="reinsc-coord-motivo" rows="2" maxlength="300" placeholder="Motivo por el que no se cobra (queda registrado)" style="display:none"></textarea>';
+}
+function reinscLeerC(){
+  var el = document.getElementById('reinsc-coord');
+  if (!el || el.style.display === 'none') return {};
+  var m = document.querySelector('input[name="reinsc-coord-modo"]:checked');
+  if (!m) return { error: 'Elige cómo cubre su reinscripción de $100.' };
+  var mot = (document.getElementById('reinsc-coord-motivo').value || '').trim();
+  if (m.value === 'condonada' && mot.length < 5) return { error: 'Escribe el motivo por el que no se cobra la reinscripción.' };
+  return { modo: m.value, motivo: mot };
+}
+// Pasar de Baja a Validado a mano no registra pago, vigencia ni reinscripción.
+function _confirmaReactivarSinPago_(a, nuevo){
+  return !(a && a.estatus === 'Baja' && nuevo === 'Validado') || confirm('Este alumno está de baja.\n\nSi va a pagar, NO lo actives aquí: cancela y usa el botón "Reactivar con pago". Así queda su pago, su vigencia y su reinscripción, y se activa solo.\n\nAceptar = activarlo sin pago · Cancelar = regresar');
+}
+
 function abrirModalPagoCoord(idAlumno) {
   var a = (estado.todosAlumnos || []).find(function(x){ return x.idAlumno === idAlumno; });
   if (!a) { mostrarToast('No se encontró al alumno. Actualiza el panel.', 'error'); return; }
@@ -4558,6 +4598,8 @@ function abrirModalPagoCoord(idAlumno) {
     '<div style="margin-top:4px;font-size:12px;color:#94a3b8;">Grupo: <b style="color:#e2e8f0;">' + esc(a.idGrupo || '—') + '</b>' + (g && g.horario ? ' · ' + esc(g.horario) : '') +
     (a.periodoFin ? ' · Pagado hasta: <b style="color:#e2e8f0;">' + formatFecha(a.periodoFin) + '</b>' : '') + '</div>' + avisoBaja;
 
+  document.getElementById('validar-ce-titulo').textContent = a.estatus === 'Baja' ? '♻️ Reactivar con pago' : '📤 Subir comprobante de pago';
+  reinscPintarC(_llevaReinsc_(a));
   document.getElementById('validar-ce-monto').value = '';
   document.getElementById('validar-ce-file').value = '';
   document.getElementById('validar-ce-preview').style.display = 'none';
@@ -4685,6 +4727,9 @@ async function ejecutarValidarCE() {
   if (!confirmarSemanaPasada_('cal-ce')) { _statusValidarCE_('error', 'Corrige la semana que cubre este pago y vuelve a validar.'); return; }
   monto = document.getElementById('validar-ce-monto').value.trim();
   if (!monto || Number(monto) < 1) { _statusValidarCE_('error', 'Ingresa el monto.'); return; }
+  var reinscC = reinscLeerC();
+  if (reinscC.error) { _statusValidarCE_('error', reinscC.error); return; }
+  if (reinscC.modo === 'incluida' && Number(monto) <= 100) { _statusValidarCE_('error', 'Si viene en este comprobante, escribe el total: su semana más los $100.'); return; }
 
   btn.textContent = 'Subiendo...'; btn.disabled = true;
   document.getElementById('validar-ce-status').style.display = 'none';
@@ -4692,7 +4737,8 @@ async function ejecutarValidarCE() {
     var base64 = await new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(e){ res(e.target.result.split(',')[1]); }; r.onerror = rej; r.readAsDataURL(file); });
     var comentario = [asComentario('cal-ce'), document.getElementById('validar-ce-comentario').value.trim(), 'Registrado por Coordinación Escolar (' + (estado.nombreCE || estado.idCE) + ')'].filter(Boolean).join(' · ');
     var cuerpo = { action: 'validarPagoDesdeAsistente', idAlumno: idAlumno, idAsistente: estado.idCE, monto: Number(monto), comentario: comentario,
-                   coberturaInicio: cal.inicio.toISOString(), coberturaFin: cal.fin.toISOString(), base64: base64, mimeType: file.type, nombreArchivo: file.name };
+                   coberturaInicio: cal.inicio.toISOString(), coberturaFin: cal.fin.toISOString(), base64: base64, mimeType: file.type, nombreArchivo: file.name,
+                   reinsc: reinscC.modo || '', reinscMotivo: reinscC.motivo || '' };
     var resp = await fetch(APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(cuerpo) });
     var data = await resp.json();
     if (!data.success && data.posibleDuplicado) {
@@ -4705,7 +4751,7 @@ async function ejecutarValidarCE() {
       resp = await fetch(APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(cuerpo) });
       data = await resp.json();
     }
-    if (!data.success) throw new Error(data.error || 'Error');
+    if (!data.success) { if (data.necesitaReinsc) reinscPintarC(true); throw new Error(data.error || 'Error'); }
 
     _statusValidarCE_('ok', data.reactivado ? '✅ Pago validado. El alumno fue reactivado y se le envió su correo.' : '✅ Pago validado correctamente.');
     _datosPanelCache = {};
