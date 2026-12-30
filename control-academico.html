@@ -3769,7 +3769,7 @@ function cargarGrillaMaterial(){
       var html='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
       html+='<thead><tr><th style="text-align:left;padding:8px 10px;border-bottom:2px solid var(--border);position:sticky;top:0;left:0;background:var(--surface);z-index:3;">Lección</th>';
       colsMaestros.forEach(function(m){
-        html+='<th style="padding:8px 10px;border-bottom:2px solid var(--border);text-align:center;white-space:nowrap;position:sticky;top:0;background:var(--surface);z-index:2;">'+m.nombre+(m.cobertura?'<div style="font-size:10px;color:#fb923c;font-weight:700;">🔁 cobertura</div>':'')+'</th>';
+        html+='<th style="padding:8px 10px;border-bottom:2px solid var(--border);text-align:center;position:sticky;top:0;background:var(--surface);z-index:2;" title="'+escAttrJS(m.nombre)+(m.cobertura?' (cobertura)':'')+'"><span class="gm-n'+(m.cobertura?' cob':'')+'">'+m.nombre+'</span></th>';
       });
       html+='</tr></thead><tbody>';
 
@@ -3796,13 +3796,13 @@ function cargarGrillaMaterial(){
           var clave=lec.path+'|'+m.id;
           var checked=activosSet[clave]?'checked':'';
           html+='<td style="padding:8px 10px;border-bottom:1px solid var(--border);text-align:center;">'+
-            '<input type="checkbox" '+checked+' onchange="toggleAccesoMaterialUI(this,\''+escAttrJS(etiqueta)+'\',\''+escAttrJS(lec.path)+'\',\''+escAttrJS(lec.nombre)+'\',\''+escAttrJS(m.id)+'\')" style="width:16px;height:16px;cursor:pointer;">'+
+            '<input type="checkbox" '+checked+' title="'+escAttrJS(m.nombre)+'" aria-label="'+escAttrJS(m.nombre)+'" onchange="toggleAccesoMaterialUI(this,\''+escAttrJS(etiqueta)+'\',\''+escAttrJS(lec.path)+'\',\''+escAttrJS(lec.nombre)+'\',\''+escAttrJS(m.id)+'\')" style="width:16px;height:16px;cursor:pointer;">'+
           '</td>';
         });
         html+='</tr>';
       });
       html+='</tbody></table>';
-      wrap.innerHTML=barraCob+html;
+      wrap.innerHTML=barraCob+(colsMaestros.some(function(m){return m.cobertura;})?'<p style="margin:0 0 8px;font-size:13px;color:#fdba74;">En naranja: maestros de cobertura, sin grupo en este nivel.</p>':'')+html;
     })
     .catch(function(err){
       console.error('Error en cargarGrillaMaterial:', err);
@@ -6941,12 +6941,14 @@ html:has(body.ca){scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#
 html:has(.modal-overlay.visible),html:has(#caEval.on){overflow:hidden}
 body.ca .tb-side{scrollbar-width:none}
 body.ca .tb-side::-webkit-scrollbar{display:none}
+.gm-n{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;hyphens:none;text-transform:none;letter-spacing:.2px;font:600 13.5px/1.15 Fredoka,sans-serif;color:#e8ecf8;max-height:270px;overflow:hidden;text-overflow:ellipsis}.gm-n.cob{color:#fdba74}
 @media(min-width:901px){
 .tb-side .tb-nv.sal{display:none}
 .sec .tabla-wrap,#grillaMaterialWrap,.sec .hm-wrap,.sec [style*="overflow-x:auto"]{overflow:visible!important;max-height:none!important}
 #tab-seguimiento .seg-tabla thead th,#grillaMaterialWrap thead th{position:sticky!important;top:80px!important;background:#0f1a3e!important;z-index:5}
 #grillaMaterialWrap table{table-layout:fixed}#grillaMaterialWrap th:first-child{width:21%}
 #grillaMaterialWrap th,#grillaMaterialWrap td{white-space:normal!important;padding:7px 4px!important;overflow-wrap:break-word;hyphens:auto}#grillaMaterialWrap th:not(:first-child){font-size:11px;line-height:1.2;vertical-align:bottom}
+#grillaMaterialWrap thead th{top:101px!important}
 #grillaMaterialWrap tbody tr:hover td{background:#1a2a5e!important}
 .sec table td,.sec table th{overflow-wrap:break-word}
 .modal-box,.hm-modal-box{max-height:94vh!important}

@@ -921,6 +921,13 @@ td,.mono{font-variant-numeric:tabular-nums}
 // ── Link de Zoom limpio (nov-2026) ─────────────────────────────────────
 // Si alguien pega la invitación completa de Zoom o dos links juntos, se
 // saca solo el link de la reunión (con su contraseña si la trae).
+// Si en el cuadro quedaron el enlace anterior y el nuevo juntos, se toma el nuevo
+function eligeLinkZoom(t,ant){
+  var n=function(x){var m=String(x||'').match(/\/j\/(\d{9,11})/);return m?m[1]:String(x||'')};
+  var L=String(t||'').split(/(?=https?:\/\/)/i).map(limpiarLinkZoom).filter(Boolean);
+  var Z=L.filter(function(x){return /zoom\.us\/j\//i.test(x)});if(Z.length)L=Z;
+  return L.filter(function(x){return n(x)!==n(ant)}).pop()||L[0]||'';
+}
 function limpiarLinkZoom(t){
   t=String(t||'').trim(); if(!t) return '';
   if(/^JITSI:/i.test(t)) return t;
@@ -2193,9 +2200,9 @@ function cerrarRecuperacionEvaluada(idx) {
 function notificarAlumnoWhatsApp(idAlumno, whatsapp, nombre) {
   // Si no viene el WhatsApp, consultarlo al backend antes de abrir
   if (!whatsapp) {
-    fetch(APPS_SCRIPT + '?action=getWhatsAppAlumno&idAlumno=' + encodeURIComponent(idAlumno), { redirect: 'follow' })
-      .then(function(r) { return r.json(); })
+    maCapApi({ action: 'getWhatsAppAlumno', idAlumno: idAlumno })
       .then(function(data) {
+        if (maReentrar(data)) return;
         if (data.success && data.whatsapp) {
           _abrirWhatsAppAlumno(data.whatsapp, nombre || data.nombre || idAlumno);
         } else {
@@ -4383,11 +4390,19 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
     _zoomEsClub = false;
   }
   
+  function zoomMisma(link, g) {
+    if (g) { if (_zoomEsClub) g.linkClub = link; else g.linkZoom = link; }
+    var n = (link.match(/\/j\/(\d+)/) || [])[1] || '';
+    document.getElementById('zoomInput').value = '';
+    document.getElementById('zoomStatus').innerHTML = '<div style="color:#fdba74;font-size:14px;line-height:1.5;text-align:left"><b>⚠️ Ese enlace es de la misma reunión que ya tenías' + (n ? ' (' + n + ')' : '') + '.</b><br>En Zoom toca <b>Programar</b> para crear una reunión nueva, con ID generado automáticamente (no tu ID personal), y pega aquí ese enlace.</div>';
+  }
     function guardarZoom() {
     if (!grupoZoomActual) return;
     var link = document.getElementById('zoomInput').value.trim();
-    if (link) {
-      var _lz = limpiarLinkZoom(link);
+    if (!link) { document.getElementById('zoomStatus').innerHTML = '<b style="color:#fdba74;font-size:14px">Pega aquí tu enlace nuevo de Zoom.</b>'; return; }
+    {
+      var _gz = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; }) || {};
+      var _lz = eligeLinkZoom(link, _zoomEsClub ? _gz.linkClub : _gz.linkZoom);
       if (!_lz) { document.getElementById('zoomStatus').textContent = '❌ No encontramos un link. Pega solo el link de Zoom (https://...zoom.us/j/...)'; return; }
       link = _lz; document.getElementById('zoomInput').value = link;
     }
@@ -4401,7 +4416,7 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
         .then(d=>{
           if (d.success) {
             var g = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; });
-            if (d.mismo) { document.getElementById('zoomStatus').innerHTML = '<b style="color:#fdba74;font-size:14px">⚠️ Es la misma reunión de antes, así que su fecha no cambia. Crea una reunión nueva en Zoom y pega ese enlace.</b>'; return; }
+            if (d.mismo) { zoomMisma(d.link || link, g); return; }
             if (g) { g.linkClub = link; g.linkZoomDesde = d.desde || mxHoy(); try { mxPintar(); maZPinta(); } catch (e) {} }
             document.getElementById('zoomStatus').textContent = '✅ Guardado y propagado a los grupos del nivel';
             setTimeout(function(){
@@ -4425,7 +4440,7 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
       .then(d=>{
         if (d.success) {
           var g = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; });
-            if (d.mismo) { document.getElementById('zoomStatus').innerHTML = '<b style="color:#fdba74;font-size:14px">⚠️ Es la misma reunión de antes, así que su fecha no cambia. Crea una reunión nueva en Zoom y pega ese enlace.</b>'; return; }
+            if (d.mismo) { zoomMisma(d.link || link, g); return; }
           if (g) { g.linkZoom = d.link || link; g.linkZoomDesde = d.desde || mxHoy(); try { maZPinta(); } catch (e) {} }
           if (grupoActual && grupoActual.id === grupoZoomActual) grupoActual.linkZoom = d.link || link;
           document.getElementById('zoomStatus').textContent = '✅ Guardado';
@@ -7216,7 +7231,7 @@ function maZBloquea(g){if(!g||!mxZoom(g).venc)return false;mostrarToast('Tu enla
 function maZVig(g){var e=cq('zoomVig'),i=cq('zoomInput');if(!e||!g)return;var z=mxZoom(g),hay=mxTipo(g)==='club'?g.linkClub:g.linkZoom;
  e.className='zvig '+(z.venc||!hay?'r':z.av||z.sinF?'a':'g');
  e.innerHTML=!hay?'<b>Este grupo todavía no tiene enlace</b>':z.sinF?'<b>No tenemos la fecha de tu enlace</b>Pega uno nuevo para empezar a contar su semana.':'<b>'+(z.venc?'⛔ Tu enlace ya venció':z.av?'⏰ Ya toca cambiarlo':'✓ Enlace vigente')+'</b>Último cambio: <u>'+mxLarga(g.linkZoomDesde)+'</u> ('+(z.dias===0?'hoy':z.dias===1?'ayer':'hace '+z.dias+' días')+')<br>'+(z.venc?'Venció el: ':'Vigente hasta: ')+'<u>'+mxLarga(z.hasta)+'</u>';
- if(z.venc&&i){i.value='';i.placeholder='Pega aquí tu enlace nuevo'}}
+ var nr=(String(hay||'').match(/\/j\/(\d+)/)||[])[1];if(nr)e.innerHTML+='<br>Reunión actual: '+nr;if(i){i.value='';i.placeholder='Pega aquí tu enlace nuevo'}}
 function maZLista(){return mxGrupos().map(function(g){return {g:g,z:mxZoom(g),px:maZProx(g)}}).filter(function(x){return x.px&&(x.z.venc||x.z.av||x.z.sinF||!x.z.ok)}).sort(function(a,b){return a.px<b.px?-1:a.px>b.px?1:mxMin(a.g.horario)-mxMin(b.g.horario)})}
 function maZCierra(){var e=cq('maZl');if(e)e.remove()}
 function maZAbre(){maZCierra();var L=maZLista();if(L.length===1)return maZoom(L[0].g.id);var d=document.createElement('div');d.id='maZl';d.className='maPop';d.onclick=function(e){if(e.target===d)maZCierra()};document.body.appendChild(d);maZPinta()}
@@ -8251,9 +8266,12 @@ function maMensaje(a){
  if(a.kids)m=a.bt==='Invitar a recuperar'?'Notamos que '+al+' ha faltado a algunas clases y queremos ayudarle a ponerse al corriente. Puede recuperarlas mandando su video desde su panel.':a.bt==='Recordar Challenge'?'Le recordamos que falta el video del Mini Challenge de '+al+'. Se sube desde su panel.':'Queremos apoyar a '+al+' para que se sienta más seguro en clase. En su panel tiene prácticas cortas que le van a ayudar mucho.';
  else m=a.bt==='Invitar a recuperar'?'Quiero ayudarte a ponerte al corriente con tus clases. Puedes recuperar tus faltas mandando tu video de recuperación desde tu panel.':a.bt==='Recordar Challenge'?'Te recuerdo que falta el video de tu Mini Challenge. Lo puedes subir desde tu panel.':'Quiero apoyarte para que te sientas más seguro en clase. ¿Hay algún tema que se te esté complicando? En tu panel tienes prácticas que te van a ayudar mucho.';
  return d+'\n\n'+m+'\nhttps://organicenglish1.com/alumno.html\n\n'+(a.kids?'Cualquier duda, con gusto le apoyo.':'Cualquier duda me dices, con gusto te apoyo.')}
+/* El teléfono del alumno solo se entrega con la sesión del maestro */
+function maReentrar(d){if(!d||d.error!=='SESION_VENCIDA')return false;if(confirm('Por seguridad, vuelve a entrar con tu clave para escribirles a tus alumnos. ¿Entrar ahora?'))logout();return true}
 function maEscribir(id){
  var a=maApoyo().filter(function(x){return x.id===id})[0];if(!a)return;var w=window.open('about:blank','_blank');
- fetch(APPS_SCRIPT+'?action=getWhatsAppAlumno&idAlumno='+encodeURIComponent(id),{redirect:'follow'}).then(function(r){return r.json()}).then(function(d){
+ maCapApi({action:'getWhatsAppAlumno',idAlumno:id}).then(function(d){
+  if(d.error==='SESION_VENCIDA'){if(w)w.close();maReentrar(d);return}
   if(!d.success||!d.whatsapp){if(w)w.close();mostrarToast('Este alumno no tiene WhatsApp registrado. Avisa a Coordinación.','error');return}
   var n=String(d.whatsapp).replace(/\D/g,'');if(n.length===10)n='52'+n;var u='https://wa.me/'+n+'?text='+encodeURIComponent(maMensaje(a));if(w)w.location.href=u;else location.href=u
  }).catch(function(){if(w)w.close();mostrarToast('Error de conexión. Intenta de nuevo.','error')})}

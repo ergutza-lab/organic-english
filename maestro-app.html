@@ -357,6 +357,13 @@
 // ── Link de Zoom limpio (nov-2026) ─────────────────────────────────────
 // Si alguien pega la invitación completa de Zoom o dos links juntos, se
 // saca solo el link de la reunión (con su contraseña si la trae).
+// Si en el cuadro quedaron el enlace anterior y el nuevo juntos, se toma el nuevo
+function eligeLinkZoom(t,ant){
+  var n=function(x){var m=String(x||'').match(/\/j\/(\d{9,11})/);return m?m[1]:String(x||'')};
+  var L=String(t||'').split(/(?=https?:\/\/)/i).map(limpiarLinkZoom).filter(Boolean);
+  var Z=L.filter(function(x){return /zoom\.us\/j\//i.test(x)});if(Z.length)L=Z;
+  return L.filter(function(x){return n(x)!==n(ant)}).pop()||L[0]||'';
+}
 function limpiarLinkZoom(t){
   t=String(t||'').trim(); if(!t) return '';
   if(/^JITSI:/i.test(t)) return t;
@@ -1599,7 +1606,8 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
     modalAbierto = true;
     grupoZoomActual = idGrupo;
     document.getElementById('zoomGrupoLabel').textContent = 'Grupo '+idGrupo+' · '+g.horario;
-    document.getElementById('zoomInput').value = g.linkZoom || '';
+    document.getElementById('zoomInput').value = '';
+    document.getElementById('zoomInput').placeholder = 'Pega aquí tu enlace nuevo';
     document.getElementById('zoomStatus').textContent = '';
     document.getElementById('modalZoom').style.display = 'flex';
   }
@@ -1611,8 +1619,10 @@ return {idAlumno:a.id, feedback:document.getElementById('fb-'+a.id).value, aprob
   function guardarZoom() {
     if (!grupoZoomActual) return;
     var link = document.getElementById('zoomInput').value.trim();
-    if (link) {
-      var _lz = limpiarLinkZoom(link);
+    if (!link) { document.getElementById('zoomStatus').textContent = 'Pega aquí tu enlace nuevo de Zoom.'; return; }
+    {
+      var _gz = panelData.grupos.find(function(x){ return x.id===grupoZoomActual; }) || {};
+      var _lz = eligeLinkZoom(link, _gz.linkZoom);
       if (!_lz) { document.getElementById('zoomStatus').textContent = '❌ No encontramos un link. Pega solo el link de Zoom (https://...zoom.us/j/...)'; return; }
       link = _lz; document.getElementById('zoomInput').value = link;
     }
