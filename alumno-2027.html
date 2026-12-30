@@ -343,7 +343,7 @@ var KP=[[/Lecciones/g,'Misiones'],[/lecciones/g,'misiones'],[/Lección/g,'Misió
 function kt(h){return D&&D.kids?h.replace(/>[^<]+</g,function(x){KP.forEach(function(p){x=x.replace(p[0],p[1])});return x}):h}
 function kjuego(c){var m=String(c||'').match(/(\d\.\d)-(\d+)$/),u='PRACTICA/kids.html?nombre='+encodeURIComponent(D.alumno.nombre)+(D.real?'&id='+encodeURIComponent(D.alumno.id):'')+'&grupo='+encodeURIComponent(D.grupo.id)+'&nivel=KIDS-A'+(m?m[1]:'1.'+D.bloque)+'&mision='+(m?m[2]:c&&+c?+c:Math.min(D.prox.leccion||1,32));window.open(u,'_blank')}
 /* Road Trip: con el ID, sus puntos cuentan en el ranking semanal de su grupo */
-function juegoA(){window.open('PRACTICA/'+(D.real?'index':'viaje')+'.html?'+(D.real?'':'demo=1&')+'nombre='+encodeURIComponent(D.alumno.nombre)+(D.real?'&id='+encodeURIComponent(D.alumno.id):'')+'&grupo='+encodeURIComponent(D.grupo.id)+'&nivel='+niv()+'&leccion='+Math.min(P.n&&document.getElementById('vl').classList.contains('on')&&P.s===niv()?P.n:D.prox.leccion||1,28),'_blank')}
+function juegoA(){window.open('PRACTICA/viaje.html?'+(D.real?'':'demo=1&')+'nombre='+encodeURIComponent(D.alumno.nombre)+(D.real?'&id='+encodeURIComponent(D.alumno.id):'')+'&grupo='+encodeURIComponent(D.grupo.id)+'&nivel='+niv()+'&leccion='+Math.min(P.n&&document.getElementById('vl').classList.contains('on')&&P.s===niv()?P.n:D.prox.leccion||1,28),'_blank')}
 function niv(){return(D.kids?'K1':D.nivel)+'.'+D.bloque}
 function titS(s,n){return (LEC[s]||[])[n-1]||'Lección '+n}
 function fotoL(s,n){return LEC[s]&&n<=28?s.charAt(0)==='K'?'images/Kids/A'+s.slice(1)+'/'+n+'.webp':'images/lecciones/'+s+'-'+('0'+n).slice(-2)+'.webp':''}
@@ -751,10 +751,13 @@ function arma_(C){var L=C.login,g=L.grupo||{},now=new Date(),pers=g.tipoHorario=
   if(!d.prox)d.prox={leccion:Math.min((d.ultima||0)+1,32),lecciones:[Math.min((d.ultima||0)+1,32)],inicio:'',nada:1};
   return d}
 
+/* ── Instalar como app ── */
+var APPI=null;function verApp(){var b=document.getElementById('bApp');if(b){b.hidden=!APPI;b.onclick=function(){if(!APPI)return;APPI.prompt();APPI.userChoice.then(function(){APPI=null;verApp()})}}}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();APPI=e;verApp()});addEventListener('appinstalled',function(){APPI=null;verApp()});
 /* ── Pantallas de entrada ── */
 function fuera(h){document.body.classList.add('fuera');document.getElementById('vista').innerHTML='<section class="ent"><img class="lge" src="images/logo-panel.webp" alt="Organic English">'+h+'</section>'}
 var DES=0;function entrada(m,id,co){SES=null;if(!DES){DES=1;pide('ping',{},1).catch(function(){})} /* despierta al servidor mientras escribe */
-  fuera('<h1>¡Bienvenido!</h1><p class="tx1">Entra a tu clase, tus calificaciones y tus prácticas.</p>'+(m||'')+'<form id="fEnt" novalidate><label for="iId">Tu ID</label><input id="iId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="OE-001" value="'+esc(id||'')+'"><label for="iCo">Tu correo</label><input id="iCo" type="email" inputmode="email" autocomplete="email" placeholder="El de tu inscripción" value="'+esc(co||'')+'"><button class="cta" id="bEnt" type="submit">Entrar</button></form><a class="eje" href="?caso=normal">Ver con datos de ejemplo</a>');
+  fuera('<h1>¡Bienvenido!</h1><p class="tx1">Entra a tu clase, tus calificaciones y tus prácticas.</p>'+(m||'')+'<form id="fEnt" novalidate><label for="iId">Tu ID</label><input id="iId" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="OE-001" value="'+esc(id||'')+'"><label for="iCo">Tu correo</label><input id="iCo" type="email" inputmode="email" autocomplete="email" placeholder="El de tu inscripción" value="'+esc(co||'')+'"><button class="cta" id="bEnt" type="submit">Entrar</button></form><button class="bt s" id="bApp" type="button" hidden>Instalar la app en mi celular</button>'+(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<p class="tx1" style="margin-top:16px">¿Quieres la app en tu iPhone? Toca Compartir y luego “Agregar a inicio”.</p>':''));verApp();
   document.getElementById('fEnt').onsubmit=function(e){e.preventDefault();var i=document.getElementById('iId').value.trim().toUpperCase(),c=document.getElementById('iCo').value.trim();if(!i||!c)return aviso('Escribe tu ID y tu correo');entra(i,c)}}
 function esperando(n){fuera('<div class="esp">'+im('1f680')+'<h1>'+(n?'¡Hola, '+esc(pila(n))+'!':'Un momento')+'</h1><p class="tx1">'+(n?'Preparando tu panel…':'Buscando tu cuenta…')+'</p><div class="ba"><i></i></div></div>')}
 function caja(k,t,x){return '<div class="est am" style="text-align:left;margin-bottom:16px">'+im(k)+'<div><b>'+t+'</b><span>'+x+'</span></div></div>'}

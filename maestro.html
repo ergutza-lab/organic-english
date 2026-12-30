@@ -4021,6 +4021,13 @@ function renderMapas(resultados) {
         return;
       }
       var c = _hallarChallenge(res, a.id, tipoChallenge, claveChallengeSel);
+      // Ganó la Copa: ya no presenta Grand Challenge y su 15% cuenta completo
+      var rCopa = res.find(function(x){ return x && x.alumno && x.alumno.id === a.id; });
+      if (!c && tipoChallenge !== 'Mini' && rCopa && rCopa.copa && claveChallengeSel === claveChallengePorDefecto()) {
+        ['apr-no-','apr-nr-'].forEach(function(k){ var e = document.getElementById(k+a.id); if (e) e.style.display = 'none'; });
+        if (msg) { msg.textContent = '🏆 Ganó la Copa: no presenta Grand Challenge. No necesitas calificarlo, su 15% ya cuenta completo.'; msg.style.color = '#fde047'; }
+        return;
+      }
       if (!c) {
         if (msg) { msg.textContent = 'Sin registro guardado para este Challenge ('+etiquetaClaveJS(claveChallengeSel)+').'; msg.style.color = 'rgba(255,255,255,0.75)'; }
         return;
@@ -7712,6 +7719,7 @@ function mxChallengeRes(){
     var ch = (r.challenges || []).filter(function (c) { return (tipo === 'Mini' ? c.tipo === 'Mini' : (c.tipo === 'Grand' || c.tipo === 'Gran')) && (c.bloque || 1) === bl; });
     if (ch.some(function (c) { return c.aprobado === true || String(c.aprobado).toUpperCase() === 'TRUE'; })) return ['Aprobó', '#15803d', '#fff', '✔'];
     if (ch.length) return ['No aprobó', '#dc2626', '#fff', '✖'];
+    if (tipo === 'Grand' && r.copa) return ['Ganó la Copa, no presenta', '#fde047', '#3a2a00', '🏆'];
     var lk = (window._linksVideo && _linksVideo[bl] && _linksVideo[bl][r.alumno.id]) || {};
     if (tipo === 'Mini' ? lk.mini : lk.grand) return ['Video entregado · calificar', '#f97316', '#1c1206', '🎬'];
     return ['Pendiente', '#facc15', '#3a2a00', '●'];
