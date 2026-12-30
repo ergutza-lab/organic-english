@@ -438,7 +438,7 @@ td,.mono{font-variant-numeric:tabular-nums}
 /* ═══ Sesión del personal (dic-2026): al entrar, el servidor entrega un permiso y aquí se
    manda solo en cada consulta. Si ya venció, se pide la clave otra vez. ═══ */
 (function(){
-  var LOGIN='loginDirector',GUARDA=true,K='oe_tk_dir',P=['getPersonalIT','getDatosDirector','getDetalleCatorcena','getDetalleCatorcenaActual','marcarPagoPersonal','getCapacitacionDir','subirCapacitacionDoc','editarCapacitacionDoc','verCapacitacionDoc'],tk='',aviso=0,_f=window.fetch;
+  var LOGIN='loginDirector',GUARDA=true,K='oe_tk_dir',P=['getPersonalIT','getDatosDirector','getDetalleCatorcena','getDetalleCatorcenaActual','marcarPagoPersonal','getCapacitacionDir','subirCapacitacionDoc','editarCapacitacionDoc','verCapacitacionDoc','capaCuestionario','getCapacitacionDetalle','subirCapacitacionQuiz'],tk='',aviso=0,_f=window.fetch;
   try{if(GUARDA)tk=localStorage.getItem(K)||''}catch(e){}
   function pon(t){tk=t;try{if(GUARDA&&t)localStorage.setItem(K,t);else localStorage.removeItem(K)}catch(e){}}
   function vencida(){if(aviso)return;aviso=1;pon('');setTimeout(function(){aviso=0;alert('Por seguridad, vuelve a entrar con tu clave.')},60);if(typeof window.logout==='function')window.logout('vencida')}
@@ -3748,55 +3748,18 @@ window.giGrupoDir=function(id){abrirAlumnosGrupo(directorCache.grupos.filter(fun
 var _p=tbPintar;tbPintar=function(){var r=_p.apply(this,arguments);try{todo()}catch(e){console.log('Por iniciar',e)}return r};
 var _c=construirFiltros;construirFiltros=function(){var r=_c.apply(this,arguments);try{todo()}catch(e){console.log('Por iniciar',e)}return r};
 })();
-</script><script src="lib/visor-doc.js"></script><script>
-/* ═══════════ CAPACITACIÓN DE MAESTROS · subir PDF, asignarlo y ver quién ya lo abrió ═══════════ */
+</script><script src="lib/visor-doc.js"></script><script src="lib/capacitacion.js"></script><script>
+/* ═══════════ CAPACITACIÓN DE MAESTROS (lib/capacitacion.js) · documentos, cuestionarios y avance ═══════════ */
 (function(){
-var K={docs:null,maestros:[],err:'',f:null};
-var E=tbEsc,q=function(id){return document.getElementById(id)};
-function pide(url,op){return fetch(APPS_SCRIPT+url,op||{redirect:'follow'}).then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.error==='SESION_VENCIDA'?'Vuelve a entrar con tu clave.':d.error||'Intenta de nuevo.');K.docs=d.docs;K.maestros=d.maestros;K.err='';pinta();return d})}
-function carga(){K.err='';pide('?action=getCapacitacionDir').catch(function(e){if(!K.docs){K.err=e.message==='Failed to fetch'?'Error de conexión.':e.message;pinta()}})}
-function nom(id){var m=K.maestros.filter(function(x){return x.id===id})[0];return m?m.nombre:id}
-function para(d){return d.para==='TODOS'?K.maestros.map(function(m){return m.id}):d.para.split(',')}
-function pinta(){
- var c=q('tb-cnt-capacitacion');if(c)c.textContent=K.docs&&K.docs.length||'';var v=q('tb-k-capacitacion');if(!v||K.ver)return;
- if(!K.docs){v.innerHTML='<div class="tb-cargando">'+(K.err?E(K.err)+'<br><br><button class="tb-btn" onclick="cpdCarga()">Reintentar</button>':'Cargando documentos…')+'</div>';return}
- if(!K.docs.length){v.innerHTML='<div class="cpd0"><i>🎓</i><b>Todavía no hay documentos</b><p>Sube un PDF y elige a qué maestros se lo asignas. Lo verán en su panel, en "Material de capacitación".</p><button class="tb-btn" onclick="cpdForm()">＋ Subir el primero</button></div>';return}
- v.innerHTML='<div class="cpd">'+K.docs.map(function(d){var P=para(d),V=P.filter(function(i){return d.vistos[i]!==undefined}),F=P.filter(function(i){return d.vistos[i]===undefined}),p=P.length?Math.round(V.length*100/P.length):0;
-  return '<div class="tb-card cpdc"><div class="h"><span>PDF</span><div><h3>'+E(d.titulo)+'</h3><small>'+E(d.fecha.split('-').reverse().join('/'))+(d.mb?' · '+E(d.mb)+' MB':'')+'</small></div></div>'+(d.descripcion?'<p>'+E(d.descripcion)+'</p>':'')+
-  '<div class="a">Asignado a <b>'+(d.para==='TODOS'?'todos los maestros':P.length===1?E(nom(P[0])):P.length+' maestros')+'</b></div><div class="tb-pg"><div style="width:'+p+'%"></div></div><details><summary><b>'+V.length+' de '+P.length+'</b> ya lo '+(V.length===1?'abrió':'abrieron')+'</summary><div>'+V.map(function(i){return '<u class="g">✓ '+E(nom(i))+'</u>'}).join('')+F.map(function(i){return '<u>'+E(nom(i))+'</u>'}).join('')+'</div></details>'+
-  '<div class="b"><button class="tb-btn2" data-i="'+E(d.id)+'" onclick="cpdVer(this.dataset.i)">👁️ Ver</button><button class="tb-btn2" data-i="'+E(d.id)+'" onclick="cpdForm(this.dataset.i)">✏️ Editar o asignar</button><button class="tb-btn2 r" data-i="'+E(d.id)+'" onclick="cpdQuita(this.dataset.i)" aria-label="Quitar">🗑️</button></div></div>'}).join('')+'</div>'}
-function caja(h){var m=q('cpdM');if(!m){m=document.createElement('div');m.id='cpdM';document.body.appendChild(m)}m.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>';m.style.display='flex'}
-window.cpdCarga=carga;
-/* Se lee dentro del panel: sin enlace a Drive ni descarga */
-window.cpdVer=function(id){var d=(K.docs||[]).filter(function(x){return x.id===id})[0],v=q('tb-k-capacitacion');if(!d||!v)return;K.ver=id;try{history.pushState({dvSec:'capacitacion',capDoc:id},'','#capacitacion')}catch(e){}
- var h=document.querySelector('.panel-header');v.style.setProperty('--odv-top',(h&&getComputedStyle(h).position==='sticky'?h.offsetHeight+10:8)+'px');
- OEDoc.abrir(v,{titulo:d.titulo,pide:function(n){return fetch(APPS_SCRIPT+'?action=verCapacitacionDoc&idDoc='+encodeURIComponent(id)+'&parte='+n).then(function(r){return r.json()})},volver:function(){if(history.state&&history.state.capDoc)history.back();else cierraVer()}});if(innerWidth>900)window.scrollTo(0,0);else v.scrollIntoView()};
-function cierraVer(){K.ver='';OEDoc.cierra();pinta()}
-window.cpdCierra=function(){if(K.oc)return;var m=q('cpdM');if(m)m.style.display='none'};
-window.cpdForm=function(id){
- var d=id?K.docs.filter(function(x){return x.id===id})[0]:null;K.f={id:id||'',todos:!d||d.para==='TODOS',sel:{}};if(d&&d.para!=='TODOS')d.para.split(',').forEach(function(i){K.f.sel[i]=1});K.oc=0;
- if(!K.docs){carga();return}
- caja('<header><h2>'+(d?'Editar documento':'Subir documento')+'</h2><button onclick="cpdCierra()" aria-label="Cerrar">✕</button></header>'+(d?'':'<label class="z" id="cpdZ"><input type="file" id="cpdA" accept="application/pdf,.pdf" onchange="cpdArch()"><i>📄</i><b id="cpdN">Elige el PDF</b><small>Hasta 20 MB</small></label>')+
- '<label for="cpdT">Título *</label><input id="cpdT" maxlength="120" value="'+E(d?d.titulo:'')+'" placeholder="Ej. Cómo dar la primera clase"><label for="cpdD">Descripción (opcional)</label><textarea id="cpdD" rows="2" maxlength="300" placeholder="Qué debe revisar el maestro">'+E(d?d.descripcion:'')+'</textarea>'+
- '<label>¿A quién se lo asignas? *</label><div class="s"><button id="cpdS1" onclick="cpdPara(1)">👥 Todos los maestros</button><button id="cpdS0" onclick="cpdPara(0)">🙋 Solo algunos</button></div><div id="cpdL"></div><div class="e" id="cpdE" role="alert"></div><button class="tb-btn g" id="cpdG" onclick="cpdGuarda()">'+(d?'Guardar cambios':'Subir y asignar')+'</button>');cpdPara(K.f.todos)};
-window.cpdArch=function(){var a=q('cpdA').files[0];if(!a)return;q('cpdN').textContent=a.name;q('cpdZ').classList.add('ok');if(!q('cpdT').value)q('cpdT').value=a.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').slice(0,120)};
-window.cpdPara=function(t){K.f.todos=!!t;q('cpdS1').className=t?'on':'';q('cpdS0').className=t?'':'on';
- q('cpdL').innerHTML=t?'<small>También lo verán los maestros que entren después.</small>':'<input placeholder="🔍 Buscar maestro…" oninput="cpdBusca(this.value)"><div class="l">'+K.maestros.map(function(m){return '<label data-n="'+E((m.nombre+' '+m.id).toLowerCase())+'"><input type="checkbox" value="'+E(m.id)+'"'+(K.f.sel[m.id]?' checked':'')+' onchange="cpdSel(this)"><span>'+E(m.nombre)+'<small>'+E(m.id)+'</small></span></label>'}).join('')+'</div><small id="cpdC"></small>';cuenta()};
-function cuenta(){var c=q('cpdC'),n=Object.keys(K.f.sel).length;if(c)c.textContent=n?n+(n===1?' maestro elegido':' maestros elegidos'):'Ninguno elegido'}
-window.cpdSel=function(i){if(i.checked)K.f.sel[i.value]=1;else delete K.f.sel[i.value];cuenta()};
-window.cpdBusca=function(t){t=t.toLowerCase().trim();document.querySelectorAll('#cpdL .l label').forEach(function(l){l.style.display=l.dataset.n.indexOf(t)<0?'none':''})};
-window.cpdGuarda=function(){
- if(K.oc)return;var f=K.f,a=q('cpdA')&&q('cpdA').files[0],t=q('cpdT').value.trim(),de=q('cpdD').value.trim(),p=f.todos?'TODOS':Object.keys(f.sel).join(','),e=q('cpdE'),b=q('cpdG'),tx=b.textContent;
- var er=!f.id&&!a?'Elige el PDF.':!f.id&&!/\.pdf$/i.test(a.name)?'El archivo debe ser PDF.':!f.id&&a.size>20*1048576?'El PDF pesa más de 20 MB. Comprímelo e intenta otra vez.':!t?'Escribe el título.':!p?'Elige al menos un maestro.':'';e.textContent=er;if(er)return;
- K.oc=1;b.disabled=true;b.textContent=f.id?'Guardando…':'Subiendo… no cierres esta ventana';
- var fin=function(x){x.then(function(){K.oc=0;cpdCierra()}).catch(function(z){K.oc=0;b.disabled=false;b.textContent=tx;e.textContent=z.message==='Failed to fetch'?'Error de conexión. Revisa si ya aparece en la lista antes de intentar otra vez.':z.message})};
- if(f.id)return fin(pide('?'+new URLSearchParams({action:'editarCapacitacionDoc',idDoc:f.id,titulo:t,descripcion:de,para:p})));
- var r=new FileReader();r.onerror=function(){fin(Promise.reject(new Error('No se pudo leer el archivo.')))};
- r.onload=function(){var tk='';try{tk=localStorage.getItem('oe_tk_dir')||''}catch(x){}fin(pide('?action=subirCapacitacionDoc',{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'subirCapacitacionDoc',tk:tk,quien:directorData&&directorData.id||'',titulo:t,descripcion:de,para:p,base64:String(r.result).split(',')[1]})}))};r.readAsDataURL(a)};
-window.cpdQuita=function(id){var d=K.docs.filter(function(x){return x.id===id})[0];K.oc=0;caja('<header><h2>¿Quitar este documento?</h2><button onclick="cpdCierra()" aria-label="Cerrar">✕</button></header><p><b>'+E(d.titulo)+'</b> dejará de verse en el panel de todos los maestros.</p><div class="e" id="cpdE"></div><button class="tb-btn g rj" id="cpdG" data-i="'+E(id)+'" onclick="cpdQuitaSi(this)">Sí, quitar</button>')};
-window.cpdQuitaSi=function(b){if(K.oc)return;K.oc=1;b.disabled=true;b.textContent='Quitando…';pide('?action=editarCapacitacionDoc&op=quitar&idDoc='+encodeURIComponent(b.dataset.i)).then(function(){K.oc=0;cpdCierra()}).catch(function(e){K.oc=0;b.disabled=false;b.textContent='Sí, quitar';q('cpdE').textContent=e.message})};
-document.addEventListener('keydown',function(e){if(e.key==='Escape')cpdCierra()});
-var _m=dvMostrar;dvMostrar=function(id){if(K.ver)cierraVer();var r=_m.apply(this,arguments);if(id==='capacitacion'){pinta();carga()}return r};
+var U=null,q=function(id){return document.getElementById(id)};
+function api(p,post){if(post){try{p.tk=localStorage.getItem('oe_tk_dir')||''}catch(e){}return fetch(APPS_SCRIPT+'?action='+p.action,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json()})}
+ return fetch(APPS_SCRIPT+'?action='+p.action+Object.keys(p).filter(function(k){return k!=='action'}).map(function(k){return '&'+k+'='+encodeURIComponent(p[k])}).join(''),{redirect:'follow'}).then(function(r){return r.json()})}
+function monta(){var v=q('tb-k-capacitacion');if(!v)return;var t=q('dv-capacitacion').querySelector('.tb-top');if(t)t.remove();var h=document.querySelector('.panel-header');v.style.setProperty('--odv-top',(h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.offsetHeight+10:8)+'px');
+ U=CAPA.admin(v,{api:api,est:{dvSec:'capacitacion'},quien:window.directorData&&directorData.id||'',cuenta:function(n){var c=q('tb-cnt-capacitacion');if(c)c.textContent=n||''}})}
+var _m=dvMostrar;dvMostrar=function(id){var n=history.state&&history.state.dvSec==='capacitacion'&&history.state.capDoc||0;
+ if(id==='capacitacion'&&U&&(n||U.hondo())&&q('dv-capacitacion').classList.contains('active')&&U.atras(n))return;
+ if(id!=='capacitacion'&&U&&U.hondo())U.reinicia();
+ var r=_m.apply(this,arguments);if(id==='capacitacion'){if(!U)monta();else U.reinicia()}return r};
 })();
 (function(){
   tbMontar();
