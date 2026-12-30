@@ -69,11 +69,18 @@ function mostrarError(t) {
     '<div class="msg"><div class="ico">🔒</div>' + esc(t) + '</div>';
 }
 
+// Si el sistema no contesta a la primera, lo intenta otra vez antes de avisar
+function pedir(url, otras) {
+  return fetch(url, { redirect: 'follow' }).then(function (r) { return r.json(); }).catch(function (e) {
+    if (!otras) throw e;
+    return new Promise(function (k) { setTimeout(k, 1500); }).then(function () { return pedir(url, otras - 1); });
+  });
+}
+
 function cargar() {
   var c = new URLSearchParams(location.search).get('c');
   if (!c) { mostrarError('Necesitas el link que te envió Coordinación Académica para entrar.'); return; }
-  fetch(APPS_SCRIPT + '?action=practicaCandidato&c=' + encodeURIComponent(c), { redirect: 'follow' })
-    .then(function (r) { return r.json(); })
+  pedir(APPS_SCRIPT + '?action=practicaCandidato&codigo=' + encodeURIComponent(c.trim()), 2)
     .then(function (d) {
       if (!d.success) { mostrarError(d.error || 'No se pudo abrir tu acceso.'); return; }
       CLASES = d.clases || [];
@@ -92,7 +99,7 @@ function cargar() {
            '• Este link es personal: no lo compartas. Si se vence, pide uno nuevo a Coordinación Académica.</div>';
       document.getElementById('app').innerHTML = h;
     })
-    .catch(function () { mostrarError('No hay conexión. Revisa tu internet y vuelve a abrir el link.'); });
+    .catch(function () { mostrarError('No pudimos cargar tus clases en este momento. Vuelve a abrir el link en unos minutos. Si sigue igual, avisa a Coordinación Académica.'); });
 }
 
 function abrirClase(i) {
