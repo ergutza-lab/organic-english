@@ -350,7 +350,7 @@ function completa(n){ var h = hojasDe(n); return juegosDe(n).every(function(g){ 
 
 var app = document.getElementById('app'), run = 0, timers = [];
 function later(fn, ms){ var r = run; var t = setTimeout(function(){ if (r === run) fn(); }, ms); timers.push(t); return t; }
-function limpiar(){ run++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); if (window.__rec) try { __rec.abort(); } catch(e) {} if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e) {} }
+function limpiar(){ run++; timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); if (window.__rec) try { __rec.abort(); } catch(e) {} if (typeof calla === 'function' && AUD) calla(); }
 function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
 function hojitas(n){ var h=''; for (var i=0;i<3;i++) h += '<span class="'+(i<n?'':'dim')+'">🍃</span>'; return h; }
@@ -360,7 +360,12 @@ function pic(e, cls){ return '<img class="'+(cls||'')+'" src="'+emoCode(e)+'.web
 var vozEN = null;
 function cargarVoz(){ try { var vs = speechSynthesis.getVoices(); vozEN = vs.filter(function(v){ return /^en(-|_)US/i.test(v.lang); })[0] || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null; } catch(e) {} }
 if (window.speechSynthesis) { cargarVoz(); try { speechSynthesis.onvoiceschanged = cargarVoz; } catch(e) {} }
-function decir(t){ try { if (!window.speechSynthesis) return false; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/___/g, 'blank')); u.lang = 'en-US'; u.rate = .82; u.pitch = 1.1; if (vozEN) u.voice = vozEN; speechSynthesis.speak(u); return true; } catch(e) { return false; } }
+// Voz grabada: ../audio/en/<clave de la frase>.mp3. Si falta alguna, lee la voz del celular
+function ide(t){ var r = ''; [2166136261,3339675911].forEach(function(h){ for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; r += ('0000000' + h.toString(16)).slice(-8); }); return r; }
+var AUD = new Audio(), AUT = ''; AUD.addEventListener('error', function(){ if (AUT) { var t = AUT; AUT = ''; decirV(t); } });
+function calla(){ AUT = ''; AUD.pause(); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch(e) {} }
+function decir(t){ t = String(t); calla(); AUT = t; AUD.src = '../audio/en/' + ide(t) + '.mp3'; var p = AUD.play(); if (p) p.catch(function(){}); return true; }
+function decirV(t){ try { if (!window.speechSynthesis) return false; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/___/g, 'blank')); u.lang = 'en-US'; u.rate = .82; u.pitch = 1.1; if (vozEN) u.voice = vozEN; speechSynthesis.speak(u); return true; } catch(e) { return false; } }
 var AC = null;
 function tono(tipo){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.connect(g); g.connect(AC.destination);
   var f = { ok:[660,990], no:[220,160], pop:[900,300], win:[523,1046] }[tipo] || [600,600]; o.type = tipo === 'no' ? 'sawtooth' : 'triangle';
@@ -597,7 +602,7 @@ function alimenta(){
         var r = mouth.getBoundingClientRect(), dentro = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom + 30, o = ops[+el.dataset.k], fb = document.getElementById('fb');
         if (!dentro) { el.style.transform = ''; return; }
         if (o === p) { if (!erro) primera++; acierto(erro ? .5 : 1); el.classList.add('eaten'); mouth.classList.add('yum'); fb.className = 'fb ok'; fb.textContent = 'Yummy! Thank you! 😋'; decir('Yummy! Thank you!'); i++; later(ronda, 1500); }
-        else { erro = true; fallo(); el.style.transform = ''; mouth.classList.add('shake'); fb.className = 'fb no'; fb.textContent = 'No, that’s “' + o.w + '” 🙃'; decir('No! That is ' + o.w); later(function(){ mouth.classList.remove('shake'); }, 400); }
+        else { erro = true; fallo(); el.style.transform = ''; mouth.classList.add('shake'); fb.className = 'fb no'; fb.textContent = 'No, that’s “' + o.w + '” 🙃'; decir(o.w); later(function(){ mouth.classList.remove('shake'); }, 400); }
       });
     });
   }
@@ -613,8 +618,8 @@ function linterna(){
   var dk = document.getElementById('dk'), luz = document.getElementById('luz'), erro = false;
   function mover(e){ var r = dk.getBoundingClientRect(); luz.style.setProperty('--x', (e.clientX - r.left) + 'px'); luz.style.setProperty('--y', (e.clientY - r.top) + 'px'); }
   dk.addEventListener('pointermove', mover); dk.addEventListener('pointerdown', mover);
-  function ronda(){ if (i >= rondas.length) return fin(j, Math.round(primera / rondas.length * 100)); erro = false; document.getElementById('tw').textContent = rondas[i].w; document.getElementById('pg').textContent = (i+1) + ' / ' + rondas.length; decir('Find the ' + rondas[i].w + '!'); }
-  document.getElementById('say').onclick = function(){ decir('Find the ' + rondas[i].w + '!'); };
+  function ronda(){ if (i >= rondas.length) return fin(j, Math.round(primera / rondas.length * 100)); erro = false; document.getElementById('tw').textContent = rondas[i].w; document.getElementById('pg').textContent = (i+1) + ' / ' + rondas.length; decir(rondas[i].w); }
+  document.getElementById('say').onclick = function(){ decir(rondas[i].w); };
   app.querySelectorAll('.hid').forEach(function(b){ b.onclick = function(){ var o = P[+b.dataset.k], fb = document.getElementById('fb');
     if (o === rondas[i]) { if (!erro) primera++; acierto(erro ? .5 : 1); b.classList.add('found'); fb.className = 'fb ok'; fb.textContent = BIEN[i % 5] + ' ' + o.w; i++; later(function(){ b.classList.remove('found'); ronda(); }, 1200); }
     else { erro = true; fallo(); fb.className = 'fb no'; fb.textContent = 'Eso es “' + o.w + '”. ¡Sigue buscando!'; decir(o.w); } }; });
@@ -633,7 +638,7 @@ function sino(){
     var habla = function(){ decir(dicho.w + '?'); }; document.getElementById('say').onclick = habla; later(habla, 250);
     function resp(dijo){ var ok = dijo === verdad, fb = document.getElementById('fb'); document.getElementById('y').disabled = document.getElementById('n').disabled = true;
       if (ok) { bien++; racha++; acierto(); fb.className = 'fb ok'; fb.textContent = BIEN[i % 5]; } else { racha = 0; fallo(); fb.className = 'fb no'; fb.textContent = 'Es “' + p.w + '”'; }
-      decir(verdad ? 'Yes! ' + p.w : 'No! It is ' + p.w); i++; later(carta, 1400); }
+      decir(p.w); i++; later(carta, 1400); }
     document.getElementById('y').onclick = function(){ resp(true); }; document.getElementById('n').onclick = function(){ resp(false); };
   }
   carta();
@@ -713,7 +718,7 @@ function repite(){
     var mic = document.getElementById('mic'); if (!mic) return;
     mic.onclick = function(){
       var fb = document.getElementById('fb'), b = mic, termino = false;
-      try { speechSynthesis.cancel(); } catch(e) {}
+      calla();
       var r = new SR(); window.__rec = r; r.lang = 'en-US'; r.interimResults = false; r.continuous = false; r.maxAlternatives = 5;
       b.classList.add('rec'); b.textContent = '👂 Te escucho…'; fb.className = 'fb'; fb.textContent = '¡Habla ahora!';
       var reloj = setTimeout(function(){ try { r.stop(); } catch(e) {} }, 7000);
