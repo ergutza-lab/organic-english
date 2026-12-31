@@ -2847,7 +2847,7 @@ function abrirModalAlumnosGrupo(idGrupo) {
         : '';
       return '<tr style="border-bottom:1px solid var(--borde);' + rowBg + '">' +
         '<td style="padding:.65rem 1rem"><span class="chip chip-azul">' + esc(a.idAlumno) + '</span></td>' +
-        '<td style="padding:.65rem 1rem"><strong>' + esc(a.nombre) + '</strong></td>' +
+        '<td style="padding:.65rem 1rem"><strong>' + esc(a.nombre) + '</strong><div style="margin-top:6px">' + GI.boton(a) + '</div></td>' +
         '<td style="padding:.65rem 1rem">' + chipEstatus + '</td>' +
         '<td style="padding:.65rem 1rem;font-size:.82rem;color:var(--gris)">' + pagoHasta + '</td>' +
         '<td style="padding:.65rem 1rem">' + chipSit + '</td>' +
@@ -5624,10 +5624,11 @@ body.ca .ca-hdr{height:102px}body.ca .ca-hdr>a{display:block;width:224px;height:
 body.ca .tb-side{max-height:none;overflow:visible;top:118px}}
 @media(max-width:900px){body.ca .ca-hdr{height:78px}body.ca .ca-hdr>a{width:128px;height:46px}body.ca .ca-hdr img{height:87px;margin:-21px 0 0 -33px}body.ca .ca-hdr h2{font-size:15.5px;line-height:1.05}body.ca.nav .tb-side{inset:86px 12px auto 12px;max-height:calc(100vh - 98px)}}
 </style>
+<script src="lib/grupos-iniciar.js?v=1"></script><script>GI.conf({area:'Coordinación Escolar'})</script>
 <script>
 /* ═══════════ COORDINACIÓN ESCOLAR 2027 · tablero y barra izquierda ═══════════
    Todo lo de arriba es el panel de siempre, sin cambios. Aquí solo se reacomoda. */
-var CA_NAV=[['tablero','📊','Tablero'],'Alumnos',['seguimiento','🎓','Seguimiento de alumnos'],['pagos-alumnos','💵','Pagos Alumnos'],['colegiaturas','💲','Cambios de colegiatura'],['colocacion-pendiente','🧭','Colocación Pendiente'],'Grupos',['grupos','👥','Grupos'],['nuevo-grupo','➕','Nuevo Grupo'],['aperturas','🗓️','Aperturas'],['fusiones','🔀','Fusiones'],['alertas','🔔','Alertas'],'Equipo',['asistentes','🙋','Asistentes CE'],'Más',['horario','📅','Horario'],['agenda','📌','Agenda']];
+var CA_NAV=[['tablero','📊','Tablero'],'Alumnos',['seguimiento','🎓','Seguimiento de alumnos'],['pagos-alumnos','💵','Pagos Alumnos'],['colegiaturas','💲','Cambios de colegiatura'],['colocacion-pendiente','🧭','Colocación Pendiente'],'Grupos',['grupos','👥','Grupos'],['porini','🚀','Grupos por iniciar'],['nuevo-grupo','➕','Nuevo Grupo'],['aperturas','🗓️','Aperturas'],['fusiones','🔀','Fusiones'],['alertas','🔔','Alertas'],'Equipo',['asistentes','🙋','Asistentes CE'],'Más',['horario','📅','Horario'],['agenda','📌','Agenda']];
 var CA_TIT={
  tablero:['Tablero Escolar','','<button class="tb-btn2" onclick="actualizarDatos()" id="caAct">↻ Actualizar</button><button class="tb-btn2" onclick="compartirReglamento()">📄 Compartir Reglamento</button><button class="tb-btn" onclick="caIr(\'nuevo-grupo\')">➕ Nuevo Grupo</button>'],
  seguimiento:['Seguimiento de alumnos','Pagos, comprobantes, cambios de grupo y ficha de cada alumno',''],
@@ -5636,6 +5637,7 @@ var CA_TIT={
  colegiaturas:['Cambios de colegiatura','Alumnos que cambian de monto por bloque o nivel. Es el mismo reporte de los lunes','<button class="tb-btn2" onclick="cargarColegiaturas(1).then(cePintar)">↻ Actualizar</button>'],
  grupos:['Grupos','Toca un grupo para ver a sus alumnos y su cupo','<button class="tb-btn" onclick="caIr(\'nuevo-grupo\')">➕ Nuevo Grupo</button>'],
  'nuevo-grupo':['Nuevo Grupo','El sistema te da el ID que sigue',''],
+ porini:['Grupos por iniciar','Los que están por abrir, con su fecha y sus lugares',''],
  aperturas:['Aperturas','Qué grupos toca abrir y cuáles hay que llenar',''],
  fusiones:['Fusiones','Toca un grupo para ver con cuál conviene juntarlo',''],
  alertas:['Alertas','Grupos y alumnos que necesitan revisión',''],
@@ -5729,6 +5731,7 @@ function ceN(sec,f,n){var b=document.querySelector('#x-'+sec+' .fl button[data-f
 /* ── Datos extra del tablero (solo lectura) ── */
 function ceTraer(k,q){return fetch(APPS_SCRIPT_URL+'?action='+q+'&_='+Date.now(),{redirect:'follow'}).then(function(r){return r.json()}).then(function(d){if(!d||!d.success)throw new Error(d&&d.error||'Error');CA[k]=d;CA.err[k]=0}).catch(function(e){CA.err[k]=1;console.log('Tablero '+k,e)}).then(cePintar)}
 function ceExtras(){return Promise.all([ceTraer('col','getAlumnosEsperandoColocacion'),ceTraer('ape','getCalendarioAperturas')]).then(function(){return ceTraer('pag','getPagosAlumnoCE')}).then(function(){return cargarColegiaturas(1)}).then(cePintar)}
+function cePorIni(L){cq('xb-porini').innerHTML=GI.html(L,'abrirModalAlumnosGrupo');caCnt('porini',L.length)}
 function cePintar(){
  if(!cq('xb-tablero')||!estado.listo)return;var hoy=new Date();hoy.setHours(0,0,0,0);
  cq('xs-tablero').textContent=CA_DIAS[hoy.getDay()].replace(/^./,function(c){return c.toUpperCase()})+' '+hoy.getDate()+' de '+CA_MES[hoy.getMonth()]+' de '+hoy.getFullYear();
@@ -5750,6 +5753,7 @@ function cePintar(){
  fk.forEach(function(k){F[k].forEach(function(g){vis[ceNivel(g).k]=1})});
  var mapa=fk.length?giA(F)+'<div class="ley"><b>Nivel:</b>'+Object.keys(CE_COLOR).filter(function(k){return vis[k]}).map(function(k){return '<span><i style="background:'+CE_COLOR[k]+'"></i>'+CE_ETQ[k]+'</span>'}).join('')+'<span>Toca un grupo para ver a sus alumnos</span></div>':'<div class="vac0">No hay grupos con fecha de inicio próxima.</div>';
  h+='<div class="tb-card cls'+(CA.abre?' ab':'')+'" id="caCls"><button class="clh" onclick="caAbre()" aria-expanded="'+!!CA.abre+'"><h3>Grupos por iniciar</h3><span class="chs">'+(res||'<span class="ch">Sin grupos por iniciar</span>')+(llen?'<span class="ch">'+llen+' '+caPl(llen,'lleno','llenos')+'</span>':'')+'</span><span class="clb gr"></span></button><div class="clc">'+mapa+'</div></div>';
+ cePorIni(ini);
  // Para atender
  var A=[],at=function(c,n,b,p,btn,go){A.push('<div class="at '+c+'"><span class="n">'+n+'</span><div><b>'+b+'</b><p>'+p+'</p></div><button onclick="'+go+'">'+btn+'</button></div>')};
  if(sinA.length)at('r',sinA.length,caPl(sinA.length,'Grupo','Grupos')+' sin asistente',ce(sinA.slice(0,5).map(function(g){return g.id}).join(', ')),'Asignar',"caIr('alertas','3')");

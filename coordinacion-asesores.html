@@ -904,7 +904,7 @@ function abrirGrupo(g){
     tbody.innerHTML=alumnos.map(function(a){
       var cls=chipMap[a.situacion]||'chip-sinpago';
       return '<tr>'+
-        '<td><div class="al-nombre">'+a.nombre+'</div><div class="al-id">'+a.id+'</div></td>'+
+        '<td><div class="al-nombre">'+a.nombre+'</div><div class="al-id">'+a.id+'</div><div data-ct="'+a.id+'" style="margin-top:6px"></div></td>'+
         '<td>'+a.asesor+'</td>'+
         '<td><span class="chip '+cls+'">'+a.situacion+'</span></td>'+
         '<td>'+(a.pagoHasta||'--')+'</td>'+
@@ -912,6 +912,7 @@ function abrirGrupo(g){
     }).join('');
   }
   document.getElementById('modalGrupo').classList.add('open');
+  GI.llena(tbody,g.id);
 }
 function closeModal(){document.getElementById('modalGrupo').classList.remove('open');}
 function closeMbg(e){if(e.target===document.getElementById('modalGrupo'))closeModal();}
@@ -2912,15 +2913,17 @@ body.ca .modal-box{background:#13204a;border-radius:22px}body.ca .modal-titulo{f
 #secOferta .of-bar{overflow:visible;line-height:0}#secOferta .of-bar i{height:7px;border-radius:7px}
 @media(max-width:900px){.tp2,.tp2 tbody{display:block}.tp2 thead{display:block}.tp2 thead tr{display:block}.tp2 thead th:not(:first-child){display:none}.tp2 thead th::after{content:" Seleccionar todos";font-size:12.5px;vertical-align:5px}.tp2 tbody tr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:3px 8px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07);align-items:center}.tp2 tbody td{border:0;padding:0;overflow-wrap:normal}.tp2 tbody td:nth-child(1){grid-row:1/3}.tp2 tbody td:nth-child(2){grid-column:2/4}.tp2 tbody td:nth-child(4){grid-column:2;color:#9fb0d8}.tp2 tbody td:nth-child(5){grid-column:3}.tp2 tbody td:nth-child(6){grid-column:2/4}.et{white-space:nowrap}}
 </style>
+<script src="lib/grupos-iniciar.js?v=1"></script><script>GI.conf({area:'Coordinación de Ventas',tk:function(){return caData&&caData.tk},salir:function(){closeModal();logout()}})</script>
 <script>
 /* ═══════════ COORDINACIÓN DE VENTAS 2027 · tablero y barra izquierda ═══════════
    Todo lo de arriba es el panel de siempre. Aquí se reacomoda y se juntan datos que ya existían. */
-var CA_NAV=[['tablero','📊','Tablero'],'Ventas',['prospectos','📇','Prospectos'],['mensajes','💬','Mensajes'],'Grupos',['vacantes','📅','Vacantes'],['oferta','🚦','Oferta de grupos'],'Asesores',['asesores','👥','Asesores'],['comisiones','💰','Comisiones'],['alta','➕','Alta de asesor'],'Más',['material','📣','Material'],['horario','🗓️','Horario'],['agenda','📌','Agenda']];
+var CA_NAV=[['tablero','📊','Tablero'],'Ventas',['prospectos','📇','Prospectos'],['mensajes','💬','Mensajes'],'Grupos',['porini','🚀','Grupos por iniciar'],['vacantes','📅','Vacantes'],['oferta','🚦','Oferta de grupos'],'Asesores',['asesores','👥','Asesores'],['comisiones','💰','Comisiones'],['alta','➕','Alta de asesor'],'Más',['material','📣','Material'],['horario','🗓️','Horario'],['agenda','📌','Agenda']];
 var AS_REP='<button class="tb-btn" onclick="abrirModalReporte()">📤 Mandar reporte de vacantes</button>',AS_ACT='<button class="tb-btn2 asAct" onclick="asTodo()">↻ Actualizar</button>';
 var CA_TIT={
  tablero:['Tablero de Ventas','',AS_ACT+'<button class="tb-btn2" onclick="caIr(\'alta\')">➕ Alta de asesor</button>'+AS_REP],
  prospectos:['Prospectos','','<button class="tb-btn2" onclick="cargarProspectosCoord()">↻ Actualizar</button><button class="tb-btn" onclick="caIr(\'mensajes\')">💬 Mensajes de los asesores</button>'],
  mensajes:['Mensajes','Las plantillas que todos los asesores ven en su panel',''],
+ porini:['Grupos por iniciar','Los que están por abrir, con su fecha y sus lugares',AS_ACT],
  vacantes:['Vacantes','Toca un día para ver los grupos que inician',AS_ACT+AS_REP],
  oferta:['Oferta de grupos','','<button class="tb-btn2" onclick="cargarOferta(true)">↻ Actualizar</button>'],
  asesores:['Asesores','','<button class="tb-btn2" onclick="caIr(\'comisiones\')">💰 Histórico de comisiones</button><button class="tb-btn" onclick="caIr(\'alta\')">➕ Alta de asesor</button>'],
@@ -3027,6 +3030,7 @@ function asPintar(){
  H+=asKpi('Conversión del mes',g?g.conversion+'%':w,g?g.inscritosMes+' inscritos':'cargando','#c084fc',g?'de '+g.altasMes+' '+caPl(g.altasMes,'prospecto nuevo','prospectos nuevos'):'',caRing(g?g.conversion:0,'#c084fc',g?g.conversion+'%':''),"caIr('prospectos')");
  H+=asKpi('Lugares por vender',lib,'en '+PI.length+' '+caPl(PI.length,'grupo nuevo','grupos nuevos'),'#22d3ee',ocu+' ya ocupados',caRing(lib+ocu?ocu*100/(lib+ocu):0,'#22d3ee',lib+ocu?Math.round(ocu*100/(lib+ocu))+'%':'0'),"caIr('vacantes')");
  H+=asKpi('Comisión semanal','$'+com.toLocaleString('es-MX'),ins+' insc.'+(bon?' + '+bon+' '+caPl(bon,'bono','bonos'):''),'#93c5fd',act.length+' asesores activos',caRing(100,'#60a5fa',act.length),"caIr('comisiones')")+'</div>';
+ cq('xb-porini').innerHTML=GI.html(PI.map(function(x){return {id:x.id,nombre:x.nombre,nivel:x.nivel,horario:x.horario,fechaInicio:x.fechaInicioRaw,cupoMax:x.cupoMax,inscritos:x.inscritos}}),'asGrupo');caCnt('porini',PI.length);
  // Grupos por vender
  var F=asPorFecha(PI),K=Object.keys(F).sort(function(a,b){return a-b}),tit='Grupos por vender',sub='inician en los próximos días',cu='';
  if(K.length){if(AS.todos)cu=K.map(function(k){return asFecha(k,F[k])}).join('');else cu=asFecha(K[0],F[K[0]],10);if(K.length>1||F[K[0]].length>10)cu+='<button class="vmas" onclick="AS.todos=!AS.todos;asPintar()">'+(AS.todos?'Ver solo la próxima fecha ▴':'Ver los '+PI.length+' grupos por iniciar ▾')+'</button>'}
@@ -3113,7 +3117,7 @@ function asAseLista(){
  cambiarTab=function(t){caIr({grupos:'vacantes',altaAsesor:'alta'}[t]||t)};abrirAgenda=function(){caIr('agenda')};abrirHorario=function(){caIr('horario')};
  var _cd=cargarDatos;cargarDatos=function(){var r=_cd.apply(this,arguments);clearTimeout(AS.t2);AS.t2=setTimeout(function(){asSuelta();if(!AS.listo)cq('xb-tablero').innerHTML='<div class="tb-cargando">No se pudieron cargar los datos. Toca Actualizar.</div>'},45000);return r};
  var _p=mostrarPanel;mostrarPanel=function(){asMontar();CA.dentro=1;cq('caQuien').textContent=caData.nombre||caData.id||'Coordinación';
-  try{localStorage.setItem('oe_cas_sesion',JSON.stringify({ca:{id:caData.id,nombre:caData.nombre},ts:Date.now()}))}catch(e){}
+  try{localStorage.setItem('oe_cas_sesion',JSON.stringify({ca:{id:caData.id,nombre:caData.nombre,tk:caData.tk||''},ts:Date.now()}))}catch(e){}
   var v='tablero';try{v=(location.hash||'').slice(1)||sessionStorage.getItem('oe_cas_vista')||'tablero';history.replaceState({ca:'tablero'},'',location.pathname+location.search)}catch(e){}
   caVer('tablero');if(CA_TIT[v]&&v!=='tablero')AS.luego=v;_p.apply(this,arguments);cargarProspectosCoord();cargarOferta(true);mtCargar(true)};
  var _lo=logout;logout=function(){try{localStorage.removeItem('oe_cas_sesion');sessionStorage.removeItem('oe_cas_vista');history.replaceState(null,'',location.pathname)}catch(e){}CA.dentro=0;cpData=null;_ofertaCache=null;mtData=null;dataAsesores=[];AS={etapa:'abiertos',ase:'',q:'',n:60,todos:false,qa:'',luego:null,dia:''};document.body.classList.remove('ca','nav');cq('xb-tablero').innerHTML='<div class="tb-cargando">Cargando el tablero…</div>';return _lo.apply(this,arguments)};
