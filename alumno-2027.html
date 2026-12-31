@@ -728,7 +728,7 @@ function arma_(C){var L=C.login,g=L.grupo||{},now=new Date(),pers=g.tipoHorario=
   if(L.pago&&L.pago.periodoFin)d.pago={periodoFin:ymd(L.pago.periodoFin),limite:ymd(L.pago.limiteSiguiente),limTS:L.pago.limiteSiguiente?+new Date(L.pago.limiteSiguiente):0};
   d.historial=(L.historialPagos||[]).map(function(h){return{monto:h.monto,fecha:ymd(h.fecha),validado:!!h.validadoPor}});
   /* siguiente clase: usa el calendario del servidor (festivos, sábados sin clase y reposiciones) */
-  var G=C.grab;if(G&&G.success&&!pers){var hr=h24(g.horario)||'20:00',es=(G.espacios||[]).filter(function(e){return e.leccion}).map(function(e){return{l:+e.leccion,f:e.entrega||e.fecha,t:+new Date((e.entrega||e.fecha)+'T'+hr+':00-06:00')}}).filter(function(e){return e.t+(G.sabatino?240:60)*6e4>+now}).sort(function(a,b){return a.t-b.t||a.l-b.l});
+  var G=C.grab;if(G&&G.success&&!pers){var hr=h24(g.horario)||'20:00',es=(G.espacios||[]).filter(function(e){return e.leccion}).map(function(e){return{l:+e.leccion,f:e.entrega||e.fecha,t:+new Date((e.entrega||e.fecha)+'T'+hr+':00-06:00')}}).filter(function(e){return e.t+(G.sabatino?180:60)*6e4>+now}).sort(function(a,b){return a.t-b.t||a.l-b.l});
     if(es.length){var ls=es.filter(function(e){return e.f===es[0].f}).map(function(e){return e.l});d.prox={leccion:ls[0],lecciones:ls,inicio:new Date(es[0].t).toISOString(),dia:es[0].f}}
     var se=(G.semana||[]).some(function(x){return x.link})?G.semana.slice():(G.recientes||[]).map(function(x){return{fecha:x.fecha,leccion:x.leccion,link:x.link,estado:'ok',anterior:x.anterior}});
     d.grab=se.map(function(x){return{leccion:+x.leccion||0,fecha:x.fecha,estado:x.link?'ok':x.estado||'pendiente',link:x.link||''}}).sort(function(a,b){return a.fecha<b.fecha?1:-1})}
