@@ -438,7 +438,7 @@ td,.mono{font-variant-numeric:tabular-nums}
 /* ═══ Sesión del personal (dic-2026): al entrar, el servidor entrega un permiso y aquí se
    manda solo en cada consulta. Si ya venció, se pide la clave otra vez. ═══ */
 (function(){
-  var LOGIN='loginDirector',GUARDA=true,K='oe_tk_dir',P=['getPersonalIT','getDatosDirector','getDetalleCatorcena','getDetalleCatorcenaActual','marcarPagoPersonal','getCapacitacionDir','subirCapacitacionDoc','editarCapacitacionDoc','verCapacitacionDoc','capaCuestionario','getCapacitacionDetalle','subirCapacitacionQuiz'],tk='',aviso=0,_f=window.fetch;
+  var LOGIN='loginDirector',GUARDA=true,K='oe_tk_dir',P=['getPersonalIT','getDatosDirector','getDetalleCatorcena','getDetalleCatorcenaActual','marcarPagoPersonal','getNominaSemana','marcarNominaSemana','getCapacitacionDir','subirCapacitacionDoc','editarCapacitacionDoc','verCapacitacionDoc','capaCuestionario','getCapacitacionDetalle','subirCapacitacionQuiz'],tk='',aviso=0,_f=window.fetch;
   try{if(GUARDA)tk=localStorage.getItem(K)||''}catch(e){}
   function pon(t){tk=t;try{if(GUARDA&&t)localStorage.setItem(K,t);else localStorage.removeItem(K)}catch(e){}}
   function vencida(){if(aviso)return;aviso=1;pon('');setTimeout(function(){aviso=0;alert('Por seguridad, vuelve a entrar con tu clave.')},60);if(typeof window.logout==='function')window.logout('vencida')}
@@ -3343,7 +3343,7 @@ window.addEventListener('popstate', function(e){
       var vista = null; try { vista = sessionStorage.getItem('oe_dir_vista'); } catch(e) {}
       directorData = g.director;
       mostrarPanel();
-      if (vista && vista !== 'inicio' && (DV_SEC[vista] || vista === 'porini' || vista === 'capacitacion')) window._dvVistaPendiente = vista;
+      if (vista && vista !== 'inicio' && (DV_SEC[vista] || vista === 'porini' || vista === 'capacitacion' || vista === 'nomina')) window._dvVistaPendiente = vista;
     } else if (g) localStorage.removeItem(KEY);
   } catch(e) {}
 })();
@@ -3483,9 +3483,10 @@ function tbCargar(mes){
     .catch(function(e){ TB.cargando = false; console.log('Tablero', e); tbPintar(); });
 }
 /* ═══════════ SECCIONES CON EL MISMO ESTILO (barra izquierda fija) ═══════════ */
-var TB_NAV = [['tablero','📊','Tablero'],['finanzas','💰','Finanzas de la semana'],['grupos','👥','Grupos'],['porini','🚀','Grupos por iniciar'],['bajas','🎓','Alumnos de baja'],['personal','🧑‍🏫','Personal'],['pagos','💵','Historial de pagos'],['capacitacion','🎓','Capacitación'],['reportes','🗓️','Reportes'],['usuarios','🔑','Usuarios y claves']];
+var TB_NAV = [['tablero','📊','Tablero'],['finanzas','💰','Finanzas de la semana'],['nomina','🧾','Nómina a pagar'],['grupos','👥','Grupos'],['porini','🚀','Grupos por iniciar'],['bajas','🎓','Alumnos de baja'],['personal','🧑‍🏫','Personal'],['pagos','💵','Historial de pagos'],['capacitacion','🎓','Capacitación'],['reportes','🗓️','Reportes'],['usuarios','🔑','Usuarios y claves']];
 var TB_HDR = {
   finanzas: ['💰','rgba(74,222,128,.18)','Finanzas de la semana','Lo de la catorcena en curso · solo pagos validados', '<button class="tb-btn2" onclick="abrirHistorico()">Histórico</button><button class="tb-btn" onclick="descargarReporteCatorcena()">Descargar PDF</button>'],
+  nomina: ['🧾','rgba(249,115,22,.22)','Nómina a pagar','Lo que toca pagarle a cada persona, semana por semana', '<button class="tb-btn2" onclick="NOM.copia()">Copiar lista para WhatsApp</button><button class="tb-btn" onclick="NOM.pdf()">Descargar PDF</button>'],
   grupos: ['👥','rgba(129,140,248,.2)','Grupos','Todos los grupos con su maestro, alumnos y avance', '<button class="tb-btn2" onclick="abrirModalGrupoEspecial()">＋ Grupo especial</button><button class="tb-btn2" onclick="abrirModalPlanilla()">🗓️ Programación semanal</button><button class="tb-btn2" style="color:#fca5a5" onclick="abrirModalCancelarGrupo()">Cancelar grupo</button>'],
   porini: ['🚀','rgba(253,230,138,.2)','Grupos por iniciar','Los que están por abrir, con su fecha y sus lugares', ''],
   bajas: ['🎓','rgba(251,113,133,.18)','Alumnos de baja','Quién se fue, de qué grupo y cuándo', ''],
@@ -3524,8 +3525,9 @@ function tbMontar(){
   Array.prototype.slice.call(wrap.children).forEach(function(ch){ if (!ch.classList.contains('panel-header')) cont.appendChild(ch); });
   shell.appendChild(side); shell.appendChild(cont); wrap.appendChild(shell);
   // Vistas nuevas
-  ['finanzas','reportes','porini','capacitacion'].forEach(function(id){ var x = document.createElement('div'); x.id = 'dv-' + id; x.className = 'dv-view'; cont.appendChild(x); });
+  ['finanzas','nomina','reportes','porini','capacitacion'].forEach(function(id){ var x = document.createElement('div'); x.id = 'dv-' + id; x.className = 'dv-view'; cont.appendChild(x); });
   document.getElementById('dv-finanzas').innerHTML = '<div id="tb-fin"></div>';
+  document.getElementById('dv-nomina').innerHTML = '<div id="tb-nomina"></div>';
   // Tablero dentro de Inicio (lo demás de Inicio queda oculto)
   var w = document.createElement('div'); w.id = 'tb-wrap';
   w.innerHTML = '<div class="tb-top"><div><h1>Tablero de Dirección</h1><p id="tb-subt">Organic English</p></div><div class="tb-tr"><select class="tb-sel" id="tb-mes" onchange="tbCargar(this.value)">' + ops + '</select><button class="tb-btn" onclick="window.print()">Exportar PDF</button></div></div><div id="tb-main"></div>';
@@ -3680,12 +3682,13 @@ function tbConteos(){
   var _dvM = dvMostrar;
   dvMostrar = function(id){
     id = id || 'inicio';
-    if (id === 'finanzas' || id === 'reportes') {
+    if (id === 'finanzas' || id === 'reportes' || id === 'nomina') {
       try { sessionStorage.setItem('oe_dir_vista', id); } catch(e) {}
       document.querySelectorAll('.dv-view').forEach(function(v){ v.classList.remove('active'); });
       document.getElementById('dv-' + id).classList.add('active');
       var bar = document.getElementById('dv-secbar'), desc = document.getElementById('dv-secdesc');
       if (bar) bar.style.display = 'none'; if (desc) desc.style.display = 'none';
+      if (id === 'nomina') NOM.abre();
       if (id === 'finanzas') { tbFinanzas(); tbCargarHist(); if (!TB.data && !TB.cargando) tbCargar(''); }
       tbMarcarNav(id); window.scrollTo(0, 0); return;
     }
@@ -3748,7 +3751,7 @@ window.giGrupoDir=function(id){abrirAlumnosGrupo(directorCache.grupos.filter(fun
 var _p=tbPintar;tbPintar=function(){var r=_p.apply(this,arguments);try{todo()}catch(e){console.log('Por iniciar',e)}return r};
 var _c=construirFiltros;construirFiltros=function(){var r=_c.apply(this,arguments);try{todo()}catch(e){console.log('Por iniciar',e)}return r};
 })();
-</script><script src="lib/visor-doc.js"></script><script src="lib/capacitacion.js?v=3"></script><script>
+</script><script src="lib/visor-doc.js"></script><script src="lib/nomina-dir.js?v=1"></script><script src="lib/capacitacion.js?v=3"></script><script>
 /* ═══════════ CAPACITACIÓN DE MAESTROS (lib/capacitacion.js) · documentos, cuestionarios y avance ═══════════ */
 (function(){
 var U=null,q=function(id){return document.getElementById(id)};
