@@ -1993,6 +1993,37 @@ function calcularNotasBloquesAlumno_(historial, challengesConBloque){
   };
 }
 
+/* 31-dic-2026: Camino a la Copa · quién va en camino al exento del Grand Challenge (lecciones 1 a 28) */
+function copaResumenHtml(res){
+  var L = (res || []).filter(function (r) { return r && r.copaAvance; });
+  if (!L.length) return '';
+  var E = { gano: ['🏆 Ganó la Copa', '#4ade80', 'rgba(74,222,128,.14)'], camino: ['🟢 En camino', '#60a5fa', 'rgba(96,165,250,.14)'],
+            recuperar: ['⚠️ Debe recuperar', '#fcd34d', 'rgba(250,204,21,.14)'], fuera: ['⛔ Ya no alcanza', '#fca5a5', 'rgba(248,113,113,.12)'] };
+  var ORD = { gano: 0, camino: 1, recuperar: 2, fuera: 3 }, cnt = { gano: 0, camino: 0, recuperar: 0, fuera: 0 };
+  L.forEach(function (r) { cnt[r.copaAvance.estado] = (cnt[r.copaAvance.estado] || 0) + 1; });
+  L.sort(function (a, b) { return (ORD[a.copaAvance.estado] - ORD[b.copaAvance.estado]) || (b.copaAvance.asistencias - a.copaAvance.asistencias); });
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var antes = new Date() < new Date('2027-01-04T00:00:00-06:00');
+  var h = '<div style="background:#13204a;border:1px solid rgba(250,204,21,.35);border-radius:18px;padding:14px 16px;margin:14px 0">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+    '<b style="font:700 17px Fredoka,sans-serif;color:#fff">🏆 Camino a la Copa <span style="font:600 12px Sora,sans-serif;color:#9fb0d8">· lecciones 1 a 28 · exenta el Grand Challenge</span></b>' +
+    '<span style="display:flex;gap:6px;flex-wrap:wrap">' + ['gano', 'camino', 'recuperar', 'fuera'].map(function (k) {
+      return '<span style="background:' + E[k][2] + ';color:' + E[k][1] + ';border-radius:20px;padding:4px 10px;font:700 11.5px Sora,sans-serif">' + E[k][0] + ': ' + cnt[k] + '</span>'; }).join('') + '</span></div>' +
+    (antes ? '<div style="font-size:12px;color:#fde68a;margin-bottom:8px">Arranca el lunes 4 de enero. Las asistencias del bloque ya cuentan.</div>' : '') +
+    '<div style="font-size:11.5px;color:#9fb0d8;margin-bottom:8px">Regla: asistir a las 28 lecciones (las faltas se recuperan con video), sin rojos y máximo 4 amarillos. Un rojo recuperado pasa a amarillo.</div>';
+  L.forEach(function (r) {
+    var c = r.copaAvance, e = E[c.estado] || E.camino, nom = (r.alumno && r.alumno.nombre) || '', p = Math.min(100, Math.round(c.asistencias * 100 / 28));
+    var det = [];
+    if (c.faltas) det.push(c.faltas + (c.faltas === 1 ? ' falta por recuperar' : ' faltas por recuperar'));
+    if (c.rojos) det.push(c.rojos + (c.rojos === 1 ? ' rojo' : ' rojos') + ' (recuperar con video)');
+    det.push(c.amarillos + ' de 4 amarillos');
+    h += '<div style="display:grid;grid-template-columns:minmax(150px,1.2fr) 2fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:#0f1a3e;margin-top:6px">' +
+      '<div style="min-width:0"><b style="display:block;font:600 14px Fredoka,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nom) + '</b><span style="font-size:11px;color:#9fb0d8">' + esc(det.join(' · ')) + '</span></div>' +
+      '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:9px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden"><div style="height:100%;width:' + p + '%;background:' + e[1] + ';border-radius:9px"></div></div><b style="font:700 12.5px Fredoka,sans-serif;color:#fff">' + c.asistencias + '/28</b></div>' +
+      '<span style="background:' + e[2] + ';color:' + e[1] + ';border-radius:20px;padding:4px 10px;font:700 11px Sora,sans-serif;white-space:nowrap">' + e[0] + '</span></div>';
+  });
+  return h + '</div>';
+}
 function verEvalGrupo(idGrupo, nombreGrupo){
   document.getElementById('modalGrupoEvalTitle').textContent='Evaluaciones · '+idGrupo+(nombreGrupo?' · '+nombreGrupo:'');
   var body=document.getElementById('modalGrupoEvalBody');
@@ -2012,10 +2043,11 @@ function verEvalGrupo(idGrupo, nombreGrupo){
         return (b.porcentajeARenderizar||0) - (a.porcentajeARenderizar||0);
       });
       window._grupoEvalDataActual=data.resultados;
+      var copaH='';try{copaH=copaResumenHtml(data.resultados);}catch(eC){}
 
       var dirGuardado=localStorage.getItem('oe_pdf_director')||'Arnold Villa O.';
       var coordGuardado=localStorage.getItem('oe_pdf_coordinador')||(caData&&caData.nombre)||'';
-      var html='<div style="background:rgba(249,115,22,0.06);border:1px solid rgba(249,115,22,0.25);border-radius:10px;padding:10px 12px;margin-bottom:12px;">'+
+      var html=copaH+'<div style="background:rgba(249,115,22,0.06);border:1px solid rgba(249,115,22,0.25);border-radius:10px;padding:10px 12px;margin-bottom:12px;">'+
         '<div style="font-size:11px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">✍️ Firmas del Reporte de Evaluación (PDF)</div>'+
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">'+
           '<div><label style="display:block;font-size:11px;color:var(--muted);margin-bottom:4px;">Director</label>'+
